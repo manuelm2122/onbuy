@@ -173,8 +173,20 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Nombre escapado en correos (auth y pagos), nombre máx. 80.
 - Errores de IA genéricos para el cliente (chat, imagen, informe final); API key de Google en cabecera `x-goog-api-key`.
 
-### Fase 2 — Costos y límites (PENDIENTE)
-- Informe final sin límite; tope total de subidas por caso; tope de costo y precios por modelo; el agente no relee archivos anteriores; plazos con recordatorio sin chat habilitado.
+### Fase 2 — Costos y límites (HECHA 2026-12, iteration_32 + verificación manual)
+- CRÉDITOS en lugar de mensajes (decisión del usuario). Caso: `credits_limit`, `credits_used` (los campos messages_* quedan sin uso). Settings: `chat_credits` 1200, `extra_credits` 600, `trial_credits` 50, `credit_usd` 0.004, `ai_price_in_usd` 2, `ai_price_out_usd` 12, `ai_search_usd` 0.014, `upload_cap_trial_mb` 25, `upload_cap_paid_mb` 200 (todos en Admin → Configuración). Eliminados chat_messages/extra_messages/trial_messages/consulting_budget_usd.
+- `backend/credits.py`: usage_cost (recargo sobre 200k tokens), credits_for (redondeo hacia arriba, mínimo 1), credit_guide (cifras para la UI), check_upload_cap. Tope de costo de IA por chat = 1200 × 0.004 = US$ 4.80 (30% de 15.99).
+- Cobro al terminar la respuesta según tokens reales; cada mensaje guarda `usage {input_tokens, output_tokens, searches, credits}` y la UI lo muestra. Admin no gasta créditos del cliente. Un mensaje a la vez por caso (409). El último mensaje puede dejar el saldo por debajo de cero (se compensa en la recarga).
+- Informe final e imagen (13 créditos) descuentan créditos; informe exige caso pagado y pide confirmación en la UI.
+- Historial reenviado: últimos 24 mensajes, 12000 caracteres c/u (antes todo el caso con el proveedor emergent).
+- Releer archivos: si el mensaje nombra un archivo anterior se vuelve a adjuntar (máx. 5); botón "Releer estos archivos".
+- Tope total de archivos por caso (chat, hechos, pagos): 413. Plazos y sugerencia de plazos: solo casos pagados.
+- Migración al arrancar (`server.migrate_to_credits`): pagados = budget_usd / credit_usd; prueba = proporcional.
+- UI: CaseCreditsBar.jsx, CreditsGuide.jsx (diálogo, PaymentDialog, sección #creditos en /asesoria-legal), prompt del asistente web.
+- Mediciones reales (proveedor emergent, n=5): pregunta corta 3 créditos; PDF de 1 página 9; carta notarial 9; informe final de caso de 12 mensajes 14; mensaje mínimo en caso de 64 mensajes 5. Los ejemplos de la guía salen de aquí; no hay promedio fiable todavía.
+- NO verificado: conteo de búsquedas de Google (`usage.searches`, solo con API key de Google o Vertex; con emergent siempre 0); si el uso que reporta la Universal Key coincide con lo facturado; precios de Google (tomados de una búsqueda web, revisar en la página oficial; hay cambios de tarifa anunciados para enero 2027); toast de plazos en caso de prueba en la UI (backend 402 sí).
+- Tests antiguos que usan messages_limit/messages_left están obsoletos. Suite nueva: backend/tests/test_iteration32_credits.py (correr con -n 0).
+- "Expediente para presentar" (bundle) comprobado OK con pypdf 7 (el aviso de iteration_31 estaba resuelto).
 ### Fase 3 — Datos y rendimiento (PENDIENTE)
 - Eliminar usuario debe borrar casos/archivos/registros; listados admin con una consulta por fila; índices en casos y pagos.
 ### Fase 4 — Frontend (PENDIENTE)
