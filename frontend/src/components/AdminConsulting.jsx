@@ -38,6 +38,7 @@ import { api, BACKEND_URL, formatApiErrorDetail } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { postCaseChat, newClientMsgId, sleep } from "@/lib/caseChat";
+import { CaseAgentStatus } from "@/components/CaseAgentStatus";
 import { DeliveryStatus, CitationCheck } from "@/components/CaseMessageExtras";
 import { CaseTools } from "@/components/CaseTools";
 import { LEGAL_BENEFITS_SHORT } from "@/constants/legalBenefits";
@@ -147,7 +148,7 @@ export const AdminConsulting = ({ openCaseId }) => {
   const [input, setInput] = useState("");
   const [pendingFiles, setPendingFiles] = useState([]);
   const [sending, setSending] = useState(false);
-  const [streamText, setStreamText] = useState("");
+  const [writing, setWriting] = useState(false);
   const [exporting, setExporting] = useState(null);
   const [newDialog, setNewDialog] = useState(false);
   const [editDialog, setEditDialog] = useState(false);
@@ -194,8 +195,11 @@ export const AdminConsulting = ({ openCaseId }) => {
   }, [openCaseId, openCase]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, streamText]);
+    const last = messages[messages.length - 1];
+    const answer = last?.role === "assistant" ? document.querySelector(`[data-testid="case-message-${last.id}"]`) : null;
+    if (answer) answer.scrollIntoView({ behavior: "smooth", block: "start" });
+    else bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, sending]);
 
   const createCase = async (e) => {
     e.preventDefault();
@@ -338,13 +342,12 @@ export const AdminConsulting = ({ openCaseId }) => {
     let lastErr = null;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       patchMessage(id, { delivery: attempt === 1 ? null : { state: "retrying", attempt: attempt - 1, max: maxAttempts - 1 } });
-      setStreamText("");
+      setWriting(false);
       try {
-        const answer = await postCaseChat({ ...job, onChunk: setStreamText });
+        const answer = await postCaseChat({ ...job, onChunk: (partial) => setWriting(!!partial.trim()) });
         delete outboxRef.current[id];
         patchMessage(id, { delivery: null });
         setMessages((prev) => [...prev, { id: `local-assistant-${Date.now()}`, role: "assistant", content: answer, attachments: [] }]);
-        setStreamText("");
         await refreshCaseAfterChat(job.caseId);
         setSending(false);
         return;
@@ -354,7 +357,6 @@ export const AdminConsulting = ({ openCaseId }) => {
         if (attempt < maxAttempts) await sleep(1500 * attempt);
       }
     }
-    setStreamText("");
     patchMessage(id, {
       delivery: { state: "failed", error: lastErr.message, canRetry: !!lastErr.retryable, canReport: !!job.manualTried },
     });
@@ -680,7 +682,7 @@ export const AdminConsulting = ({ openCaseId }) => {
 
           {/* Mensajes */}
           <div className="flex-1 overflow-y-auto p-5 space-y-4" data-testid="case-messages">
-            {messages.length === 0 && !streamText && (
+            {messages.length === 0 && (
               <div className="text-center py-10" data-testid="empty-case-messages">
                 <p className="text-sm text-slate-400">
                   Escribe tu consulta o adjunta documentos para empezar el expediente.
@@ -690,14 +692,7 @@ export const AdminConsulting = ({ openCaseId }) => {
             {messages.map((m) => (
               <Message key={m.id} m={m} caseId={selected.id} onExport={exportPdf} exporting={exporting} onRetry={retryMessage} onReport={reportFailure} />
             ))}
-            {streamText && (
-              <Message m={{ role: "assistant", content: streamText, attachments: [] }} caseId={selected.id} onExport={() => {}} exporting={null} />
-            )}
-            {sending && !streamText && (
-              <div className="flex items-center gap-2 text-xs text-slate-400 pl-2" data-testid="agent-thinking">
-                <Loader2 className="animate-spin" size={14} /> El consultor está analizando…
-              </div>
-            )}
+            {sending && messages[messages.length - 1]?.role !== "assistant" && <CaseAgentStatus writing={writing} />}
             <div ref={bottomRef} />
           </div>
 
