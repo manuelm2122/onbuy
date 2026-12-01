@@ -65,6 +65,7 @@ async def startup():
     await db.audits.create_index("user_id")
     await db.documents.create_index("audit_id")
     await db.case_messages.create_index("case_id")
+    await db.case_files.create_index([("case_id", 1), ("stored_name", 1)], unique=True)
     await db.blog_posts.create_index("slug", unique=True)
     await seed_blog()
     await db.mail_messages.create_index("resend_id", unique=True, sparse=True)

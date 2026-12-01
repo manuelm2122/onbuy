@@ -82,7 +82,7 @@ SETTINGS_DEFAULTS = {
     "extra_credits": 600,
     "trial_credits": 50,
     "upload_cap_trial_mb": 25,
-    "upload_cap_paid_mb": 200,
+    "upload_cap_paid_mb": 500,
     "bank_account_pen": "Banco Ejemplo — Cuenta corriente soles 000-0000000-0-00 — CCI 00200000000000000000 — Titular: OnBuySolutions S.A.C. (DATOS FICTICIOS)",
     "bank_account_usd": "Banco Ejemplo — Cuenta corriente dólares 000-0000000-1-00 — CCI 00200000000000000001 — Titular: OnBuySolutions S.A.C. (DATOS FICTICIOS)",
     "llm_provider": "google",

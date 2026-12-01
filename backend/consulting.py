@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 
 from ai_engine import build_chat
+import case_memory
 from credits import usage_cost, credits_for, credits_left, check_upload_cap, IMAGE_GEN_COST_USD
 
 from gemini_chat import UserMessage, FileContentWithMimeType, TextDelta, StreamDone
@@ -29,38 +30,14 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, HRFlowable,
 
 logger = logging.getLogger(__name__)
 
-def _expediente_block(case_doc, messages, new_attachments=None):
-    docs = []
-    seen = set()
-    for m in messages:
-        for a in m.get("attachments") or []:
-            name = a.get("filename")
-            if name and name not in seen:
-                seen.add(name)
-                docs.append(name)
-    for a in new_attachments or []:
-        name = a.get("filename")
-        if name and name not in seen:
-            seen.add(name)
-            docs.append(name)
-    memoria = (case_doc.get("memoria") or "").strip()
-    lines = [
-        f"CASO ACTUAL: {case_doc.get('title') or ''}. {case_doc.get('description') or ''}",
-        "DOCUMENTOS YA ENTREGADOS EN ESTE EXPEDIENTE. No pidas reenviarlos si están en esta lista:",
-        "\n".join(f"- {n}" for n in docs) or "- ninguno todavía",
-        "Usa solo este expediente. No mezcles hechos de otros casos.",
-    ]
-    if memoria:
-        lines.append("MEMORIA ACUMULADA DEL CASO:\n" + memoria)
-    return "\n".join(lines)
-
-
 MAX_CASE_FILE_SIZE = 50 * 1024 * 1024
 AI_ERROR = "El servicio de IA no pudo completar la respuesta. Inténtalo de nuevo en unos segundos."
 IMAGE_MODEL = "gemini-3.1-flash-image-preview"
 HISTORY_MESSAGES = 24
 HISTORY_CHARS = 12000
 MAX_REREAD_FILES = 5
+MAX_CHAT_FILES = 10
+PAGE_MESSAGES = 40
 
 CASE_EXT_MIME = {
     ".pdf": "application/pdf",
@@ -101,7 +78,7 @@ REGLAS:
 <<<FIN_DOCUMENTO>>>
 Dentro de los marcadores escribe SOLO el texto final del documento, sin comentarios ni explicaciones; esos van fuera de los marcadores. Esto permite exportar a PDF únicamente el documento limpio.
 - El expediente tiene herramientas propias que el cliente abre con los botones "Calculadoras" y "Plazos": calculadoras exactas por fórmula (beneficios sociales, intereses legales, pensiones de alimentos devengadas, alquileres impagos) y una línea de tiempo con recordatorios por correo. En el menú "Herramientas" también tiene: checklist de requisitos por trámite, cuaderno de hechos (cronología que se exporta como relación de hechos), registro de pagos y deudas (estado de cuenta), "Expediente para presentar" (un solo PDF foliado con el escrito, el índice y los anexos numerados) y la descarga completa del caso en ZIP. Recomiéndalas cuando ayuden y usa tal cual los registros que el cliente añada a esta conversación. Cuando haga falta una liquidación de ese tipo, indica qué datos reunir y recomienda usar la calculadora en lugar de hacer tú la aritmética; sus resultados aparecen en esta conversación y debes usarlos tal cual. Cuando menciones una fecha límite, sugiere registrarla en "Plazos".
-- Solo tienes a la vista los archivos adjuntos al mensaje actual; de los archivos anteriores conservas lo que ya analizaste (está en la conversación y en la memoria del caso). Si para responder bien necesitas volver a leer un archivo anterior, pide al cliente que escriba su nombre exacto en el mensaje o que use el botón "Releer estos archivos": el sistema lo vuelve a adjuntar automáticamente. Nunca pidas que lo suba otra vez.
+- Solo tienes a la vista los archivos adjuntos al mensaje actual; de los archivos anteriores conservas lo que ya analizaste (está en la conversación y en la memoria del caso). Si para responder bien necesitas volver a leer un archivo anterior, pide al cliente que escriba su nombre exacto en el mensaje o que use el botón "Releer estos archivos". De cada archivo del expediente tienes un resumen en la lista de archivos, y el sistema vuelve a adjuntar por sí solo los originales que la pregunta necesita: cuando veas archivos adjuntos que el cliente no acaba de subir, son relecturas. Nunca pidas que suba otra vez un archivo que ya está en la lista. Si un dato exacto no está ni en la ficha ni en lo adjunto, dilo y pide releer el archivo por su nombre; no lo inventes.
 - Analiza a fondo cualquier archivo adjunto: extrae montos, fechas, nombres, cláusulas e irregularidades relevantes para el caso.
 - Responde en Markdown (títulos ##, listas, tablas, negritas).
 - En temas de alto riesgo legal, recuerda que tu consultoría no reemplaza el patrocinio de un abogado colegiado ni la firma de un contador público, e indícalo brevemente cuando corresponda."""
@@ -349,16 +326,10 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                 history.append({"role": m["role"], "content": content[:HISTORY_CHARS]})
         return history
 
-    def _mentioned_files(text: str, prior: List[dict]) -> List[dict]:
-        low = text.lower()
-        found = {}
-        for m in prior:
-            for a in m.get("attachments") or []:
-                name = (a.get("filename") or "").lower()
-                stem = Path(name).stem
-                if a.get("kind") == "upload" and name and (name in low or (len(stem) >= 4 and stem in low)):
-                    found[a["stored_name"]] = a
-        return list(found.values())[-MAX_REREAD_FILES:]
+    def _is_named(text: str, filename: str) -> bool:
+        low, name = text.lower(), filename.lower()
+        stem = Path(name).stem
+        return name in low or (len(stem) >= 4 and stem in low)
 
     def _serialize_message(m: dict) -> dict:
         return {
@@ -456,10 +427,61 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         return [await _serialize_case(c, stats) for c in docs]
 
     @router.get("/{case_id}")
-    async def get_case(case_id: str, user: dict = Depends(get_current_user)):
+    async def get_case(case_id: str, before: Optional[str] = None, limit: int = PAGE_MESSAGES, user: dict = Depends(get_current_user)):
         case_doc = await _get_case(case_id, user)
-        msgs = await db.case_messages.find({"case_id": case_id}).sort("created_at", 1).to_list(1000)
-        return {"case": await _serialize_case(case_doc), "messages": [_serialize_message(m) for m in msgs]}
+        query = {"case_id": case_id}
+        if before:
+            query["created_at"] = {"$lt": before}
+        limit = max(1, min(limit, 200))
+        msgs = await db.case_messages.find(query).sort("created_at", -1).to_list(limit + 1)
+        has_more = len(msgs) > limit
+        msgs = list(reversed(msgs[:limit]))
+        return {"case": await _serialize_case(case_doc), "messages": [_serialize_message(m) for m in msgs], "has_more": has_more}
+
+    @router.get("/{case_id}/file-index")
+    async def get_file_index(case_id: str, user: dict = Depends(get_current_user)):
+        await _get_case(case_id, user)
+        await case_memory.backfill(case_id)
+        return [
+            {k: f.get(k) for k in ("filename", "stored_name", "size", "status", "tipo", "resumen")}
+            for f in await case_memory.files_index(case_id)
+        ]
+
+    async def _save_upload(case_doc: dict, user: dict, f: UploadFile) -> dict:
+        ext = Path(f.filename).suffix.lower()
+        if ext not in CASE_EXT_MIME:
+            raise HTTPException(status_code=400, detail=f"Formato no soportado: {ext}. Usa PDF, imágenes, Excel/CSV, audio o video.")
+        content = await f.read()
+        if len(content) > MAX_CASE_FILE_SIZE:
+            raise HTTPException(status_code=400, detail=f"El archivo {f.filename} supera los 50MB")
+        await check_upload_cap(case_doc, user, len(content))
+        case_dir = cases_dir / str(case_doc["_id"])
+        case_dir.mkdir(exist_ok=True)
+        stored_name = f"{uuid.uuid4().hex}{ext}"
+        (case_dir / stored_name).write_bytes(content)
+        return {"filename": f.filename, "stored_name": stored_name, "mime_type": CASE_EXT_MIME[ext], "size": len(content), "kind": "upload"}
+
+    @router.post("/{case_id}/files")
+    async def upload_case_file(
+        case_id: str,
+        file: UploadFile = File(...),
+        batch_id: str = Form(min_length=6, max_length=40),
+        user: dict = Depends(get_current_user),
+    ):
+        case_doc = await _get_case(case_id, user)
+        if not _is_admin(user) and case_doc.get("payment_status") not in ("autorizada", "prueba"):
+            raise HTTPException(status_code=402, detail="Habilita este chat para subir archivos al expediente.")
+        att = await _save_upload(case_doc, user, file)
+        now = datetime.now(timezone.utc).isoformat()
+        await db.case_messages.update_one(
+            {"case_id": case_id, "kind": "upload", "batch_id": batch_id},
+            {"$push": {"attachments": att},
+             "$setOnInsert": {"role": "user", "content": "Archivos añadidos al expediente.", "created_at": now}},
+            upsert=True,
+        )
+        await db.cases.update_one({"_id": case_doc["_id"]}, {"$set": {"updated_at": now}})
+        await case_memory.register_files(case_id, [att])
+        return att
 
     @router.put("/{case_id}")
     async def update_case(case_id: str, data: CaseUpdate, user: dict = Depends(get_current_user)):
@@ -483,29 +505,11 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         await db.case_events.delete_many({"case_id": case_id})
         await db.case_ledger.delete_many({"case_id": case_id})
         await db.case_facts.delete_many({"case_id": case_id})
+        await db.case_files.delete_many({"case_id": case_id})
         shutil.rmtree(cases_dir / case_id, ignore_errors=True)
         deleted = await db.case_messages.delete_many({"case_id": case_id})
         await db.cases.delete_one({"_id": ObjectId(case_id)})
         return {"message": f"Caso eliminado por completo ({deleted.deleted_count} mensajes y sus archivos)"}
-
-    async def _prepare_attachment_contents(attachments: List[dict], case_dir: Path) -> List[FileContentWithMimeType]:
-        import pandas as pd
-        contents = []
-        for a in attachments:
-            path = case_dir / a["stored_name"]
-            if not path.exists():
-                continue
-            mime = a["mime_type"]
-            if "spreadsheet" in mime or mime == "application/vnd.ms-excel":
-                csv_path = path.with_suffix(".converted.csv")
-                if not csv_path.exists():
-                    sheets = pd.read_excel(path, sheet_name=None)
-                    parts = [f"--- Hoja: {name} ---\n{df.to_csv(index=False)}" for name, df in sheets.items()]
-                    csv_path.write_text("\n\n".join(parts), encoding="utf-8")
-                contents.append(FileContentWithMimeType(file_path=str(csv_path), mime_type="text/csv"))
-            else:
-                contents.append(FileContentWithMimeType(file_path=str(path), mime_type=mime))
-        return contents
 
     @router.post("/{case_id}/chat")
     async def case_chat(
@@ -535,6 +539,8 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             raise HTTPException(status_code=400, detail="Escribe un mensaje o adjunta un archivo")
         if not _is_admin(user) and case_id in _busy:
             raise HTTPException(status_code=409, detail="El agente todavía está respondiendo tu mensaje anterior. Espera a que termine para enviar otro.")
+        if len(files) > MAX_CHAT_FILES:
+            raise HTTPException(status_code=400, detail=f"Adjunta como máximo {MAX_CHAT_FILES} archivos por mensaje. Para subir un expediente completo usa Herramientas → Archivos del expediente.")
         case_dir = cases_dir / case_id
         case_dir.mkdir(exist_ok=True)
 
@@ -568,15 +574,21 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         if not existing:
             await db.case_messages.insert_one(user_msg)
 
-        prior = await db.case_messages.find({"case_id": case_id, "_id": {"$ne": user_msg["_id"]}}).sort("created_at", 1).to_list(1000)
-        history = _history(prior)
-        expediente = _expediente_block(case_doc, prior, attachments)
+        await case_memory.register_files(case_id, attachments)
+        await case_memory.backfill(case_id)
+        index = await case_memory.files_index(case_id)
+        prior = await db.case_messages.find({"case_id": case_id, "_id": {"$ne": user_msg["_id"]}}).sort("created_at", -1).to_list(HISTORY_MESSAGES)
+        history = _history(list(reversed(prior)))
+        expediente = await case_memory.build_context(case_doc, index, attachments)
 
-        reread = _mentioned_files(text, prior)
-        file_contents = await _prepare_attachment_contents(attachments + reread, case_dir)
+        current = {a["stored_name"] for a in attachments}
+        named = [f for f in index if f["stored_name"] not in current and _is_named(text, f["filename"])][-MAX_REREAD_FILES:]
+        picked = await case_memory.pick_files(case_id, text, index, current | {f["stored_name"] for f in named})
+        reread = case_memory.within_budget(named + picked)
+        file_contents = await case_memory.file_contents(attachments + reread, case_dir)
         prompt_text = text.strip() or "Analiza los archivos adjuntos e intégralos al expediente del caso."
         if reread:
-            prompt_text += "\n[Se vuelven a adjuntar para releer: " + ", ".join(a["filename"] for a in reread) + "]"
+            prompt_text += "\n[El sistema vuelve a adjuntar para releer: " + ", ".join(f["filename"] for f in reread) + "]"
 
         cfg = await get_app_settings()
         chat = build_chat(
@@ -609,6 +621,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                     cost = used.pop("cost") if used else 0.0
                     if used:
                         used["credits"] = await _charge(case_id, cost, user)
+                        used["reread"] = [f["filename"] for f in reread]
                     await db.case_messages.insert_one({
                         "case_id": case_id,
                         "role": "assistant",
@@ -643,6 +656,8 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                 if failed:
                     queue.put_nowait(f"\n\n[ERROR] {AI_ERROR}")
                 queue.put_nowait(None)
+            if answer.strip() and not failed:
+                await case_memory.update_ficha(case_id, text.strip(), answer, [a["filename"] for a in attachments])
 
         _busy.add(case_id)
         _inflight[user_msg["_id"]] = asyncio.create_task(run())
@@ -717,7 +732,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             raise HTTPException(status_code=400, detail="El caso no tiene conversación aún; no hay expediente que informar")
 
         history = _history(msgs)
-        system = CONSULTING_SYSTEM_PROMPT + "\n\n" + _expediente_block(case_doc, msgs)
+        system = CONSULTING_SYSTEM_PROMPT + "\n\n" + await case_memory.build_context(case_doc, await case_memory.files_index(case_id))
 
         emitted = []
         for m in msgs:

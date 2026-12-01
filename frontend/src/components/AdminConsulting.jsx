@@ -147,6 +147,7 @@ const Message = ({ m, caseId, onExport, exporting, onRetry, onReport, onReread }
           {m.usage.image
             ? `Esta imagen usó ${m.usage.credits} créditos`
             : `Esta respuesta usó ${m.usage.credits} crédito${m.usage.credits === 1 ? "" : "s"} · ${m.usage.input_tokens.toLocaleString("es-PE")} tokens leídos · ${m.usage.output_tokens.toLocaleString("es-PE")} escritos${m.usage.searches ? ` · ${m.usage.searches} búsqueda${m.usage.searches === 1 ? "" : "s"}` : ""}`}
+          {m.usage.reread?.length > 0 && ` · releyó: ${m.usage.reread.join(", ")}`}
         </p>
       )}
     </div>
@@ -165,6 +166,9 @@ export const AdminConsulting = ({ openCaseId }) => {
     !selected.is_admin_case &&
     (selected.credits_left ?? 0) <= 0;
   const [messages, setMessages] = useState([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const keepScrollRef = useRef(false);
   const [input, setInput] = useState("");
   const [pendingFiles, setPendingFiles] = useState([]);
   const [sending, setSending] = useState(false);
@@ -201,6 +205,7 @@ export const AdminConsulting = ({ openCaseId }) => {
       const { data } = await api.get(`/cases/${id}`);
       setSelected(data.case);
       setMessages(data.messages);
+      setHasMore(data.has_more);
     } catch {
       toast.error("No se pudo abrir el caso");
     }
@@ -214,7 +219,27 @@ export const AdminConsulting = ({ openCaseId }) => {
     if (openCaseId) openCase(openCaseId);
   }, [openCaseId, openCase]);
 
+  const loadOlder = async () => {
+    const first = messages.find((m) => m.created_at);
+    if (!first || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const { data } = await api.get(`/cases/${selected.id}`, { params: { before: first.created_at } });
+      keepScrollRef.current = true;
+      setMessages((prev) => [...data.messages, ...prev]);
+      setHasMore(data.has_more);
+    } catch {
+      toast.error("No se pudieron cargar los mensajes anteriores");
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
+
   useEffect(() => {
+    if (keepScrollRef.current) {
+      keepScrollRef.current = false;
+      return;
+    }
     const last = messages[messages.length - 1];
     const answer = last?.role === "assistant" ? document.querySelector(`[data-testid="case-message-${last.id}"]`) : null;
     if (answer) answer.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -345,7 +370,8 @@ export const AdminConsulting = ({ openCaseId }) => {
         setSelected(data.case);
         const last = data.messages[data.messages.length - 1];
         if (last && last.role === "assistant") {
-          setMessages(data.messages);
+          const oldest = data.messages[0].created_at;
+          setMessages((prev) => [...prev.filter((m) => m.created_at && m.created_at < oldest), ...data.messages]);
           loadCases();
           return;
         }
@@ -681,6 +707,18 @@ export const AdminConsulting = ({ openCaseId }) => {
                 <p className="text-sm text-slate-400">
                   Escribe tu consulta o adjunta documentos para empezar el expediente.
                 </p>
+              </div>
+            )}
+            {hasMore && (
+              <div className="text-center">
+                <button
+                  onClick={loadOlder}
+                  disabled={loadingOlder}
+                  data-testid="load-older-messages-btn"
+                  className="inline-flex items-center gap-1.5 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] disabled:opacity-50 text-slate-500 font-semibold px-4 py-1.5 rounded-full text-[11px] transition-colors"
+                >
+                  {loadingOlder && <Loader2 className="animate-spin" size={11} />} Ver mensajes anteriores
+                </button>
               </div>
             )}
             {messages.map((m) => (

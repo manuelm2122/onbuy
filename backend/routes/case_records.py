@@ -24,6 +24,7 @@ from consulting import CASE_EXT_MIME, MAX_CASE_FILE_SIZE, DOC_BLOCK_RE, _consult
 from routes.case_tools import _get_case, _require_enabled, _valid_date
 from case_bundle import build_bundle
 from credits import check_upload_cap
+import case_memory
 
 router = APIRouter(prefix="/cases")
 cases_dir = UPLOAD_DIR / "cases"
@@ -161,7 +162,9 @@ async def _store_file(case_doc: dict, user: dict, file: Optional[UploadFile], st
         name = f"{uuid.uuid4().hex}{ext}"
         (cases_dir / case_id).mkdir(exist_ok=True)
         (cases_dir / case_id / name).write_bytes(content)
-        return {"filename": file.filename, "stored_name": name, "mime_type": CASE_EXT_MIME[ext], "size": len(content)}
+        saved = {"filename": file.filename, "stored_name": name, "mime_type": CASE_EXT_MIME[ext], "size": len(content)}
+        await case_memory.register_files(case_id, [saved])
+        return saved
     if stored_name:
         for f in await _evidence(case_id):
             if f["stored_name"] == stored_name:

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, BookOpenText, Calculator, CalendarClock, ChevronDown, FileStack, ListChecks, Loader2, Wallet, Wrench } from "lucide-react";
+import { Archive, BookOpenText, FolderUp, Calculator, CalendarClock, ChevronDown, FileStack, ListChecks, Loader2, Wallet, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { downloadFromApi } from "@/lib/download";
@@ -9,8 +9,10 @@ import { CaseChecklist } from "@/components/CaseChecklist";
 import { CaseFacts } from "@/components/CaseFacts";
 import { CaseLedger } from "@/components/CaseLedger";
 import { CaseBundle } from "@/components/CaseBundle";
+import { CaseUploads } from "@/components/CaseUploads";
 
 const TOOLS = [
+  { key: "uploads", testId: "uploads-btn", icon: FolderUp, label: "Archivos del expediente", hint: "Sube muchos archivos de una vez" },
   { key: "calculators", testId: "calculators-btn", icon: Calculator, label: "Calculadoras", hint: "Liquidaciones exactas" },
   { key: "timeline", testId: "timeline-btn", icon: CalendarClock, label: "Plazos", hint: "Línea de tiempo y recordatorios" },
   { key: "checklist", testId: "checklist-btn", icon: ListChecks, label: "Checklist de requisitos", hint: "Qué reunir para tu trámite" },
@@ -71,6 +73,7 @@ export const CaseTools = ({ caseId, onChanged }) => {
       <CaseFacts {...dialog("facts")} onChanged={onChanged} />
       <CaseLedger {...dialog("ledger")} onChanged={onChanged} />
       <CaseBundle {...dialog("bundle")} />
+      <CaseUploads {...dialog("uploads")} onChanged={onChanged} />
     </>
   );
 };
