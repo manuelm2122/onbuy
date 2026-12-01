@@ -1,3 +1,4 @@
+import html
 import secrets
 from datetime import datetime, timezone, timedelta
 
@@ -22,6 +23,7 @@ from security import (
     set_auth_cookies,
     get_current_user,
     rate_limit,
+    client_ip,
     check_brute_force,
     record_failed_attempt,
 )
@@ -63,7 +65,7 @@ def _verification_email_html(name: str, code: str) -> str:
     return _email_shell(f"""
         <h2 style="color:#0F172A; font-size:17px; margin:0 0 12px;">Verifica tu correo electrónico</h2>
         <p style="color:#334155; font-size:13px; line-height:1.6; margin:0 0 20px;">
-          Hola <b>{name}</b>: usa el siguiente código para confirmar tu cuenta en OnBuySolutions.
+          Hola <b>{html.escape(name)}</b>: usa el siguiente código para confirmar tu cuenta en OnBuySolutions.
           El código vence en {CODE_TTL_MINUTES} minutos.
         </p>
         <div style="background:#F8FAFC; border:2px dashed #0284C7; padding:18px; text-align:center;">
@@ -76,7 +78,7 @@ def _verification_email_html(name: str, code: str) -> str:
 
 def _welcome_email_html(name: str) -> str:
     return _email_shell(f"""
-        <h2 style="color:#0F172A; font-size:17px; margin:0 0 12px;">¡Bienvenido a OnBuySolutions, {name}!</h2>
+        <h2 style="color:#0F172A; font-size:17px; margin:0 0 12px;">¡Bienvenido a OnBuySolutions, {html.escape(name)}!</h2>
         <p style="color:#334155; font-size:13px; line-height:1.6; margin:0 0 16px;">
           Tu cuenta fue verificada correctamente. Ya puedes empezar a auditar las finanzas de tu condominio
           con la IA más avanzada de Google:
@@ -140,7 +142,7 @@ async def register(data: RegisterInput, background_tasks: BackgroundTasks):
     }
 
 
-@router.post("/verify-email")
+@router.post("/verify-email", dependencies=[Depends(rate_limit("verify", 10, 900))])
 async def verify_email(data: VerifyEmailInput, response: Response, background_tasks: BackgroundTasks):
     email = data.email.lower().strip()
     user = await db.users.find_one({"email": email})
@@ -191,7 +193,7 @@ async def resend_code(data: ResendCodeInput, background_tasks: BackgroundTasks):
 @router.post("/login")
 async def login(data: LoginInput, request: Request, response: Response, background_tasks: BackgroundTasks):
     email = data.email.lower().strip()
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request)
     identifier = f"{ip}:{email}"
     await check_brute_force(identifier)
     user = await db.users.find_one({"email": email})
@@ -228,7 +230,7 @@ def _reset_email_html(name: str, code: str) -> str:
     return _email_shell(f"""
         <h2 style="color:#0F172A; font-size:17px; margin:0 0 12px;">Restablece tu contraseña</h2>
         <p style="color:#334155; font-size:13px; line-height:1.6; margin:0 0 20px;">
-          Hola <b>{name}</b>: recibimos una solicitud para restablecer la contraseña de tu cuenta.
+          Hola <b>{html.escape(name)}</b>: recibimos una solicitud para restablecer la contraseña de tu cuenta.
           Usa el siguiente código para continuar. El código vence en {CODE_TTL_MINUTES} minutos.
         </p>
         <div style="background:#F8FAFC; border:2px dashed #0284C7; padding:18px; text-align:center;">
@@ -269,7 +271,7 @@ async def forgot_password(data: ForgotPasswordInput, background_tasks: Backgroun
     return generic
 
 
-@router.post("/reset-password")
+@router.post("/reset-password", dependencies=[Depends(rate_limit("reset", 10, 900))])
 async def reset_password(data: ResetPasswordInput):
     email = data.email.lower().strip()
     user = await db.users.find_one({"email": email})
@@ -299,7 +301,7 @@ async def reset_password(data: ResetPasswordInput):
 
 
 @router.post("/change-password")
-async def change_password(data: ChangePasswordInput, user: dict = Depends(get_current_user)):
+async def change_password(data: ChangePasswordInput, response: Response, user: dict = Depends(get_current_user)):
     full = await db.users.find_one({"_id": ObjectId(user["_id"])})
     if not verify_password(data.current_password, full["password_hash"]):
         raise HTTPException(status_code=401, detail="La contraseña actual es incorrecta")
@@ -310,4 +312,5 @@ async def change_password(data: ChangePasswordInput, user: dict = Depends(get_cu
             "password_changed_at": datetime.now(timezone.utc).isoformat(),
         }},
     )
+    set_auth_cookies(response, create_access_token(user["_id"], user["email"]), create_refresh_token(user["_id"]))
     return {"message": "Contraseña actualizada correctamente"}

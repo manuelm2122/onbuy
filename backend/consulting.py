@@ -1,5 +1,6 @@
 import re
 import uuid
+import asyncio
 import base64
 import shutil
 import logging
@@ -54,6 +55,7 @@ def _expediente_block(case_doc, messages, new_attachments=None):
 
 
 MAX_CASE_FILE_SIZE = 50 * 1024 * 1024
+AI_ERROR = "El servicio de IA no pudo completar la respuesta. Inténtalo de nuevo en unos segundos."
 IMAGE_MODEL = "gemini-3.1-flash-image-preview"
 GEMINI_INPUT_PRICE_PER_M = 1.25
 GEMINI_OUTPUT_PRICE_PER_M = 10.0
@@ -276,6 +278,15 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
     router = APIRouter(prefix="/cases")
     cases_dir = upload_dir / "cases"
     cases_dir.mkdir(exist_ok=True)
+    _inflight = {}
+
+    async def _wait_reply(task, case_id: str, client_msg_id: str):
+        await asyncio.wait({task})
+        reply = await db.case_messages.find_one({"case_id": case_id, "role": "assistant", "reply_to": client_msg_id})
+        if reply and not reply.get("partial"):
+            yield reply["content"]
+        else:
+            yield f"\n\n[ERROR] {AI_ERROR}"
 
     def _is_admin(user: dict) -> bool:
         return user.get("role") == "admin"
@@ -503,6 +514,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
     ):
         case_doc = await _get_case(case_id, user)
         existing = None
+        charged = False
         if client_msg_id:
             existing = await db.case_messages.find_one({"case_id": case_id, "role": "user", "client_msg_id": client_msg_id})
         if existing:
@@ -511,11 +523,14 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                 async def replay():
                     yield reply["content"]
                 return StreamingResponse(replay(), media_type="text/plain; charset=utf-8")
+            running = _inflight.get(existing["_id"])
+            if running and not reply:
+                return StreamingResponse(_wait_reply(running, case_id, client_msg_id), media_type="text/plain; charset=utf-8")
             if reply:
                 await db.case_messages.delete_one({"_id": reply["_id"]})
-                await _refund_message(case_id, user)
-                case_doc = await _get_case(case_id, user)
-        _require_usable(case_doc, user)
+            charged = bool(existing.get("charged")) or bool(reply)
+        if not charged:
+            _require_usable(case_doc, user)
         if not text.strip() and not files:
             raise HTTPException(status_code=400, detail="Escribe un mensaje o adjunta un archivo")
         case_dir = cases_dir / case_id
@@ -562,30 +577,33 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         prompt_text = text.strip() or "Analiza los archivos adjuntos e intégralos al expediente del caso."
 
         cfg = await get_app_settings()
-        await _reserve_message(case_doc, user)
+        if not charged:
+            await _reserve_message(case_doc, user)
+            await db.case_messages.update_one({"_id": user_msg["_id"]}, {"$set": {"charged": True}})
         chat = build_chat(
             cfg,
             session_id=f"case-{case_id}",
             system_message=CONSULTING_SYSTEM_PROMPT + "\n\n" + expediente,
             initial_messages=history,
         ).with_tools([{"googleSearch": {}}])
+        queue = asyncio.Queue()
 
-        async def generate():
+        async def run():
             chunks = []
             cost = 0.0
-            stream_error = None
+            failed = False
             try:
                 msg = UserMessage(text=prompt_text, file_contents=file_contents or None)
                 async for ev in chat.stream_message(msg):
                     if isinstance(ev, TextDelta):
                         chunks.append(ev.content)
-                        yield ev.content
+                        queue.put_nowait(ev.content)
                     elif isinstance(ev, StreamDone):
                         cost = _stream_cost(ev.usage)
                         break
             except Exception as e:
                 logger.error(f"Error en chat de consultoría: {e}")
-                stream_error = str(e)
+                failed = True
             answer = "".join(chunks)
             try:
                 if answer.strip():
@@ -595,31 +613,41 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                         "content": answer,
                         "attachments": [],
                         "reply_to": client_msg_id,
-                        "partial": bool(stream_error),
+                        "partial": failed,
                         "created_at": datetime.now(timezone.utc).isoformat(),
                     })
-                nombres = ", ".join(a["filename"] for a in attachments) or "ninguno"
-                bloque = (
-                    f"[{datetime.now(timezone.utc).isoformat()}] "
-                    f"Usuario: {text.strip()[:800]}\n"
-                    f"Archivos de este turno: {nombres}\n"
-                    f"Conclusión: {answer[:3000]}"
-                )
-                memoria = ((case_doc.get("memoria") or "") + "\n\n" + bloque).strip()
-                if len(memoria) > 24000:
-                    memoria = memoria[-24000:]
-                await db.cases.update_one(
-                    {"_id": ObjectId(case_id)},
-                    {"$set": {"updated_at": datetime.now(timezone.utc).isoformat(), "memoria": memoria}},
-                )
-                case_doc["memoria"] = memoria
-                await _track_usage(case_id, cost)
+                    nombres = ", ".join(a["filename"] for a in attachments) or "ninguno"
+                    bloque = (
+                        f"[{datetime.now(timezone.utc).isoformat()}] "
+                        f"Usuario: {text.strip()[:800]}\n"
+                        f"Archivos de este turno: {nombres}\n"
+                        f"Conclusión: {answer[:3000]}"
+                    )
+                    memoria = ((case_doc.get("memoria") or "") + "\n\n" + bloque).strip()
+                    if len(memoria) > 24000:
+                        memoria = memoria[-24000:]
+                    await db.cases.update_one(
+                        {"_id": ObjectId(case_id)},
+                        {"$set": {"updated_at": datetime.now(timezone.utc).isoformat(), "memoria": memoria}},
+                    )
+                    await _track_usage(case_id, cost)
+                else:
+                    failed = True
+                    await _refund_message(case_id, user)
+                    await db.case_messages.update_one({"_id": user_msg["_id"]}, {"$set": {"charged": False}})
             except Exception as e:
                 logger.error(f"Error guardando respuesta de consultoría: {e}")
-            if not answer.strip():
-                await _refund_message(case_id, user)
-            if stream_error:
-                yield f"\n\n[ERROR] La respuesta se interrumpió: {stream_error}"
+            finally:
+                _inflight.pop(user_msg["_id"], None)
+                if failed:
+                    queue.put_nowait(f"\n\n[ERROR] {AI_ERROR}")
+                queue.put_nowait(None)
+
+        _inflight[user_msg["_id"]] = asyncio.create_task(run())
+
+        async def generate():
+            while (chunk := await queue.get()) is not None:
+                yield chunk
 
         return StreamingResponse(
             generate(),
@@ -645,7 +673,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         except Exception as e:
             logger.error(f"Error generando imagen: {e}")
             await _refund_message(case_id, user)
-            raise HTTPException(status_code=502, detail=f"No se pudo generar la imagen: {str(e)}")
+            raise HTTPException(status_code=502, detail="No se pudo generar la imagen. Inténtalo de nuevo en unos segundos.")
         if not images:
             await _refund_message(case_id, user)
             raise HTTPException(status_code=502, detail="El modelo no devolvió ninguna imagen. Reformula el prompt.")
@@ -726,7 +754,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                     break
         except Exception as e:
             logger.error(f"Error generando informe final: {e}")
-            raise HTTPException(status_code=502, detail=f"No se pudo generar el informe final: {str(e)}")
+            raise HTTPException(status_code=502, detail="No se pudo generar el informe final. Inténtalo de nuevo en unos segundos.")
         await _track_usage(case_id, report_cost)
 
         report_md = "".join(chunks).strip()

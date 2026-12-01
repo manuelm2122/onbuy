@@ -230,11 +230,11 @@ export default function AuthPage() {
                   <input
                     required
                     type="password"
-                    minLength={6}
+                    minLength={mode === "register" ? 8 : undefined}
                     data-testid="auth-password-input"
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    placeholder="Mínimo 6 caracteres"
+                    placeholder={mode === "register" ? "Mínimo 8 caracteres" : "Tu contraseña"}
                     className={inputClass}
                   />
                   {mode === "login" && (
@@ -404,11 +404,11 @@ export default function AuthPage() {
                   <input
                     required
                     type="password"
-                    minLength={6}
+                    minLength={8}
                     data-testid="auth-reset-password-input"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Mínimo 6 caracteres"
+                    placeholder="Mínimo 8 caracteres"
                     className={inputClass}
                   />
                 </div>

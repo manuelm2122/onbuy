@@ -24,13 +24,23 @@ def get_jwt_secret() -> str:
     return os.environ["JWT_SECRET"]
 
 
+def client_ip(request: Request) -> str:
+    hops = int(os.environ.get("TRUSTED_PROXY_HOPS", "1"))
+    chain = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+    if chain and hops > 0:
+        return chain[max(0, len(chain) - hops)]
+    return request.client.host if request.client else "desconocido"
+
+
 def create_access_token(user_id: str, email: str) -> str:
-    payload = {"sub": user_id, "email": email, "exp": datetime.now(timezone.utc) + timedelta(days=1), "type": "access"}
+    now = datetime.now(timezone.utc)
+    payload = {"sub": user_id, "email": email, "iat": now, "exp": now + timedelta(days=1), "type": "access"}
     return jwt.encode(payload, get_jwt_secret(), algorithm=JWT_ALGORITHM)
 
 
 def create_refresh_token(user_id: str) -> str:
-    payload = {"sub": user_id, "exp": datetime.now(timezone.utc) + timedelta(days=7), "type": "refresh"}
+    now = datetime.now(timezone.utc)
+    payload = {"sub": user_id, "iat": now, "exp": now + timedelta(days=7), "type": "refresh"}
     return jwt.encode(payload, get_jwt_secret(), algorithm=JWT_ALGORITHM)
 
 
@@ -54,6 +64,9 @@ async def get_current_user(request: Request) -> dict:
         user = await db.users.find_one({"_id": ObjectId(payload["sub"])})
         if not user:
             raise HTTPException(status_code=401, detail="Usuario no encontrado")
+        changed = user.get("password_changed_at")
+        if changed and payload.get("iat", 0) < int(datetime.fromisoformat(changed).timestamp()):
+            raise HTTPException(status_code=401, detail="Sesión expirada")
         user["_id"] = str(user["_id"])
         user.pop("password_hash", None)
         return user
@@ -90,7 +103,7 @@ _rate_hits: dict = {}
 
 def rate_limit(name: str, limit: int, window: int):
     async def dependency(request: Request):
-        ip = request.client.host if request.client else "desconocido"
+        ip = client_ip(request)
         now = time.monotonic()
         hits = [t for t in _rate_hits.get((name, ip), []) if now - t < window]
         if len(hits) >= limit:

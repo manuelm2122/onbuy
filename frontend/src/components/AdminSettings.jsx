@@ -155,7 +155,7 @@ export const AdminSettings = () => {
             <input
               required
               type="password"
-              minLength={6}
+              minLength={8}
               value={pw.next}
               onChange={(e) => setPw({ ...pw, next: e.target.value })}
               data-testid="password-new-input"
@@ -167,7 +167,7 @@ export const AdminSettings = () => {
             <input
               required
               type="password"
-              minLength={6}
+              minLength={8}
               value={pw.confirm}
               onChange={(e) => setPw({ ...pw, confirm: e.target.value })}
               data-testid="password-confirm-input"

@@ -186,7 +186,7 @@ class LlmChat:
         if not self.api_key:
             raise RuntimeError("No hay API key de Gemini (active_llm_key / GOOGLE_API_KEY)")
         url = f"{API_BASE}/models/{self.model}:{method}"
-        return url, {}, {"key": self.api_key}
+        return url, {"x-goog-api-key": self.api_key}, None
 
     def _vertex_token(self) -> str:
         raw = self.vertex.get("vertex_credentials")

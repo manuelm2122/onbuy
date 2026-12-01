@@ -69,3 +69,4 @@ async def public_settings():
 @router.get("/")
 async def root():
     return {"message": "OnBuySolutions API", "status": "ok"}
+

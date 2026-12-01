@@ -256,7 +256,7 @@ def _payment_email_html(name: str, concept_rows: str, pay: dict, capture_id: str
     return _email_shell(f"""
         <h2 style="color:#0F172A; font-size:17px; margin:0 0 12px;">¡Pago confirmado!</h2>
         <p style="color:#334155; font-size:13px; line-height:1.6; margin:0 0 16px;">
-          Hola <b>{name}</b>: {intro}
+          Hola <b>{html.escape(name)}</b>: {intro}
         </p>
         <table cellpadding="6" cellspacing="0" style="font-size:13px; color:#334155; border:1px solid #E2E8F0; width:100%;">
           {concept_rows}

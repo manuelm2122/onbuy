@@ -27,9 +27,9 @@ class UserPublic(BaseDocument):
 
 
 class RegisterInput(BaseModel):
-    name: str = Field(min_length=2)
+    name: str = Field(min_length=2, max_length=80)
     email: EmailStr
-    password: str = Field(min_length=6)
+    password: str = Field(min_length=8, max_length=128)
     accepted_terms: bool = False
 
 
@@ -49,7 +49,7 @@ class ResendCodeInput(BaseModel):
 
 class ChangePasswordInput(BaseModel):
     current_password: str
-    new_password: str = Field(min_length=6)
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 class ForgotPasswordInput(BaseModel):
@@ -59,7 +59,7 @@ class ForgotPasswordInput(BaseModel):
 class ResetPasswordInput(BaseModel):
     email: EmailStr
     code: str = Field(min_length=6, max_length=6)
-    new_password: str = Field(min_length=6)
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 class Audit(BaseDocument):
