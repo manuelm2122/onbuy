@@ -157,3 +157,9 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
   - LECCIÓN: no lanzar testing_agent en paralelo con ediciones de código (la iteración 26 probó una versión anterior).
 
 - [x] Comunicación de beneficios del cliente de pago (2026-11, testing iteration_28): constants/legalBenefits.js (fuente única); /asesoria-legal con 12 tarjetas de características y sección #beneficios (3 grupos: agente, expediente, herramientas que no gastan mensajes); lista corta en el panel del cliente sin caso seleccionado y texto ampliado en PaymentDialog; prompt del asistente web con bloque "BENEFICIOS COMPLETOS" (lista al preguntar qué incluye; frase resumen + enlace al preguntar precio); sugerencia del chat "¿Qué incluye la asesoría legal de pago?". Al añadir herramientas nuevas, actualizar legalBenefits.js, LegalComparison.jsx y routes/assistant.py.
+
+## 2026-12 — Chat de consultoría sin texto parcial
+- El chat de casos ya no muestra la respuesta mientras se genera: aparece completa al terminar (`AdminConsulting.jsx`, `deliver`).
+- Indicador de carga con pasos (`CaseAgentStatus.jsx`): leyendo / revisando documentos / consultando normativa / procesando, y "Redactando la respuesta" cuando llega el primer fragmento real.
+- La vista queda al inicio de la respuesta nueva. Verificado en iteration_29 (escritorio y móvil).
+- No verificado en esa iteración: estado de reintento/fallo de envío y botón de verificación de citas.

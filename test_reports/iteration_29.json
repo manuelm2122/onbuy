@@ -1,0 +1,61 @@
+{
+  "summary": "Frontend-only verification of OnBuySolutions consultoria chat 'no streaming + loading indicator' fix (ref: AdminConsulting.deliver / CaseAgentStatus / caseChat.postCaseChat). Logged in as admin, opened Consultoria tab, created a TEST_stream case per viewport, sent a prompt that forces a long answer, polled DOM every 300ms during the full generation, then verified regressions (export PDF button, msg counter, 2nd message). Tested on 1920x800 (desktop) and 390x800 (mobile).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "desktop_1920x800": {
+      "case_message_streaming_testid_ever_seen": false,
+      "agent_thinking_appeared": true,
+      "agent_status_labels_in_order": [
+        "Leyendo tu mensaje y el expediente…",
+        "Revisando los documentos del caso…",
+        "Consultando la normativa aplicable…",
+        "Procesando la información…",
+        "Redactando la respuesta…"
+      ],
+      "scrollTop_distinct_values_during_wait": [0],
+      "response_time_s": 48.5,
+      "thinking_gone_after_response": true,
+      "server_msg_ids_after_refresh": ["case-message-6b0f21c4...", "case-message-6b0f21f5..."],
+      "export_pdf_btn_count_after_refresh": 1,
+      "view_at_start_of_assistant": "lastTopRelContainer=-0.5, startInContainer=true, isAtBottom=false (response height 1348px, container 366px)",
+      "case_item_counter": "2 msj (updated)",
+      "second_message_cycle": "done, msgs=4 after the 2nd assistant response (from first test run)"
+    },
+    "mobile_390x800": {
+      "case_message_streaming_testid_ever_seen": false,
+      "agent_thinking_appeared": true,
+      "agent_status_labels_in_order": [
+        "Leyendo tu mensaje y el expediente…",
+        "Revisando los documentos del caso…",
+        "Consultando la normativa aplicable…",
+        "Procesando la información…",
+        "Redactando la respuesta…"
+      ],
+      "scrollTop_distinct_values_during_wait": [0],
+      "response_time_s": 45.4,
+      "thinking_gone_after_response": true,
+      "server_msg_ids_after_refresh": ["case-message-6b0f2202...", "case-message-6b0f222f..."],
+      "export_pdf_btn_count_after_refresh": 1,
+      "view_at_start_of_assistant": "lastTopRelContainer=0.25, startInContainer=true, isAtBottom=false (response height 4838px, container 290px)",
+      "case_item_counter": "2 msj (updated)"
+    }
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "AdminConsulting.deliver appends a local placeholder (id=`local-assistant-...`) before refreshCaseAfterChat() swaps in real server ids. During that ~1-3s gap the assistant bubble lacks export-pdf/citation buttons and the case-item counter still shows the previous value. Not a regression from this change, but visually the buttons 'appear late'. Could be mitigated by awaiting the first successful refresh before/while rendering the local bubble, or by setting the message id to the server id returned by postCaseChat.",
+    "postCaseChat still reads the entire response stream even though the UI no longer renders partial chunks; that's fine for keeping the server contract but the onChunk callback now only toggles the writing flag — could be simplified to a single 'writing started' signal when the first non-empty chunk arrives."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a", "frontend": "100%"},
+  "test_credentials": "admin@onbuysolutions.com / OnBuy2026! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Created and deleted 3 TEST_stream_* admin cases during testing (all removed; also cleaned a leftover from the first mobile attempt). No seed/customer data touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Fix is verified: deliver() reads the SSE stream silently (setWriting(!!partial.trim()) only) and appends a single complete assistant bubble at the end. During generation, CaseAgentStatus shows agent-thinking + agent-status-label cycling through 4 analysis steps every 3.5s and switching to 'Redactando la respuesta…' when the first chunk arrives. The case-messages container does NOT scroll during the wait (scrollTop stays constant). After the final bubble is appended, the useEffect in AdminConsulting runs scrollIntoView({block: 'start'}) on the assistant bubble so the view lands at the START of the response (verified with a 4838px-tall mobile response: lastTopRelContainer ~0). Export PDF button + real msg ids appear after refreshCaseAfterChat (~1-3s). Admin is used because admin cases don't consume paid messages."
+}
