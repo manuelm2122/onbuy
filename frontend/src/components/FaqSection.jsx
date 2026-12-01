@@ -102,7 +102,9 @@ const FAQS = [
           copiar y pegar en la conversación; nuestro sistema procesa de forma masiva y estructurada los estados de
           cuenta, comprobantes, actas y presupuestos reales de tu condominio, cruza los datos entre sí (cuadre de
           ingresos y egresos, gastos sin sustento, inconsistencias) y aplica motores de análisis configurados
-          específicamente con la normativa peruana aplicable a condominios y juntas de propietarios.
+          específicamente con la normativa peruana aplicable a condominios y juntas de propietarios. Además, trabajamos
+          con los <b className="text-slate-200">modelos de IA de pago más avanzados del mercado</b>, con mucha mayor
+          capacidad de razonamiento que las versiones gratuitas, y los actualizamos constantemente a los más recientes.
         </p>
         <p>
           El resultado tampoco es comparable: no recibes una respuesta suelta en un chat, sino un{" "}

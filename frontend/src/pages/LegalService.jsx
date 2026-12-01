@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import {
   ArrowRight, CheckCircle2, FolderKanban, FileSignature, ScanSearch, Scale, Calculator, Globe,
   ShieldCheck, CalendarClock, ListChecks, BookOpenText, Wallet, FileStack, Smartphone,
+  BrainCircuit, GitCompareArrows, Route, RefreshCw,
   Home as HomeIcon, ShieldAlert, Baby, Briefcase, Banknote, Users, FileWarning, Landmark,
 } from "lucide-react";
 import { api } from "@/lib/api";
@@ -22,8 +23,12 @@ const fadeUp = {
 };
 
 const FEATURES = [
+  { icon: BrainCircuit, title: "La IA más avanzada del mercado", desc: "Tu caso lo analizan modelos de IA de pago de última generación, con mucha mayor capacidad de razonamiento que las versiones gratuitas." },
+  { icon: RefreshCw, title: "Siempre el modelo más reciente", desc: "Actualizamos constantemente a los modelos más nuevos apenas están disponibles. Tú no pagas más ni cambias nada." },
+  { icon: GitCompareArrows, title: "Archivos guardados y cruzados", desc: "Tus documentos quedan almacenados en el caso. El agente los vuelve a consultar y cruza la información entre ellos para hallar inconsistencias y pruebas." },
+  { icon: Route, title: "Instrucciones paso a paso", desc: "No solo responde: te indica qué hacer, dónde presentarlo, qué documentos llevar y en qué orden, según el avance de tu caso." },
   { icon: FolderKanban, title: "Seguimiento de tu caso", desc: "Cada caso es un expediente digital: historial completo, archivos, novedades y el siguiente paso siempre a la vista. Retómalo cuando quieras." },
-  { icon: FileSignature, title: "Generación de documentos", desc: "Cartas notariales, denuncias, demandas, contratos y requerimientos redactados a tu medida y descargables en PDF con un clic." },
+  { icon: FileSignature, title: "Redacción y guardado de documentos", desc: "Cartas notariales, denuncias, demandas, contratos y requerimientos redactados a tu medida, descargables en PDF y guardados en la biblioteca de tu caso." },
   { icon: ScanSearch, title: "Procesamiento de documentos", desc: "Sube contratos, resoluciones, vouchers, fotos, audios o videos. El sistema los lee, los resume y los integra a tu expediente." },
   { icon: Scale, title: "Enfoque civil y penal", desc: "Análisis de tu situación desde ambas vías, con referencias a la normativa peruana aplicable para que sepas qué camino tomar." },
   { icon: Calculator, title: "Calculadoras exactas", desc: "Beneficios sociales, intereses legales, pensiones devengadas y alquileres impagos calculados por fórmula, con detalle mes a mes." },
@@ -88,8 +93,9 @@ export default function LegalService() {
               Tu caso legal, <span className="text-[#0EA5E9]">ordenado y en marcha</span> desde hoy
             </motion.h1>
             <motion.p variants={fadeUp} initial="hidden" animate="visible" custom={2} className="mt-8 text-base md:text-lg text-slate-300 leading-relaxed max-w-2xl">
-              Asesoría especializada con un sistema que hace seguimiento a tu caso, procesa tus documentos y
-              redacta los escritos que necesitas: desalojos, denuncias, pensión de alimentos, cobro de deudas y más.
+              Asesoría especializada con los modelos de IA más avanzados del mercado: un sistema que guarda y cruza tus
+              documentos, hace seguimiento a tu caso, te indica cada paso y redacta los escritos que necesitas:
+              desalojos, denuncias, pensión de alimentos, cobro de deudas y más.
             </motion.p>
             <motion.div variants={fadeUp} initial="hidden" animate="visible" custom={3} className="mt-10 flex flex-col sm:flex-row gap-4">
               <Link to="/acceso" data-testid="legal-hero-cta" className="inline-flex items-center justify-center gap-2 bg-[#0284C7] hover:bg-[#0EA5E9] text-white font-semibold px-8 py-4 rounded-full text-base transition-colors">
@@ -183,9 +189,9 @@ export default function LegalService() {
             Todo lo que recibes al habilitar tu chat por {priceLabel}
           </h2>
           <p className="mt-5 text-slate-400 text-sm md:text-base leading-relaxed max-w-2xl">
-            {Number(cfg.chat_credits).toLocaleString("es-PE")} créditos de uso del agente y todas las herramientas del expediente, que puedes usar las veces que quieras sin gastar créditos.
+            {Number(cfg.chat_credits).toLocaleString("es-PE")} créditos de uso del agente con los modelos de IA más avanzados, y todas las herramientas del expediente, que puedes usar las veces que quieras sin gastar créditos.
           </p>
-          <div className="mt-14 grid md:grid-cols-3 gap-px bg-slate-800 border border-slate-800">
+          <div className="mt-14 grid md:grid-cols-2 gap-px bg-slate-800 border border-slate-800">
             {LEGAL_BENEFITS.map((g, i) => (
               <div key={g.group} className="bg-[#020617] p-8" data-testid={`legal-benefit-group-${i}`}>
                 <h3 className="font-heading font-bold text-white text-lg">{g.group}</h3>

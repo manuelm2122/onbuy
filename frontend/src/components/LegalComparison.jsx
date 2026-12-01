@@ -1,9 +1,12 @@
 import { Check, Minus } from "lucide-react";
 
 const ROWS = [
+  ["Modelo de IA", "Los modelos de pago más avanzados del mercado, con mucha mayor capacidad de razonamiento, y los actualizamos constantemente a la versión más reciente", "Versiones gratuitas más limitadas, con menos razonamiento y topes de uso"],
+  ["Tus archivos", "Almacenamiento por caso: el agente conserva tus documentos, los vuelve a consultar y cruza la información entre ellos", "Debes volver a subir y explicar tus archivos en cada conversación"],
+  ["Seguimiento e instrucciones", "Recuerda lo avanzado en tu caso y te indica paso a paso qué hacer, dónde presentarlo y en qué orden", "Respuestas aisladas, sin memoria de tu caso ni plan de acción"],
   ["Tu caso guardado", "Expediente por caso con todo el historial y tus archivos; lo retomas cuando quieras", "Conversaciones sueltas que se pierden o se mezclan"],
   ["Especialización", "Agente configurado como abogado civil, penal y contador del Perú", "Asistente genérico para cualquier tema y país"],
-  ["Documentos", "Cartas notariales, denuncias y demandas listas en PDF, con biblioteca por caso e informe final", "Texto para copiar, pegar y dar formato por tu cuenta"],
+  ["Documentos", "Redacta cartas notariales, denuncias y demandas listas en PDF y las guarda en la biblioteca de tu caso, con informe final", "Texto para copiar, pegar y dar formato por tu cuenta"],
   ["Cálculos", "Calculadoras exactas por fórmula: beneficios sociales, intereses legales, alimentos devengados y alquileres, mes a mes", "Aritmética hecha por la IA, que puede equivocarse"],
   ["Plazos", "Línea de tiempo del caso con recordatorios por correo antes de cada vencimiento", "No te avisa de nada"],
   ["Citas legales", "Botón \"Verificar citas\": busca cada norma citada en fuentes públicas, te muestra el enlace y marca las dudosas", "Puede citar artículos que no existen sin advertirlo"],
@@ -19,8 +22,9 @@ export const LegalComparison = () => (
         ¿Qué obtengo aquí que no me da una IA gratuita?
       </h2>
       <p className="mt-5 text-slate-600 text-sm md:text-base leading-relaxed max-w-2xl">
-        ChatGPT, Gemini, Copilot o Grok sirven para resolver dudas generales. Llevar un caso real necesita orden,
-        cálculos exactos, documentos listos y alguien que responda.
+        Las versiones gratuitas de ChatGPT, Gemini, Copilot o Grok sirven para resolver dudas generales. Llevar un caso
+        real necesita los modelos de IA más avanzados, tus archivos guardados y cruzados entre sí, seguimiento, cálculos
+        exactos, documentos listos y alguien que responda.
       </p>
       <div className="mt-14 border border-slate-200 bg-white">
         <div className="hidden md:grid grid-cols-[200px_1fr_1fr] border-b border-slate-200 text-xs tracking-[0.15em] uppercase font-semibold">

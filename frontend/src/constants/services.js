@@ -22,7 +22,7 @@ export const SERVICES = [
     icon: Scale,
     tag: "Legal y contable",
     title: "Asesoría legal y contable especializada",
-    desc: "Expediente digital con seguimiento de tu caso, generación y procesamiento de documentos: desalojos, denuncias, pensión de alimentos y más.",
+    desc: "Los modelos de IA más avanzados del mercado en un expediente digital que guarda y cruza tus archivos, hace seguimiento a tu caso y redacta tus documentos: desalojos, denuncias, pensión de alimentos y más.",
     href: "/asesoria-legal",
     cta: "Ver el servicio",
     image: LEGAL_HERO_IMG,
