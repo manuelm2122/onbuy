@@ -1,0 +1,23 @@
+{
+  "summary": "Iteración 33 (memoria + rendimiento): 13/13 backend passes y las 5 áreas UI nuevas verificadas en vivo. Paginación de /api/cases/{id} (40 por defecto, limit=3 + before= sin solape, 200 tope). /files guarda SIN cobrar créditos, agrupa por batch_id en un único mensaje 'Archivos añadidos al expediente.', devuelve 400 por extensión no soportada, 402 en caso pendiente_pago, 413 al reducir upload_cap_paid_mb temporalmente (restaurado a 500). /file-index pasa de 'pendiente' a 'listo' en <60 s con tipo y resumen en español coherentes con el PDF. /chat con 11 adjuntos devuelve 400 sugiriendo 'Archivos del expediente'. Relectura automática: preguntando el RUC sin nombrar el archivo, la respuesta contiene 20456789123 (correcto según pypdf) y usage.reread viene como lista. Ficha: tras plantar DNI 45678912, S/ 7,300 y Fulano Pérez Tello, el campo cases.ficha incluye los 3 datos exactos; overhead_calls aumenta y credits_used del caso no se incrementa por la ficha. Contexto de registros: el agente menciona 'WhatsApp' y 1,234.56 sin que el cliente los exporte. Borrar un caso vacía case_files. Frontend verificado: diálogo case-uploads-dialog abre, sube 3 archivos a la vez, muestra case-uploads-progress, lista con 'Leído/Leyendo…' y case-uploads-count (sondeo 4 s). load-older-messages-btn carga mensajes antiguos arriba sin saltar al final (último testid intacto) y sin duplicados. message-credits muestra '… · releyó: factura_limpieza_E001-1234.pdf'. credits-guide-dialog incluye 'Relectura de archivos' y 'Subir tu expediente'. Admin → Configuración muestra upload_cap_paid_mb = 500.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_iteration33_memory_perf.py",
+    "/app/test_reports/pytest/iter33.xml",
+    "/app/test_reports/pytest/iter33_mem.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "consulting.py 873 líneas: pasó el umbral recomendado de 700; conviene extraer el PDF builder y el final-report a módulos propios.",
+    "upload_case_file: $setOnInsert incluye 'created_at' pero el mensaje de upload nunca actualiza created_at en subidas sucesivas del mismo batch — está OK para orden pero conviene documentarlo (segunda subida del mismo lote no reordena el mensaje)."
+  ],
+  "updated_files": ["/app/backend/tests/test_iteration33_memory_perf.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "admin@onbuysolutions.com / OnBuy2026! · cliente.prueba@ejemplo.com / Cliente2026!",
+  "seed_data_creation": "Casos TEST_* creados y borrados vía DELETE /api/cases/{id}. Mensaje de upload inyectado accidentalmente en 'TEST deuda' (3 archivos) fue limpiado manualmente de case_messages, case_files y uploads/cases/{cid}/. Settings restaurados a upload_cap_paid_mb=500, upload_cap_trial_mb=25.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Base URL en /app/frontend/.env. Correr con `pytest -n 0`. TestAgentMemory tarda ~45 s por los chats reales. iter32 ya validó créditos; iter33 cubre paginación, bulk upload, file-index, chat-limit, reread, ficha, records, settings y borrado en cascada. No hubo issues.",
+  "rca of the issue": "N/A — todas las verificaciones solicitadas en el review_request pasaron sin bugs."
+}
