@@ -10,6 +10,7 @@ from ai_engine import build_chat
 from gemini_chat import UserMessage, TextDelta, StreamDone
 
 from credits import credit_guide
+from routes.coupons import public_promo
 
 router = APIRouter(prefix="/assistant")
 
@@ -27,7 +28,12 @@ def _money(value) -> str:
     return f"US$ {float(value):.2f}"
 
 
-def _system_prompt(cfg: dict) -> str:
+def _system_prompt(cfg: dict, promo: dict = None) -> str:
+    promo_line = (
+        f"CUPÓN VIGENTE ANUNCIADO EN LA WEB: código {promo['code']} ({promo['label']}"
+        + (f", vence el {promo['expires_at']}" if promo.get("expires_at") else "")
+        + "). Menciónalo cuando pregunten por precio, descuentos o promociones."
+    ) if promo else "No hay ningún cupón anunciado ahora: si preguntan por descuentos, di que las promociones se publican en la web y que quien tenga un código lo ingresa al pagar. No inventes códigos."
     whatsapp = f"https://wa.me/{cfg['whatsapp_number']}" if cfg.get("whatsapp_enabled") and cfg.get("whatsapp_number") else ""
     trial = int(cfg["trial_credits"])
     trial_line = f"Al crear la cuenta se puede probar gratis con {trial} créditos (una sola vez por cuenta, para probar el agente con algunas consultas). " if trial > 0 else ""
@@ -66,6 +72,7 @@ OnBuySolutions (ONBUYSOLUTIONS S.A.C., RUC 20606439327) es una empresa peruana d
 - Casos típicos: desalojo de inquilinos, denuncias, pensión de alimentos, cobro de deudas, conflictos laborales, reclamos ante Indecopi, herencias y familia, trámites ante SUNAT.
 - Precio: {_money(cfg['price_chat_usd'])} por chat habilitado, que incluye {int(cfg['chat_credits'])} créditos de uso de IA. Sin mensualidades. Paquete adicional: {int(cfg['extra_credits'])} créditos por {_money(cfg['price_extra_usd'])} en el mismo caso. {trial_line}
 - {credits_line}
+- Cupones de descuento: al pagar hay un campo "¿Tienes un cupón de descuento?" donde el cliente escribe su código y ve el precio rebajado antes de pagar; algunos cupones también regalan créditos. {promo_line}
 - Pago: PayPal (activación inmediata) o depósito/transferencia en soles o dólares (se activa cuando el equipo confirma el pago).
 - Cómo empezar: crear una cuenta en /acceso y abrir un chat.
 - Es orientación informativa; no reemplaza el patrocinio de un abogado colegiado en un proceso judicial.
@@ -131,7 +138,7 @@ async def assistant_chat(data: AssistantInput):
     chat = build_chat(
         cfg,
         session_id=f"assistant-{data.session_id}",
-        system_message=_system_prompt(cfg),
+        system_message=_system_prompt(cfg, await public_promo()),
         initial_messages=history,
         model=cfg["assistant_model"],
     )

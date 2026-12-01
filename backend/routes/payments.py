@@ -8,7 +8,10 @@ from bson import ObjectId
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 
 from core import db, logger, get_app_settings
-from models import CreateOrderInput, ManualPaymentInput
+from typing import Optional
+
+from models import CreateOrderInput, ManualPaymentInput, FreeActivationInput
+from routes.coupons import apply_coupon, coupon_fields, record_redemption
 from security import get_current_user, require_admin
 from email_service import send_email
 from credits import credit_guide
@@ -97,7 +100,13 @@ async def case_offer(cfg: dict, case: dict) -> dict:
     }
 
 
+async def priced_offer(cfg: dict, case: dict, user: dict, coupon: Optional[str]) -> dict:
+    offer = await case_offer(cfg, case)
+    return await apply_coupon(coupon, user, offer) if coupon and coupon.strip() else offer
+
+
 async def grant_case_purchase(pay: dict, cfg: dict):
+    await record_redemption(pay)
     credits = int(pay.get("credits") or cfg["extra_credits" if pay.get("plan") == "extra" else "chat_credits"])
     await db.cases.update_one(
         {"_id": ObjectId(pay["item_id"])},
@@ -108,10 +117,10 @@ async def grant_case_purchase(pay: dict, cfg: dict):
 
 
 @router.get("/case-offer/{case_id}")
-async def get_case_offer(case_id: str, user: dict = Depends(get_current_user)):
+async def get_case_offer(case_id: str, coupon: Optional[str] = None, user: dict = Depends(get_current_user)):
     cfg = await get_app_settings()
     case = await _own_case(case_id, user)
-    offer = await case_offer(cfg, case)
+    offer = await priced_offer(cfg, case, user, coupon)
     pending = await db.payments.find_one({"item_id": case_id, "status": "pending_manual"})
     return {
         **offer,
@@ -133,7 +142,9 @@ async def request_manual_payment(data: ManualPaymentInput, background_tasks: Bac
     case = await _own_case(data.item_id, user)
     if await db.payments.find_one({"item_id": data.item_id, "status": "pending_manual"}):
         raise HTTPException(status_code=400, detail="Ya tienes una solicitud de pago pendiente de aprobación para este chat")
-    offer = await case_offer(cfg, case)
+    offer = await priced_offer(cfg, case, user, data.coupon)
+    if offer["amount_usd"] <= 0:
+        raise HTTPException(status_code=400, detail="Tu cupón cubre el total: usa el botón de activación gratuita.")
     reference = f"MAN-{uuid.uuid4().hex[:8].upper()}"
     amount = offer["amount_pen"] if data.currency == "PEN" else offer["amount_usd"]
     await db.payments.insert_one({
@@ -152,6 +163,7 @@ async def request_manual_payment(data: ManualPaymentInput, background_tasks: Bac
         "exchange_rate_usd_per_pen": round(1 / offer["rate_pen_per_usd"], 6),
         "currency": data.currency,
         "amount": amount,
+        **coupon_fields(offer),
         "status": "pending_manual",
         "created_at": datetime.now(timezone.utc).isoformat(),
     })
@@ -204,7 +216,9 @@ async def create_order(data: CreateOrderInput, user: dict = Depends(get_current_
     if data.item_type != "case":
         raise HTTPException(status_code=400, detail="Las auditorías se gestionan con nuestro equipo; no se pagan en línea.")
     case = await _own_case(data.item_id, user)
-    offer = await case_offer(cfg, case)
+    offer = await priced_offer(cfg, case, user, data.coupon)
+    if offer["amount_usd"] <= 0:
+        raise HTTPException(status_code=400, detail="Tu cupón cubre el total: usa el botón de activación gratuita.")
     plan, is_recharge, credits = offer["plan"], offer["plan"] == "extra", offer["credits"]
     description = f"Asesoría legal y contable — {case['title']}" + (" (créditos adicionales)" if is_recharge else "")
     concept = case["title"]
@@ -246,11 +260,45 @@ async def create_order(data: CreateOrderInput, user: dict = Depends(get_current_
         "exchange_rate_usd_per_pen": rate,
         "amount_usd": amount_usd,
         "currency": "USD",
+        **coupon_fields(offer),
         "status": "created",
         "paypal_mode": cfg["paypal_mode"],
         "created_at": datetime.now(timezone.utc).isoformat(),
     })
     return {"order_id": order["id"], "amount_usd": amount_usd, "amount_pen": amount_pen}
+
+
+@router.post("/free")
+async def free_activation(data: FreeActivationInput, user: dict = Depends(get_current_user)):
+    cfg = await get_app_settings()
+    case = await _own_case(data.item_id, user)
+    offer = await priced_offer(cfg, case, user, data.coupon)
+    if offer["amount_usd"] > 0:
+        raise HTTPException(status_code=400, detail="Este cupón no cubre el total del pago.")
+    now = datetime.now(timezone.utc).isoformat()
+    pay = {
+        "order_id": f"CUP-{uuid.uuid4().hex[:8].upper()}",
+        "item_type": "case",
+        "item_id": data.item_id,
+        "concept": case["title"],
+        "is_recharge": offer["plan"] == "extra",
+        "user_id": user["_id"],
+        "user_email": user["email"],
+        "plan": offer["plan"],
+        "credits": offer["credits"],
+        "method": "coupon",
+        "amount_pen": 0.0,
+        "amount_usd": 0.0,
+        "currency": "USD",
+        "amount": 0.0,
+        **coupon_fields(offer),
+        "status": "completed",
+        "created_at": now,
+        "captured_at": now,
+    }
+    await db.payments.insert_one(pay)
+    credits = await grant_case_purchase(pay, cfg)
+    return {"message": f"¡Cupón canjeado! Se agregaron {credits} créditos a tu chat sin costo."}
 
 
 def _payment_email_html(name: str, concept_rows: str, pay: dict, capture_id: str, intro: str) -> str:

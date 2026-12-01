@@ -13,6 +13,7 @@ import { CaseComposer } from "@/components/consulting/CaseComposer";
 import { CaseFormDialog } from "@/components/consulting/CaseFormDialog";
 import { CaseLibraryDialog } from "@/components/consulting/CaseLibraryDialog";
 import { CaseImageDialog } from "@/components/consulting/CaseImageDialog";
+import { PromoBanner } from "@/components/PromoBanner";
 
 export const AdminConsulting = ({ openCaseId }) => {
   const { user } = useAuth();
@@ -28,6 +29,7 @@ export const AdminConsulting = ({ openCaseId }) => {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-6" data-testid="consulting-panel">
+      {!isAdmin && <PromoBanner cta={false} className="lg:col-span-2" />}
       <CaseList
         cases={store.cases}
         selectedId={selected?.id}

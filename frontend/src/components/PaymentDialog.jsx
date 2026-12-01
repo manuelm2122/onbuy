@@ -1,10 +1,12 @@
 import { useEffect, useState, useCallback } from "react";
 import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 import { toast } from "sonner";
-import { Scale, Landmark, CreditCard, MessageCircle, Clock } from "lucide-react";
+import { Scale, Landmark, CreditCard, MessageCircle, Clock, Gift } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { api, formatApiErrorDetail } from "@/lib/api";
 import { CreditsGuide } from "@/components/CreditsGuide";
+import { CouponBox } from "@/components/CouponBox";
+import { usePromo, COUPON_KEY } from "@/components/PromoBanner";
 
 const money = (currency, v) => `${currency === "PEN" ? "S/" : "US$"} ${Number(v).toFixed(2)}`;
 
@@ -14,31 +16,73 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
   const [method, setMethod] = useState("paypal");
   const [currency, setCurrency] = useState("PEN");
   const [requesting, setRequesting] = useState(false);
+  const [couponError, setCouponError] = useState(null);
+  const promo = usePromo();
 
-  const load = useCallback(() => {
+  const load = useCallback(async (code = "", silent = false) => {
     setError(null);
-    api
-      .get(`/payments/case-offer/${item.id}`)
-      .then(({ data }) => {
-        setOffer(data);
-        if (!data.paypal_client_id || data.pending_manual) setMethod("manual");
-      })
-      .catch((err) => setError(formatApiErrorDetail(err.response?.data?.detail) || "Pagos no disponibles"));
+    setCouponError(null);
+    try {
+      const { data } = await api.get(`/payments/case-offer/${item.id}`, { params: code ? { coupon: code } : {} });
+      setOffer(data);
+      if (data.coupon) localStorage.setItem(COUPON_KEY, data.coupon.code);
+      if (!data.paypal_client_id || data.pending_manual) setMethod("manual");
+      return true;
+    } catch (err) {
+      const msg = formatApiErrorDetail(err.response?.data?.detail) || "Pagos no disponibles";
+      if (!code) setError(msg);
+      else if (!silent) setCouponError(msg);
+      return false;
+    }
   }, [item.id]);
 
   useEffect(() => {
-    if (open) load();
+    if (!open) return;
+    const saved = localStorage.getItem(COUPON_KEY) || "";
+    load(saved, true).then((ok) => {
+      if (!ok && saved) {
+        localStorage.removeItem(COUPON_KEY);
+        load();
+      }
+    });
   }, [open, load]);
 
+  const coupon = offer?.coupon?.code || "";
+
+  const removeCoupon = () => {
+    localStorage.removeItem(COUPON_KEY);
+    load();
+  };
+
+  const finish = (message) => {
+    localStorage.removeItem(COUPON_KEY);
+    toast.success(message);
+    onOpenChange(false);
+    onPaid?.();
+  };
+
+  const activateFree = async () => {
+    setRequesting(true);
+    try {
+      const { data } = await api.post("/payments/free", { item_id: item.id, coupon });
+      finish(data.message);
+    } catch (err) {
+      toast.error(formatApiErrorDetail(err.response?.data?.detail));
+    } finally {
+      setRequesting(false);
+    }
+  };
+
   const createOrder = useCallback(async () => {
-    const { data } = await api.post("/payments/create-order", { item_type: "case", item_id: item.id });
+    const { data } = await api.post("/payments/create-order", { item_type: "case", item_id: item.id, coupon: coupon || null });
     return data.order_id;
-  }, [item.id]);
+  }, [item.id, coupon]);
 
   const onApprove = useCallback(
     async (data) => {
       try {
         const res = await api.post(`/payments/capture/${data.orderID}`);
+        localStorage.removeItem(COUPON_KEY);
         toast.success(res.data.message);
         onOpenChange(false);
         onPaid?.();
@@ -52,7 +96,8 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
   const requestManual = async () => {
     setRequesting(true);
     try {
-      const { data } = await api.post("/payments/manual", { item_id: item.id, currency });
+      const { data } = await api.post("/payments/manual", { item_id: item.id, currency, coupon: coupon || null });
+      localStorage.removeItem(COUPON_KEY);
       toast.success(data.message);
       load();
       onPaid?.();
@@ -65,6 +110,7 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
 
   const extra = offer?.plan === "extra";
   const pending = offer?.pending_manual;
+  const free = !!offer?.coupon && offer.amount_usd <= 0;
   const manualAmount = offer ? (currency === "PEN" ? offer.amount_pen : offer.amount_usd) : 0;
   const waText = pending
     ? `Hola, realicé el pago de ${money(pending.currency, pending.amount)} para mi chat de asesoría. Referencia: ${pending.reference}`
@@ -103,12 +149,42 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
                   {extra ? `${offer.credits} créditos adicionales` : `Chat con ${offer.credits} créditos`}
                 </p>
                 <p className="text-xs text-slate-600 mt-1">Trabajas con los modelos de IA más avanzados del mercado, siempre actualizados. Incluye almacenamiento y cruce de tus archivos, seguimiento del caso, instrucciones paso a paso, redacción de escritos guardados en tu biblioteca e informe final en PDF, más las herramientas del expediente sin gastar créditos: calculadoras, plazos con recordatorios, verificación de citas, checklist, cuaderno de hechos, pagos y deudas, expediente foliado y descarga en ZIP.</p>
-                <p className="mt-2 font-heading font-black text-xl text-[#0284C7]" data-testid="payment-total-usd">
-                  US$ {offer.amount_usd.toFixed(2)}
-                  <span className="text-xs font-normal text-slate-500 ml-2">≈ S/ {offer.amount_pen.toFixed(2)} (T.C. {offer.rate_pen_per_usd.toFixed(3)})</span>
+                {offer.coupon?.discount_usd > 0 && (
+                  <p className="mt-2 text-xs text-slate-500" data-testid="payment-list-price">
+                    Precio normal: <s>US$ {offer.coupon.list_amount_usd.toFixed(2)}</s>
+                    <span className="ml-2 inline-block bg-emerald-600 text-white font-bold px-2 py-0.5 rounded-full text-[10px]">
+                      −{Math.round((offer.coupon.discount_usd / offer.coupon.list_amount_usd) * 100)}%
+                    </span>
+                  </p>
+                )}
+                <p className={`mt-2 font-heading font-black text-xl ${offer.coupon ? "text-emerald-600" : "text-[#0284C7]"}`} data-testid="payment-total-usd">
+                  {free ? "GRATIS" : `US$ ${offer.amount_usd.toFixed(2)}`}
+                  {!free && <span className="text-xs font-normal text-slate-500 ml-2">≈ S/ {offer.amount_pen.toFixed(2)} (T.C. {offer.rate_pen_per_usd.toFixed(3)})</span>}
                 </p>
               </div>
             </div>
+
+            {!pending && (
+              <CouponBox
+                applied={offer.coupon}
+                promo={promo}
+                error={couponError}
+                onApply={(code) => load(code)}
+                onRemove={removeCoupon}
+              />
+            )}
+
+            {free && !pending && (
+              <button
+                type="button"
+                onClick={activateFree}
+                disabled={requesting}
+                data-testid="coupon-free-activate-btn"
+                className="w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-semibold py-3.5 rounded-full text-sm transition-colors"
+              >
+                <Gift size={17} /> {requesting ? "Activando…" : "Activar gratis con mi cupón"}
+              </button>
+            )}
 
             <details className="border border-slate-200 p-4" data-testid="payment-credits-details">
               <summary className="text-xs font-semibold text-[#0F172A] cursor-pointer">¿Cómo se gastan los créditos?</summary>
@@ -123,18 +199,18 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
                   Tu chat se habilitará cuando confirmemos el abono. Envíanos el comprobante por WhatsApp para agilizarlo.
                 </p>
               </div>
-            ) : (
+            ) : free ? null : (
               <div className="grid grid-cols-2 gap-3">
                 {offer.paypal_client_id && methodBtn("paypal", CreditCard, "PayPal o tarjeta")}
                 {methodBtn("manual", Landmark, "Depósito o transferencia")}
               </div>
             )}
 
-            {!pending && method === "paypal" && offer.paypal_client_id && (
+            {!pending && !free && method === "paypal" && offer.paypal_client_id && (
               <div data-testid="paypal-buttons-container">
                 <PayPalScriptProvider options={{ clientId: offer.paypal_client_id, currency: "USD", intent: "capture", locale: "es_ES" }}>
                   <PayPalButtons
-                    forceReRender={[offer.amount_usd]}
+                    forceReRender={[offer.amount_usd, coupon]}
                     style={{ layout: "vertical", shape: "pill", label: "pay" }}
                     createOrder={createOrder}
                     onApprove={onApprove}
@@ -148,7 +224,7 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
               </div>
             )}
 
-            {!pending && method === "manual" && (
+            {!pending && !free && method === "manual" && (
               <div className="space-y-4" data-testid="manual-payment-panel">
                 <div className="grid grid-cols-2 gap-3">
                   {["PEN", "USD"].map((c) => (
@@ -181,7 +257,7 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
               </div>
             )}
 
-            {(pending || method === "manual") && offer.whatsapp_number && (
+            {(pending || (method === "manual" && !free)) && offer.whatsapp_number && (
               <a
                 href={`https://wa.me/${offer.whatsapp_number}?text=${encodeURIComponent(waText)}`}
                 target="_blank"

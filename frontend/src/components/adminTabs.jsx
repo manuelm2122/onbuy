@@ -24,6 +24,7 @@ export const AdminConsulting = lazyTab(() => import("@/components/AdminConsultin
 export const AdminContacts = lazyTab(() => import("@/components/AdminContacts"), "AdminContacts");
 export const AdminComplaints = lazyTab(() => import("@/components/AdminComplaints"), "AdminComplaints");
 export const AdminPayments = lazyTab(() => import("@/components/AdminPayments"), "AdminPayments");
+export const AdminCoupons = lazyTab(() => import("@/components/AdminCoupons"), "AdminCoupons");
 export const AdminBlog = lazyTab(() => import("@/components/AdminBlog"), "AdminBlog");
 export const AdminMail = lazyTab(() => import("@/components/AdminMail"), "AdminMail");
 export const AdminAuditClients = lazyTab(() => import("@/components/AdminAuditClients"), "AdminAuditClients");

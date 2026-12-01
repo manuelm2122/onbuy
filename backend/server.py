@@ -24,6 +24,7 @@ from routes.audit_clients import router as audit_clients_router
 from routes.assistant import router as assistant_router
 from routes.case_tools import router as case_tools_router, reminder_loop
 from routes.case_records import router as case_records_router
+from routes.coupons import router as coupons_router
 
 app = FastAPI(title="OnBuySolutions API")
 
@@ -41,6 +42,7 @@ api_router.include_router(audit_clients_router)
 api_router.include_router(assistant_router)
 api_router.include_router(case_tools_router)
 api_router.include_router(case_records_router)
+api_router.include_router(coupons_router)
 api_router.include_router(create_consulting_router(db, get_current_user, get_app_settings, UPLOAD_DIR))
 app.include_router(api_router)
 

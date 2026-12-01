@@ -254,6 +254,8 @@ async def admin_list_payments(user: dict = Depends(get_current_user)):
             "currency": d.get("currency", "USD"),
             "amount": d.get("amount"),
             "credits": d.get("credits"),
+            "coupon_code": d.get("coupon_code"),
+            "discount_usd": d.get("discount_usd"),
         })
     return out
 

@@ -37,6 +37,7 @@ import {
   AdminBlog,
   AdminMail,
   AdminAuditClients,
+  AdminCoupons,
 } from "@/components/adminTabs";
 import { api, BACKEND_URL, formatApiErrorDetail } from "@/lib/api";
 
@@ -342,6 +343,11 @@ export default function Panel() {
               </TabsTrigger>
             )}
             {user?.role === "admin" && (
+              <TabsTrigger value="cupones" data-testid="tab-cupones-admin" className="px-6 py-2.5 text-sm data-[state=active]:bg-[#0F172A] data-[state=active]:text-white">
+                Cupones
+              </TabsTrigger>
+            )}
+            {user?.role === "admin" && (
               <TabsTrigger value="mensajes" data-testid="tab-mensajes-admin" className="px-6 py-2.5 text-sm data-[state=active]:bg-[#0F172A] data-[state=active]:text-white">
                 Mensajes
               </TabsTrigger>
@@ -544,6 +550,11 @@ export default function Panel() {
           {user?.role === "admin" && (
             <TabsContent value="pagos" className="mt-8">
               <AdminPayments />
+            </TabsContent>
+          )}
+          {user?.role === "admin" && (
+            <TabsContent value="cupones" className="mt-8">
+              <AdminCoupons />
             </TabsContent>
           )}
           {user?.role === "admin" && (

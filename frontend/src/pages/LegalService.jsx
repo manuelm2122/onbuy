@@ -16,6 +16,7 @@ import { ContactSection } from "@/components/ContactSection";
 import { CreditsGuide } from "@/components/CreditsGuide";
 import { LegalComparison } from "@/components/LegalComparison";
 import { LEGAL_BENEFITS } from "@/constants/legalBenefits";
+import { PromoBanner } from "@/components/PromoBanner";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -108,6 +109,8 @@ export default function LegalService() {
           </div>
         </div>
       </header>
+
+      <PromoBanner />
 
       <section className="bg-[#F8FAFC] text-[#0F172A] py-24 lg:py-32" data-testid="legal-features">
         <div className="max-w-7xl mx-auto px-6 lg:px-10">

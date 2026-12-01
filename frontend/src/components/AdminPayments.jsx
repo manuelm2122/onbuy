@@ -127,6 +127,11 @@ export const AdminPayments = () => {
                       <td className="px-4 py-3.5 text-slate-600 hidden sm:table-cell text-xs">{PLAN_LABELS[p.plan] || p.plan}</td>
                       <td className="px-4 py-3.5 whitespace-nowrap">
                         <p className="font-semibold text-[#0F172A] text-xs">USD {Number(p.amount_usd).toFixed(2)}</p>
+                        {p.coupon_code && (
+                          <p className="text-[10px] text-emerald-700 font-semibold" data-testid={`payment-coupon-${p.id}`}>
+                            Cupón {p.coupon_code} (−USD {Number(p.discount_usd || 0).toFixed(2)})
+                          </p>
+                        )}
                         <p className="text-[10px] text-slate-400">
                           S/ {Number(p.amount_pen).toLocaleString("es-PE", { minimumFractionDigits: 2 })}
                           {p.exchange_rate ? ` · T.C. ${(1 / p.exchange_rate).toFixed(3)}` : ""}

@@ -165,12 +165,19 @@ class SettingsInput(BaseModel):
 class ManualPaymentInput(BaseModel):
     item_id: str
     currency: str = "PEN"
+    coupon: Optional[str] = None
+
+
+class FreeActivationInput(BaseModel):
+    item_id: str
+    coupon: str
 
 
 class CreateOrderInput(BaseModel):
     item_type: str = "case"
     item_id: str
     plan: Optional[str] = None
+    coupon: Optional[str] = None
 
 
 class ComplaintInput(BaseModel):
