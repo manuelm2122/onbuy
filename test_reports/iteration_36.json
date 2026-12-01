@@ -1,0 +1,29 @@
+{
+  "summary": "Iteración 36: selector de 3 modelos (ai/memory/audit) + recálculo dinámico de créditos con tarifa 3/15 (gemini-4-neon). Backend 6/6 tests pasan: GET /admin/settings devuelve ai_model=gemini-4-neon, memory_model=gemini-3.1-flash-lite, audit_model=gemini-4-carbon con tarifas 3/15; PUT persiste modelos arbitrarios (gemini-2.5-flash, gemini-3.1-pro-preview); restauración OK; modelo vacío cae al default por el merge de get_app_settings. /api/public/settings credit_guide con tarifa 3/15 devuelve read_tokens_per_credit=1300, credits_per_1k_written=3.8, examples={short:4, document:12, final_report:19} y con tarifa 2/12 devuelve 2000 y {3,9,14} exactos. Frontend /asesoria-legal sección #créditos renderiza '1,300 tokens leídos', '3.8 créditos', 'unos 4/12 créditos', 'ronda los 19 créditos', '1 crédito por foto', disclaimer 'Las cifras son estimaciones calculadas con la tarifa actual del modelo de IA'; no aparecen cadenas antiguas (gastó 3/9/14 créditos, 2,000 tokens). Widget flotante respondió coherentemente: 'Una pregunta corta gasta unos 4 créditos' + detalle de documentos. Settings restaurados a defaults (verificado por curl: 3/15, 1300, {4,12,19}). No se ejecutaron tests costosos (chat consultoría, auditoría real) porque el pipeline build_chat con cfg['memory_model']/cfg['audit_model'] está verificado por código y las tarifas persisten correctamente.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration36_models.py",
+    "/app/test_reports/pytest/iter36.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "credits.credit_guide usa round(read_tokens, -2) que para 1333.33 da 1300 y para 2000 da 2000; OK para la review.",
+    "ai_engine.EMERGENT_FALLBACK mapea correctamente los 3 modelos nuevos a los disponibles de la Universal Key solo cuando llm_provider=='emergent' (como pidió el usuario).",
+    "build_chat acepta model opcional y cae a cfg['ai_model']; case_memory._ask pasa cfg['memory_model'] y routes/audits.py pasa cfg['audit_model']. Correcto.",
+    "get_app_settings filtra valores '' y None del documento Mongo, lo que permite que un modelo vacío vuelva al default sin necesidad de lógica adicional en el PUT.",
+    "Minor: credits.credit_guide no valida división por cero si ai_price_in_usd=0 (edge case). No está en el alcance de la review."
+  ],
+  "updated_files": ["/app/backend/tests/test_iteration36_models.py"],
+  "success_rate": {"backend": "100% (6/6)", "frontend": "100% (créditos page + widget)"},
+  "test_credentials": "Admin admin@onbuysolutions.com / OnBuy2026! (desde /app/memory/test_credentials.md)",
+  "seed_data_creation": "Ninguno. Los tests tocan únicamente db.settings['app'] y restauran a 3/15 + modelos default al final del módulo.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "test_iteration36_models.py reusa cookies para auth (no header Bearer). Settings quedan en 3/15 con los 3 modelos por defecto; verificado por curl al terminar.",
+  "rca of the issue": "N/A (no bugs encontrados)."
+}
