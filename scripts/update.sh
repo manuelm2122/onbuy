@@ -85,6 +85,7 @@ main() {
   step "2/6 Sincronizando con GitHub (rama $branch)"
   git fetch origin "$branch"
   git checkout -- backend/uploads 2>/dev/null || true
+  git checkout -- frontend/yarn.lock 2>/dev/null || true
   if ! git merge --ff-only "origin/$branch"; then
     [ -d "$keep/uploads" ] && rsync -a --delete "$keep/uploads/" backend/uploads/
     die "Hay cambios locales en el VPS que chocan con GitHub. Revisa 'git status' en $APP_DIR; no se modificó el código."

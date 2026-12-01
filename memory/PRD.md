@@ -210,3 +210,7 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Nota: el testid de la barra de créditos es `case-quota-bar`.
 ### Hallazgos de auditoría no incluidos en las fases (sin pedir aún)
 - Contraseña admin en el repo (tests, test_credentials.md); restauración de backup no atómica y export truncado a 100k docs; claves en texto plano en BD/backup; rutas absolutas en documentos de auditoría; `.bak` en repo.
+
+## 2026-12 — Despliegue en VPS: yarn.lock
+- La plataforma NO incluye `frontend/yarn.lock` en sus commits automáticos: tras cambiar dependencias, el repo lleva package.json nuevo con lockfile viejo y `yarn install --frozen-lockfile` falla en el VPS.
+- `scripts/update.sh`: descarta cambios locales de yarn.lock antes del merge y, si el modo bloqueado falla, instala con `yarn install` normal (probado con package.json + yarn.lock de HEAD: bloqueado falla, alternativa instala axios 1.21.1 y react-router 7.18.7). No probado en el VPS real.
