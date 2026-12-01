@@ -1,0 +1,33 @@
+{
+  "summary": "E2E UI de cupones de descuento completo. Admin: pestaña Cupones estado vacío inicial, generación de código OBS-XXXXXX, creación de A (20% + 100 créditos, anunciado, banner), B (100%), C (vencido). Validaciones (código duplicado / con espacios / valor 0 + bonus 0) todas devuelven 400 y mantienen el diálogo abierto. Editar persiste, duplicar abre con código vacío, toggle pausa/activa, búsqueda y filtros filtran la tabla, coupon-history muestra coupon-redemptions-empty al inicio. Stats coherentes (2 cupones activos, 0 canjes inicial). PromoBanner: visible en /asesoria-legal (desktop 1920 y mobile 390 sin desbordes), texto 'Promo de prueba: 20% en tu asesoría', countdown 'Quedan 31 días', copy btn con código, toast 'guardado', close oculta, GET /api/public/promo devuelve el cupón A. Cliente: banner arriba de consultoría, caso TEST_cupon creado, payment-dialog muestra coupon-box + coupon-promo-chip. Checkout: NOEXISTE→'Ese cupón no existe...', cupón C vencido→'Este cupón ya venció.', cupón A en minúsculas→applied con animación, savings US$ 3.20, payment-list-price tachado 15.99 + −20%, total US$ 12.79, credits 1300, manual USD/PEN reflejan 12.79/44.48, coupon-remove-btn vuelve a 15.99/1200. Promo chip aplica cupón directo. Manual USD con cupón A → pending US$ 12.79 (ref MAN-...). Admin aprueba (window.confirm auto-acepta): fila de pagos muestra 'Cupón OBS-FB4Q4C (−USD 3.20)' (payment-coupon-{id}); en Cupones el cupón A pasa a 1 canje, −US$ 3.20, ventas US$ 12.79, redemptions muestra el canje. Reuso del cupón A por mismo cliente → 'Ya usaste este cupón.'. Activación gratuita: con credits_used=1200 (ajustado directo en DB para forzar case-recharge-btn), cupón B (100%) → payment-total-usd 'GRATIS', payment-credits '600 créditos adicionales', paypal y manual ocultos, coupon-free-activate-btn activa gratis, el caso suma 600 créditos (total 1900, quedan 700). Chat widget en portada, 1 pregunta '¿Tienen algún descuento?' → menciona OBS-FB4Q4C con 20% + 100 créditos. Cleanup: cupones de prueba, caso TEST_cupon, usuario de prueba y sus payments/coupon_redemptions eliminados.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/setup_coupon_ui_test.py",
+    "/app/backend/tests/cleanup_coupon_ui_test.py",
+    "/app/backend/tests/manual_coupons.py",
+    "/app/test_reports/coup_01_tab.png",
+    "/app/test_reports/coup_02_banner_desktop.png",
+    "/app/test_reports/coup_03_banner_mobile.png",
+    "/app/test_reports/coup_05_pending.png",
+    "/app/test_reports/coup_06_history.png",
+    "/app/test_reports/coup_07_free_b.png"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "CouponBox chip usa animación continua (scale 1->1.02->1 con repeat Infinity) que hace que Playwright detecte 'element not stable'. En tests se puede usar force=true, pero para usuarios con 'prefers-reduced-motion' también convendría respetarlo. No bloquea producción.",
+    "AdminPayments.resolve usa window.confirm (nativo) en lugar de un modal shadcn; en Playwright hay que registrar page.on('dialog', ...) para auto-aceptar. Consistencia con AdminCoupons.remove (que también usa confirm) — ambos funcionan igual."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (previo manual_coupons.py)", "frontend": "100%"},
+  "test_credentials": "Admin: admin@onbuysolutions.com / OnBuy2026! · Cliente de prueba (creado y eliminado): test_cupon.8dcfc8@ejemplo.com / Cupon2026!",
+  "seed_data_creation": "Usuario cliente TEST_cupon_UI creado en db.users (email_verified=true, trial_used=true) y 1 caso 'TEST_cupon' a su nombre. 3 cupones de prueba (A=OBS-FB4Q4C 20%, B=TEST-B-4Q4C 100%, C=TEST-C-4Q4C vencido). Todo eliminado al final por cleanup_coupon_ui_test.py.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Para probar la activación libre y el botón case-recharge-btn, hay que tener credits_used alto (>= limit-150) o el componente CaseCreditsBar oculta el botón de pago. En la DB los campos del caso son: credits_limit, credits_used (no credits_left, que se calcula). El botón de aprobar/eliminar admin usa window.confirm — registrar page.on('dialog', d: d.accept()) antes. Los chips animados requieren click(force=True). El PromoBanner usa sessionStorage 'obs-promo-dismissed'; limpia antes de recargar si lo cerraste.",
+  "rca of the issue": "N/A — no se encontraron bugs."
+}
