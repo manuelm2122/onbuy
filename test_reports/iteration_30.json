@@ -1,0 +1,34 @@
+{
+  "summary": "FASE 1 OnBuySolutions testing. Verified: (1) double-charge bug fix on case chat (disconnect+retry same client_msg_id → messages_used stays 1 and assistant reply persists; last-quota slot retry no longer gives 402), (2) password min 8 enforced on register/change/reset (422), existing passwords still login, (3) HTML name in register is accepted (200) and >80 chars gives 422, (4) real-IP rate-limit (10/15min) cannot be bypassed via spoofed X-Forwarded-For (preview env has TRUSTED_PROXY_HOPS=3 and 429 is returned after 10 attempts), (5) code review of html.escape across auth.py, payments.py, complaints.py, public.py, case_tools.py — all templated string insertions are escaped, (6) gemini_chat._headers_and_url uses x-goog-api-key header (confirmed in code), (7) frontend /acceso register password input has minLength=8, login input has no minLength. Also hit one REAL BUG in sessions: change-password/reset-password invalidates older sessions only if the new password_changed_at is strictly greater than the token's iat, but both are measured in whole seconds — within the same second old sessions stay valid (see rca below). Verified with 2 reproducible scripts.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "/api/auth/change-password & /api/auth/reset-password",
+        "issue": "Session invalidation race: security.get_current_user checks `payload['iat'] < int(fromisoformat(password_changed_at).timestamp())`. JWT iat is encoded as integer seconds. If the change/reset happens in the SAME SECOND as a prior login, `iat == changed_at` → comparison is False → older session stays authenticated. Reproduced: two logins + immediate change-password → session B returns /api/auth/me 200 (should be 401). With a ≥1s gap between login and password change, session B correctly returns 401. Fix: use `<=` instead of `<`, or store password_changed_at as float timestamp and bump iat by 1 when issuing new cookies, or set password_changed_at = int(now.timestamp())+1.",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": []
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_phase1_fixes.py"
+  ],
+  "action_items": [
+    "Fix session-invalidation same-second edge case in /app/backend/security.py line 68: change `<` to `<=` in the password_changed_at vs iat comparison (minimal, safe fix). Verify with the reproducer in /app/backend/tests/test_phase1_fixes.py::TestSessionInvalidation (currently fails without a sleep between login and change-password)."
+  ],
+  "critical_code_review_comments": [
+    "security.py:68 — same-second iat vs password_changed_at bug (reported above).",
+    "consulting.py:539-540 — in the retry path (existing user_msg found), attachments are reused from the existing message but files sent in the retry body are silently discarded (`for f in [] if existing else files or []`). That's fine for idempotency, but there's no feedback to the client that the new files were ignored.",
+    "consulting.py:646 — _inflight dict is unbounded and keyed by ObjectId; if the process restarts mid-generation, a retry will not find the in-flight task and will see neither a saved reply nor a running task → it will fall through and reserve/charge a new message. Acceptable because the user_msg already has `charged=True` set after the original reservation, so the retry won't re-reserve; but the generation won't actually run (the queue returns empty). The code then yields nothing and the client sees an empty response. Minor edge case tied to backend restarts.",
+    "security.rate_limit — _rate_hits is in-memory per process; multi-worker deployments will have per-worker limits. In this preview it's a single worker so it works."
+  ],
+  "updated_files": ["/app/backend/tests/test_phase1_fixes.py"],
+  "success_rate": {"backend": "6/7 passed (1 real bug uncovered: same-second session invalidation)", "frontend": "n/a (minimal UI check: register minLength=8 confirmed; admin consulting thinking indicator already validated in iteration_29)"},
+  "test_credentials": "admin@onbuysolutions.com / OnBuy2026! ; cliente.prueba@ejemplo.com / Cliente2026! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Each test creates its own TEST_/test_ users and cases and deletes them in finally/fixtures. No seed data touched.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "To reproduce the session-invalidation bug: run TestSessionInvalidation without the time.sleep(1.5) delays, or run two logins and change-password within <1s — session B's /api/auth/me returns 200. With ≥1s gap, it correctly returns 401. REACT_APP_BACKEND_URL for the preview backend is read from /app/frontend/.env. The test creates users directly in Mongo at localhost:27017 (backend uses the same local Mongo per /app/backend/.env). IMPORTANT: user emails must be lowercase in the direct DB insert because the login route lowercases the input email for lookup. Double-charge fix is fully verified (both long and last-quota scenarios pass). Library updates (fastapi 0.165.0, starlette 1.10.0, pypdf 7.2.0) are live (backend serves 200s on public endpoints and the case chat streaming works). Gemini x-goog-api-key header is confirmed in /app/backend/gemini_chat.py:189. html.escape audit of all email templates passed.",
+  "rca of the issue": "In /app/backend/security.py line 68, the guard `if changed and payload.get('iat', 0) < int(datetime.fromisoformat(changed).timestamp())` uses strict less-than. PyJWT encodes datetime iat as integer seconds (Unix timestamp). When a user logs in at T0 and immediately changes their password at T0 (same wall-clock second), both values are equal integers, so the comparison is False and the older token stays valid. The intent of the fix was to invalidate every token whose iat predates the password change; it should treat 'same second' as 'predates' (i.e. `<=`) because the new token is cookied right after password_changed_at is stored and its iat is also measured in whole seconds. Reproduction: POST /api/auth/login twice (sessions A, B) in the same second; sA POST /api/auth/change-password with current+new_password; sB GET /api/auth/me → 200 (BUG; expected 401). Mitigation: change `<` to `<=` in security.py:68; or bump password_changed_at by 1 second when writing it in routes/auth.py change_password and reset_password; or persist password_changed_at as float and compare against int(iat). The one-line `<=` change is safest."
+}

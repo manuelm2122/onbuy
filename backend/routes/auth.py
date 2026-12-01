@@ -165,7 +165,7 @@ async def verify_email(data: VerifyEmailInput, response: Response, background_ta
          "$unset": {"verification_code": "", "verification_expires": "", "verification_attempts": "", "verification_last_sent": ""}},
     )
     user_id = str(user["_id"])
-    set_auth_cookies(response, create_access_token(user_id, email), create_refresh_token(user_id))
+    set_auth_cookies(response, create_access_token(user_id, email, user.get("token_version", 0)), create_refresh_token(user_id))
     background_tasks.add_task(
         send_email,
         email,
@@ -210,7 +210,7 @@ async def login(data: LoginInput, request: Request, response: Response, backgrou
             detail={"error_code": "EMAIL_NOT_VERIFIED", "msg": "Tu correo aún no está verificado. Te enviamos un código de verificación."},
         )
     user_id = str(user["_id"])
-    set_auth_cookies(response, create_access_token(user_id, email), create_refresh_token(user_id))
+    set_auth_cookies(response, create_access_token(user_id, email, user.get("token_version", 0)), create_refresh_token(user_id))
     return {"id": user_id, "email": email, "name": user["name"], "role": user.get("role", "cliente")}
 
 
@@ -293,6 +293,7 @@ async def reset_password(data: ResetPasswordInput):
             "password_changed_at": datetime.now(timezone.utc).isoformat(),
             "email_verified": True,
         },
+         "$inc": {"token_version": 1},
          "$unset": {"reset_code": "", "reset_expires": "", "reset_attempts": "", "reset_last_sent": ""}},
     )
     await db.login_attempts.delete_many({"identifier": {"$regex": f":{email}$"}})
@@ -305,12 +306,13 @@ async def change_password(data: ChangePasswordInput, response: Response, user: d
     full = await db.users.find_one({"_id": ObjectId(user["_id"])})
     if not verify_password(data.current_password, full["password_hash"]):
         raise HTTPException(status_code=401, detail="La contraseña actual es incorrecta")
-    await db.users.update_one(
+    updated = await db.users.find_one_and_update(
         {"_id": full["_id"]},
         {"$set": {
             "password_hash": hash_password(data.new_password),
             "password_changed_at": datetime.now(timezone.utc).isoformat(),
-        }},
+        }, "$inc": {"token_version": 1}},
+        return_document=True,
     )
-    set_auth_cookies(response, create_access_token(user["_id"], user["email"]), create_refresh_token(user["_id"]))
+    set_auth_cookies(response, create_access_token(user["_id"], user["email"], updated["token_version"]), create_refresh_token(user["_id"]))
     return {"message": "Contraseña actualizada correctamente"}

@@ -32,9 +32,9 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "desconocido"
 
 
-def create_access_token(user_id: str, email: str) -> str:
+def create_access_token(user_id: str, email: str, version: int = 0) -> str:
     now = datetime.now(timezone.utc)
-    payload = {"sub": user_id, "email": email, "iat": now, "exp": now + timedelta(days=1), "type": "access"}
+    payload = {"sub": user_id, "email": email, "ver": version, "iat": now, "exp": now + timedelta(days=1), "type": "access"}
     return jwt.encode(payload, get_jwt_secret(), algorithm=JWT_ALGORITHM)
 
 
@@ -64,8 +64,7 @@ async def get_current_user(request: Request) -> dict:
         user = await db.users.find_one({"_id": ObjectId(payload["sub"])})
         if not user:
             raise HTTPException(status_code=401, detail="Usuario no encontrado")
-        changed = user.get("password_changed_at")
-        if changed and payload.get("iat", 0) < int(datetime.fromisoformat(changed).timestamp()):
+        if payload.get("ver", 0) != user.get("token_version", 0):
             raise HTTPException(status_code=401, detail="Sesión expirada")
         user["_id"] = str(user["_id"])
         user.pop("password_hash", None)
