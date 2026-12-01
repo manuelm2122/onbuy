@@ -222,3 +222,8 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Ejemplos de gasto ahora dinámicos: `credits.EXAMPLE_USAGE` (perfiles de tokens aproximados, ajustados a las mediciones antiguas 3/9/14) → credit_guide.examples (hoy 4/12/19). Son estimaciones, NO medidas con gemini-4-neon. Usados en CreditsGuide.jsx y en el prompt del asistente web.
 - Preview: la Universal Key de Emergent no tiene esos tres modelos; `ai_engine.EMERGENT_FALLBACK` los sustituye (neon/carbon → gemini-3.1-pro-preview, flash-lite → gemini-2.5-flash) solo con proveedor emergent. Los modelos reales NO se han probado: dependen de la API key de Google del VPS.
 - No probado en iteration_36: chat de consultoría y análisis de auditoría de punta a punta tras el cambio (solo llamadas directas a build_chat con los tres nombres).
+
+## 2026-12 — Mensaje comercial: diferenciadores frente a IA gratuita (iteration_37, frontend 100%)
+- Énfasis (pedido del usuario) en: modelos de IA de pago más avanzados del mercado y actualización constante (lo principal), almacenamiento de archivos que el agente cruza, redacción y guardado de documentos, seguimiento del caso e instrucciones paso a paso.
+- Dónde: constants/legalBenefits.js (grupo nuevo "La IA más avanzada, siempre al día", 4 grupos; SHORT con 3 puntos nuevos → panel del cliente), LegalComparison.jsx (11 filas; 3 nuevas al inicio), LegalService.jsx (hero, 16 tarjetas, #beneficios en 2 columnas), constants/services.js (tarjeta de la portada), PaymentDialog.jsx, FaqSection.jsx (pregunta ChatGPT), routes/assistant.py (beneficios, comparación y regla: puede decir que se usan los modelos más avanzados, sin nombrar modelos).
+- Al añadir herramientas nuevas, actualizar esos mismos archivos.
