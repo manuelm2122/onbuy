@@ -12,7 +12,7 @@ export const creditLines = (g) => [
   ["Documentos PDF", `Cerca de 1 crédito por cada ${g.pdf_pages_per_credit} páginas, más el texto que contengan, porque el agente lee el documento completo.`],
   ["Fotos e imágenes", `Cerca de 1 crédito por cada ${g.photos_per_credit} fotos.`],
   ["Audios y videos", `Unos ${g.audio_credits_per_min} créditos por minuto de audio y ${g.video_credits_per_min} por minuto de video.`],
-  ["Relectura de archivos", "Cuando tu pregunta necesita el dato exacto de un documento anterior, el agente lo vuelve a leer y esa lectura cuenta como tokens leídos. Lo verás indicado debajo de la respuesta."],
+  ["Relectura de archivos", "Cuando el agente decide por su cuenta volver a leer un documento anterior para darte el dato exacto, esa relectura no te cuesta créditos. Si eres tú quien pide releer un archivo (escribiendo su nombre o con el botón «Releer estos archivos»), esa lectura sí cuenta como tokens leídos. Lo verás indicado debajo de la respuesta."],
   ["Subir tu expediente", "0 créditos: subir archivos y su lectura inicial corren por nuestra cuenta."],
   ["Imagen generada con IA", `${g.image_credits} créditos por imagen.`],
   ["Informe final", "Gasta más que un mensaje normal porque relee el expediente: en un caso pequeño de prueba gastó 14 créditos, y crece con el tamaño del caso."],

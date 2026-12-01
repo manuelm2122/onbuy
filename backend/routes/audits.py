@@ -11,7 +11,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Up
 from fastapi.responses import FileResponse, StreamingResponse
 
 
-from core import db, logger, get_app_settings, UPLOAD_DIR, SAMPLES_DIR, SAMPLE_META, MAX_FILE_SIZE, EXT_MIME, CATEGORY_LABELS
+from core import db, logger, count_by, get_app_settings, UPLOAD_DIR, SAMPLES_DIR, SAMPLE_META, MAX_FILE_SIZE, EXT_MIME, CATEGORY_LABELS
 from models import Audit, AuditCreate, DocumentOut
 from security import get_current_user
 from gemini_chat import UserMessage, TextDelta, StreamDone
@@ -48,8 +48,9 @@ async def create_audit(data: AuditCreate, user: dict = Depends(get_current_user)
 async def list_audits(user: dict = Depends(get_current_user)):
     docs = await db.audits.find({"user_id": user["_id"]}).sort("created_at", -1).to_list(200)
     audits = [Audit.from_mongo(d) for d in docs]
+    counts = await count_by(db.documents, "audit_id", [a.id for a in audits])
     for a in audits:
-        a.document_count = await db.documents.count_documents({"audit_id": a.id})
+        a.document_count = counts.get(a.id, 0)
     return audits
 
 

@@ -299,12 +299,14 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                 "error_code": "QUOTA_EXHAUSTED",
             })
 
-    async def _charge(case_id: str, cost_usd: float, user: dict) -> int:
+    async def _charge(case_id: str, cost_usd: float, user: dict, billable_usd: Optional[float] = None) -> int:
         if cost_usd <= 0:
             return 0
-        credits = 0 if _is_admin(user) else credits_for(cost_usd, await get_app_settings())
+        billable = cost_usd if billable_usd is None else min(billable_usd, cost_usd)
+        credits = 0 if _is_admin(user) else credits_for(billable, await get_app_settings())
         await db.cases.update_one(
-            {"_id": ObjectId(case_id)}, {"$inc": {"spent_usd": round(cost_usd, 6), "credits_used": credits}}
+            {"_id": ObjectId(case_id)},
+            {"$inc": {"spent_usd": round(cost_usd, 6), "credits_used": credits, "reread_usd": round(cost_usd - billable, 6)}},
         )
         return credits
 
@@ -422,7 +424,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
     @router.get("")
     async def list_cases(user: dict = Depends(get_current_user)):
         query = {} if _is_admin(user) else {"user_id": user["_id"]}
-        docs = await db.cases.find(query).sort("updated_at", -1).to_list(500)
+        docs = await db.cases.find(query, {"ficha": 0, "memoria": 0, "checklist": 0}).sort("updated_at", -1).to_list(500)
         stats = await _case_stats([str(c["_id"]) for c in docs])
         return [await _serialize_case(c, stats) for c in docs]
 
@@ -502,14 +504,8 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
     @router.delete("/{case_id}")
     async def delete_case(case_id: str, user: dict = Depends(get_current_user)):
         await _get_case(case_id, user)
-        await db.case_events.delete_many({"case_id": case_id})
-        await db.case_ledger.delete_many({"case_id": case_id})
-        await db.case_facts.delete_many({"case_id": case_id})
-        await db.case_files.delete_many({"case_id": case_id})
-        shutil.rmtree(cases_dir / case_id, ignore_errors=True)
-        deleted = await db.case_messages.delete_many({"case_id": case_id})
-        await db.cases.delete_one({"_id": ObjectId(case_id)})
-        return {"message": f"Caso eliminado por completo ({deleted.deleted_count} mensajes y sus archivos)"}
+        deleted = await case_memory.purge_case(case_id)
+        return {"message": f"Caso eliminado por completo ({deleted} mensajes y sus archivos)"}
 
     @router.post("/{case_id}/chat")
     async def case_chat(
@@ -585,6 +581,8 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         named = [f for f in index if f["stored_name"] not in current and _is_named(text, f["filename"])][-MAX_REREAD_FILES:]
         picked = await case_memory.pick_files(case_id, text, index, current | {f["stored_name"] for f in named})
         reread = case_memory.within_budget(named + picked)
+        auto = [f for f in reread if f in picked]
+        free_tokens = case_memory.reread_tokens(case_id, auto)
         file_contents = await case_memory.file_contents(attachments + reread, case_dir)
         prompt_text = text.strip() or "Analiza los archivos adjuntos e intégralos al expediente del caso."
         if reread:
@@ -620,8 +618,10 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                 if answer.strip():
                     cost = used.pop("cost") if used else 0.0
                     if used:
-                        used["credits"] = await _charge(case_id, cost, user)
+                        billable = usage_cost(cfg, max(0, used["input_tokens"] - free_tokens), used["output_tokens"], used["searches"])
+                        used["credits"] = await _charge(case_id, cost, user, billable)
                         used["reread"] = [f["filename"] for f in reread]
+                        used["reread_free"] = [f["filename"] for f in auto]
                     await db.case_messages.insert_one({
                         "case_id": case_id,
                         "role": "assistant",

@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 from pydantic import BaseModel
 
-from core import db, logger, UPLOAD_DIR
+from core import db, logger, UPLOAD_DIR, ensure_indexes
 from security import get_current_user, require_admin
 
 router = APIRouter(prefix="/admin/backup")
@@ -120,6 +120,7 @@ async def import_complete(data: ImportCompleteInput, user: dict = Depends(get_cu
                 if docs:
                     await db[name].insert_many(docs)
                 restored[name] = len(docs)
+            await ensure_indexes()
 
             shutil.rmtree(UPLOAD_DIR, ignore_errors=True)
             UPLOAD_DIR.mkdir(exist_ok=True)

@@ -148,6 +148,7 @@ const Message = ({ m, caseId, onExport, exporting, onRetry, onReport, onReread }
             ? `Esta imagen usó ${m.usage.credits} créditos`
             : `Esta respuesta usó ${m.usage.credits} crédito${m.usage.credits === 1 ? "" : "s"} · ${m.usage.input_tokens.toLocaleString("es-PE")} tokens leídos · ${m.usage.output_tokens.toLocaleString("es-PE")} escritos${m.usage.searches ? ` · ${m.usage.searches} búsqueda${m.usage.searches === 1 ? "" : "s"}` : ""}`}
           {m.usage.reread?.length > 0 && ` · releyó: ${m.usage.reread.join(", ")}`}
+          {m.usage.reread_free?.length > 0 && ` · relectura automática sin costo: ${m.usage.reread_free.join(", ")}`}
         </p>
       )}
     </div>

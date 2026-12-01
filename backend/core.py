@@ -23,6 +23,43 @@ SAMPLES_DIR = ROOT_DIR / "sample_files"
 
 MAX_FILE_SIZE = 20 * 1024 * 1024
 
+
+async def ensure_indexes():
+    await db.users.create_index("email", unique=True)
+    await db.login_attempts.create_index("identifier")
+    await db.audits.create_index("user_id")
+    await db.audits.create_index("client_id")
+    await db.documents.create_index("audit_id")
+    await db.documents.create_index("user_id")
+    await db.cases.create_index([("user_id", 1), ("updated_at", -1)])
+    await db.cases.create_index([("updated_at", -1)])
+    await db.case_messages.create_index("case_id")
+    await db.case_messages.create_index([("case_id", 1), ("created_at", -1)])
+    await db.case_files.create_index([("case_id", 1), ("stored_name", 1)], unique=True)
+    await db.case_events.create_index([("case_id", 1), ("date", 1)])
+    await db.case_events.create_index([("kind", 1), ("date", 1)])
+    await db.case_ledger.create_index([("case_id", 1), ("date", 1)])
+    await db.case_facts.create_index([("case_id", 1), ("date", 1)])
+    await db.payments.create_index("order_id")
+    await db.payments.create_index([("item_id", 1), ("status", 1)])
+    await db.payments.create_index([("created_at", -1)])
+    await db.audit_clients.create_index("email")
+    await db.blog_posts.create_index("slug", unique=True)
+    await db.mail_messages.create_index("resend_id", unique=True, sparse=True)
+    await db.mail_messages.create_index([("direction", 1), ("created_at", -1)])
+    await db.assistant_messages.create_index([("session_id", 1), ("created_at", -1)])
+    await db.assistant_messages.create_index([("day", 1), ("role", 1)])
+
+
+async def count_by(collection, field: str, values: list) -> dict:
+    if not values:
+        return {}
+    rows = await collection.aggregate([
+        {"$match": {field: {"$in": values}}},
+        {"$group": {"_id": f"${field}", "n": {"$sum": 1}}},
+    ]).to_list(len(values))
+    return {r["_id"]: r["n"] for r in rows}
+
 EXT_MIME = {
     ".pdf": "application/pdf",
     ".png": "image/png",

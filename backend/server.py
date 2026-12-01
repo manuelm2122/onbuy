@@ -1,4 +1,4 @@
-from core import db, client, logger, SAMPLES_DIR, UPLOAD_DIR, get_app_settings
+from core import db, client, logger, SAMPLES_DIR, UPLOAD_DIR, get_app_settings, ensure_indexes
 
 import os
 import asyncio
@@ -60,21 +60,8 @@ async def invalid_id_handler(request, exc):
 
 @app.on_event("startup")
 async def startup():
-    await db.users.create_index("email", unique=True)
-    await db.login_attempts.create_index("identifier")
-    await db.audits.create_index("user_id")
-    await db.documents.create_index("audit_id")
-    await db.case_messages.create_index("case_id")
-    await db.case_files.create_index([("case_id", 1), ("stored_name", 1)], unique=True)
-    await db.blog_posts.create_index("slug", unique=True)
+    await ensure_indexes()
     await seed_blog()
-    await db.mail_messages.create_index("resend_id", unique=True, sparse=True)
-    await db.mail_messages.create_index([("direction", 1), ("created_at", -1)])
-    await db.assistant_messages.create_index([("session_id", 1), ("created_at", -1)])
-    await db.assistant_messages.create_index([("day", 1), ("role", 1)])
-    await db.case_events.create_index([("case_id", 1), ("date", 1)])
-    await db.case_ledger.create_index([("case_id", 1), ("date", 1)])
-    await db.case_facts.create_index([("case_id", 1), ("date", 1)])
     asyncio.create_task(reminder_loop())
     await db.settings.update_one({"_id": "app"}, {"$unset": {"price_consulting": ""}})
     if not SAMPLES_DIR.exists() or not any(SAMPLES_DIR.iterdir()):

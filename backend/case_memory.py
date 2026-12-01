@@ -1,6 +1,7 @@
 import re
 import json
 import uuid
+import shutil
 import asyncio
 from pathlib import Path
 from datetime import datetime, timezone
@@ -10,6 +11,7 @@ from bson import ObjectId
 
 from core import db, get_app_settings, logger, UPLOAD_DIR
 from ai_engine import build_chat
+from credits import PDF_PAGE_TOKENS, IMAGE_TOKENS
 from gemini_chat import UserMessage, FileContentWithMimeType, TextDelta, StreamDone
 
 CASES_DIR = UPLOAD_DIR / "cases"
@@ -17,6 +19,7 @@ INDEX_MAX_BYTES = 19 * 1024 * 1024
 REREAD_MAX_BYTES = 15 * 1024 * 1024
 AUTO_REREAD_FILES = 3
 FICHA_MAX_CHARS = 30000
+INDEX_PROMPT_TOKENS = 150
 
 _sem = asyncio.Semaphore(3)
 _locks = {}
@@ -81,7 +84,7 @@ async def file_contents(attachments: List[dict], case_dir: Path) -> List[FileCon
     return contents
 
 
-async def _ask(case_id: str, system: str, prompt: str, files=None) -> str:
+async def _ask(case_id: str, system: str, prompt: str, files=None, stats: Optional[dict] = None) -> str:
     cfg = await get_app_settings()
     chat = build_chat(cfg, session_id=f"mem-{uuid.uuid4().hex[:10]}", system_message=system, model=cfg["assistant_model"])
     chunks, usage = [], None
@@ -96,6 +99,8 @@ async def _ask(case_id: str, system: str, prompt: str, files=None) -> str:
         "overhead_in": int(getattr(usage, "input_tokens", 0) or 0),
         "overhead_out": int(getattr(usage, "output_tokens", 0) or 0),
     }})
+    if stats is not None:
+        stats["input_tokens"] = int(getattr(usage, "input_tokens", 0) or 0)
     return "".join(chunks).strip()
 
 
@@ -135,13 +140,15 @@ async def _index_file(case_id: str, att: dict):
                 }})
                 return
             files = await file_contents([att], CASES_DIR / case_id)
-            raw = await _ask(case_id, INDEX_SYSTEM, INDEX_PROMPT.format(name=att["filename"]), files)
+            stats = {}
+            raw = await _ask(case_id, INDEX_SYSTEM, INDEX_PROMPT.format(name=att["filename"]), files, stats)
             data = json.loads(re.search(r"\{.*\}", raw, re.DOTALL).group(0))
             await db.case_files.update_one(key, {"$set": {
                 "status": "listo",
                 "tipo": str(data.get("tipo", ""))[:80],
                 "resumen": str(data.get("resumen", ""))[:400],
                 "ficha": str(data.get("ficha", ""))[:3000],
+                "tokens": max(0, stats.get("input_tokens", 0) - INDEX_PROMPT_TOKENS),
             }})
         except Exception as e:
             logger.error(f"No se pudo catalogar {att.get('filename')} del caso {case_id}: {e}")
@@ -204,6 +211,41 @@ def within_budget(files: List[dict]) -> List[dict]:
             break
         kept.append(f)
     return kept
+
+
+def _estimate_tokens(case_id: str, f: dict) -> int:
+    path = CASES_DIR / case_id / f["stored_name"]
+    mime = f.get("mime_type") or ""
+    try:
+        if mime == "application/pdf":
+            from pypdf import PdfReader
+            return len(PdfReader(str(path)).pages) * PDF_PAGE_TOKENS
+        if mime.startswith("image/"):
+            return IMAGE_TOKENS
+        if "spreadsheet" in mime or mime == "application/vnd.ms-excel":
+            path = path.with_suffix(".converted.csv")
+        if mime.startswith("text/") or path.suffix == ".csv":
+            return path.stat().st_size // 4
+    except Exception:
+        pass
+    return 0
+
+
+def reread_tokens(case_id: str, files: List[dict]) -> int:
+    return sum(f.get("tokens") or _estimate_tokens(case_id, f) for f in files)
+
+
+async def purge_case(case_id: str) -> int:
+    for collection in (db.case_events, db.case_ledger, db.case_facts, db.case_files):
+        await collection.delete_many({"case_id": case_id})
+    await db.payments.update_many(
+        {"item_id": case_id, "status": "pending_manual"},
+        {"$set": {"status": "rejected", "resolved_by": "caso eliminado", "captured_at": datetime.now(timezone.utc).isoformat()}},
+    )
+    shutil.rmtree(CASES_DIR / case_id, ignore_errors=True)
+    deleted = await db.case_messages.delete_many({"case_id": case_id})
+    await db.cases.delete_one({"_id": ObjectId(case_id)})
+    return deleted.deleted_count
 
 
 async def _records_block(case_id: str) -> str:

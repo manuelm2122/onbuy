@@ -9,7 +9,8 @@ from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
-from core import db, get_app_settings, UPLOAD_DIR
+from core import db, get_app_settings, count_by, UPLOAD_DIR
+from case_memory import purge_case
 from models import SettingsInput, AdminDocInput, ContactReadInput
 from security import get_current_user, require_admin
 from documents_generator import build_document, ADMIN_DOC_TYPES
@@ -26,6 +27,7 @@ async def admin_list_audits(user: dict = Depends(get_current_user)):
     user_ids = list({d["user_id"] for d in docs})
     users = await db.users.find({"_id": {"$in": [ObjectId(u) for u in user_ids]}}).to_list(500)
     umap = {str(u["_id"]): u for u in users}
+    doc_counts = await count_by(db.documents, "audit_id", [str(d["_id"]) for d in docs])
     out = []
     for d in docs:
         owner = umap.get(d["user_id"], {})
@@ -38,7 +40,7 @@ async def admin_list_audits(user: dict = Depends(get_current_user)):
             "payment_status": d.get("payment_status", "pendiente_pago"),
             "authorized_at": d.get("authorized_at"),
             "created_at": d["created_at"],
-            "document_count": await db.documents.count_documents({"audit_id": str(d["_id"])}),
+            "document_count": doc_counts.get(str(d["_id"]), 0),
             "owner_name": owner.get("name", "—"),
             "owner_email": owner.get("email", "—"),
         })
@@ -79,6 +81,10 @@ async def admin_revoke_audit(audit_id: str, user: dict = Depends(get_current_use
 async def admin_list_users(user: dict = Depends(get_current_user)):
     require_admin(user)
     docs = await db.users.find({}).sort("created_at", -1).to_list(1000)
+    ids = [str(d["_id"]) for d in docs]
+    audit_counts = await count_by(db.audits, "user_id", ids)
+    doc_counts = await count_by(db.documents, "user_id", ids)
+    case_counts = await count_by(db.cases, "user_id", ids)
     out = []
     for d in docs:
         uid = str(d["_id"])
@@ -88,8 +94,9 @@ async def admin_list_users(user: dict = Depends(get_current_user)):
             "email": d["email"],
             "role": d.get("role", "cliente"),
             "created_at": d.get("created_at"),
-            "audit_count": await db.audits.count_documents({"user_id": uid}),
-            "document_count": await db.documents.count_documents({"user_id": uid}),
+            "audit_count": audit_counts.get(uid, 0),
+            "document_count": doc_counts.get(uid, 0),
+            "case_count": case_counts.get(uid, 0),
         })
     return out
 
@@ -110,10 +117,14 @@ async def admin_delete_user(user_id: str, user: dict = Depends(get_current_user)
     audits = await db.audits.find({"user_id": user_id}).to_list(1000)
     for a in audits:
         shutil.rmtree(UPLOAD_DIR / str(a["_id"]), ignore_errors=True)
+    cases = await db.cases.find({"user_id": user_id}, {"_id": 1}).to_list(None)
+    for c in cases:
+        await purge_case(str(c["_id"]))
     await db.documents.delete_many({"user_id": user_id})
     await db.audits.delete_many({"user_id": user_id})
+    await db.login_attempts.delete_many({"identifier": {"$regex": f":{re.escape(target['email'])}$"}})
     await db.users.delete_one({"_id": ObjectId(user_id)})
-    return {"message": f"Cliente eliminado junto con {len(audits)} auditoría(s) y {len(docs)} documento(s)"}
+    return {"message": f"Cliente eliminado junto con {len(cases)} caso(s) de asesoría, {len(audits)} auditoría(s) y {len(docs)} documento(s). Los registros de pago se conservan."}
 
 
 # ---------- SETTINGS ----------

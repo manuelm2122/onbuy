@@ -21,7 +21,7 @@ export const AdminUsers = () => {
   }, [load]);
 
   const removeUser = async (id, name) => {
-    if (!window.confirm(`¿Eliminar al cliente "${name}" junto con TODAS sus auditorías y documentos? Esta acción es irreversible.`)) return;
+    if (!window.confirm(`¿Eliminar al cliente "${name}" junto con TODOS sus casos de asesoría (mensajes y archivos), auditorías y documentos? Los registros de pago se conservan. Esta acción es irreversible.`)) return;
     setActing(id);
     try {
       const { data } = await api.delete(`/admin/users/${id}`);
@@ -44,7 +44,8 @@ export const AdminUsers = () => {
           <h3 className="font-heading font-bold text-[#0F172A] text-sm">Administración de clientes</h3>
           <p className="text-xs text-slate-600 leading-relaxed mt-1.5">
             Todos los usuarios registrados en la plataforma. Al eliminar un cliente se borran también
-            sus auditorías y documentos. Las cuentas de administrador no pueden eliminarse.
+            sus casos de asesoría (mensajes, archivos y registros), auditorías y documentos. Los registros
+            de pago se conservan. Las cuentas de administrador no pueden eliminarse.
           </p>
         </div>
       </div>
@@ -61,6 +62,7 @@ export const AdminUsers = () => {
                 <th className="px-5 py-3.5 font-semibold text-xs tracking-wider uppercase">Cliente</th>
                 <th className="px-5 py-3.5 font-semibold text-xs tracking-wider uppercase">Rol</th>
                 <th className="px-5 py-3.5 font-semibold text-xs tracking-wider uppercase hidden md:table-cell">Registro</th>
+                <th className="px-5 py-3.5 font-semibold text-xs tracking-wider uppercase hidden sm:table-cell">Casos</th>
                 <th className="px-5 py-3.5 font-semibold text-xs tracking-wider uppercase hidden sm:table-cell">Auditorías</th>
                 <th className="px-5 py-3.5 font-semibold text-xs tracking-wider uppercase hidden sm:table-cell">Docs</th>
                 <th className="px-5 py-3.5 font-semibold text-xs tracking-wider uppercase text-right">Acción</th>
@@ -85,6 +87,7 @@ export const AdminUsers = () => {
                     )}
                   </td>
                   <td className="px-5 py-4 text-slate-600 hidden md:table-cell">{fmtDate(u.created_at)}</td>
+                  <td className="px-5 py-4 text-slate-600 hidden sm:table-cell" data-testid={`user-case-count-${u.id}`}>{u.case_count}</td>
                   <td className="px-5 py-4 text-slate-600 hidden sm:table-cell">{u.audit_count}</td>
                   <td className="px-5 py-4 text-slate-600 hidden sm:table-cell">{u.document_count}</td>
                   <td className="px-5 py-4 text-right">
