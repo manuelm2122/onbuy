@@ -1,0 +1,105 @@
+<analysis>**original_problem_statement:** 
+Hola, quisiera trabajar en el proyecto adjunto para mejorarlo y modificarlo. El usuario solicitó auditar completamente el código base, categorizar los hallazgos y resolverlos divididos en 4 fases. La fase 1 de esta auditoría ha sido ejecutada con éxito.
+
+**PRODUCT REQUIREMENTS:**
+- Restructure the website into a modern professional landing page for OnBuySolutions.
+- Implement a Chat widget (AI Customer Service) that is knowledgeable about the company's services.
+- Differentiate the paid AI legal consulting from free AIs by implementing code-only tools.
+- Audit the entire codebase for security, billing logic, and performance, and fix them in 4 systematic phases. Phase 1 (Security and Fair Billing) is completed. Next is Phase 2 (Costs and Limits).
+
+**User's preferred language**: Spanish (ES). **INSTRUCT next agent to respond in the user's preferred language (Spanish) only, including internal thoughts when communicating.**
+
+**what currently exists?** 
+Una aplicación full-stack (React, FastAPI, MongoDB) para OnBuySolutions. Funciona como landing page, servicio de asesoría legal por IA y plataforma PWA. El sistema cuenta con herramientas sólidas (calculadoras, generador de PDF, etc.). En esta sesión se corrigió un problema de UX en el chat de consultoría (se eliminó el streaming de texto por un estado de carga paso a paso) y se completó exitosamente la Fase 1 de la auditoría de seguridad del código (actualización de librerías, cobros dobles, sesiones concurrentes, etc.).
+
+**Last working item**: 
+    - Last item agent was working: Ejecución de la Fase 1 de la auditoría de código (Seguridad y cobro justo). Esto incluyó arreglar el cobro doble si se corta la conexión en el chat, actualizar pypdf y FastAPI/Starlette, invalidar sesiones al cambiar la contraseña mediante una versión de token (JWT), agregar límites por IP, y sanear el nombre del usuario en los correos electrónicos.
+    - Status: USER VERIFICATION PENDING
+    - Agent Testing Done: Y
+    - Which testing method agent to use? NA (Esperando directiva del usuario para iniciar la Fase 2)
+    - User Testing Done: N
+
+**All Pending/In progress Issue list**: 
+  Ninguno. (Los problemas detectados en la auditoría fueron categorizados para las próximas fases).
+
+**In progress Task List**: 
+  Ninguna en este momento (Fase 1 terminada).
+
+**Upcoming and Future Tasks**
+  *Fase 2 – Costos y límites (P0)*
+  - Informe final sin límite: Un cliente de pago puede regenerarlo indefinidamente sin gastar mensajes. Modificar para que descuente saldo o tenga límite.
+  - Subidas sin tope total: Un usuario en prueba gratis puede subir archivos muy pesados desde Hechos y Pagos y deudas. Establecer límite global.
+  - El tope de costo puede cortar antes de los 60 mensajes: Ajustar lógica de reenvío del historial y precios fijos de tokens.
+  - El agente de IA no relee archivos de mensajes anteriores: Mejorar el prompt o el sistema de contexto de archivos adjuntos previos.
+  - Los plazos con recordatorio se pueden crear sin el chat habilitado.
+  
+  *Fase 3 – Datos y rendimiento (P1)*
+  - Eliminar un usuario no borra sus casos legales (hacer borrado en cascada o soft-delete completo).
+  - Los listados de administración hacen consultas n+1 o ineficientes.
+  - Faltan índices en colecciones de casos y pagos en MongoDB.
+
+  *Fase 4 – Frontend (P2)*
+  - Refactorizar  (tiene 940 líneas).
+  - El frontend no tiene pantalla de error general ni carga diferida de páginas.
+  - Actualizar  y  para resolver vulnerabilidades (yarn audit).
+
+**Completed work in this session**
+- Corregido el parpadeo/movimiento del chat al recibir respuestas (se deshabilitó el *streaming* del texto y se agregó un componente de carga  paso a paso).
+- [Fase 1] Corregido el cobro doble de cuota de mensajes en el chat de consultoría cuando el usuario pierde la conexión (se mantiene la respuesta de la IA).
+- [Fase 1] Vulnerabilidades resueltas actualizando: FastAPI (0.165.0), Starlette (1.10.0) y pypdf (7.2.0).
+- [Fase 1] Inhabilitación inmediata de sesiones antiguas cuando un usuario cambia o restablece su contraseña (mediante claim  en JWT y  en MongoDB).
+- [Fase 1] Contraseña mínima elevada de 6 a 8 caracteres. Límite de 10 intentos por IP cada 15 min.
+- [Fase 1] Filtrado HTML/saneamiento del nombre del usuario en los correos de Resend.
+- [Fase 1] Ocultamiento de errores técnicos internos del LLM para el cliente final.
+- [Fase 1] La clave de Google viaja correctamente en cabeceras HTTP, no en la URL.
+
+**Earlier issues found/mentioned but not fixed**
+- Ninguno urgente, todos los hallazgos de la auditoría están mapeados en Upcoming Tasks divididos por Fases.
+
+**Known issue recurrence from previous fork**
+- Issue recurrence in previous fork: 0
+- Recurrence count: 0
+- Status: NOT STARTED
+
+**Code Architecture**
+
+
+**Key Technical Concepts**
+React, FastAPI, MongoDB, Progressive Web App (PWA), Resend API, ReportLab/pypdf (PDF Generation), Emergent Universal Key (), Rate Limiting, JWT Token Versions.
+
+**key DB schema**
+  - users: {email, name, role, password_hash, token_version (NUEVO)}
+  - cases: {title, status, user_id, payment_status, budget_usd, spent_usd, messages_limit, messages_used}
+
+**changes in tech stack**
+  - Actualización de paquetes de Python en backend para corregir CVEs (, , ).
+
+**All files of reference** 
+  -  (Lógica de facturación de chat modificada)
+  -  (Nuevo componente de carga)
+  - 
+  -  (Nueva lógica de invalidación de sesiones)
+  - 
+  - 
+
+**Areas that need refactoring**: 
+  -  (940 líneas, planeado para Fase 4).
+
+**key api endpoints**
+  - 
+  - , , 
+
+**Critical Info for New Agent** 
+- **COMMUNICATION:** DEBES comunicarte internamente y con el usuario en Español (ES).
+- **LINT WARNING TO IGNORE:** El error  en  y  **NO DEBE MIGRARSE**. El usuario utiliza su propio VPS con almacenamiento persistente local (), por lo que ignora deliberadamente esta advertencia del entorno. El agente anterior comprobó que esto bloquea la herramienta , pero puedes omitirlo o informar al usuario.
+- **SESIONES:** Al lidiar con autenticación, fíjate en la variable  en el modelo , introducida en la Fase 1 para revocar JWT válidos anteriores.
+
+**documents and test reports created in this job** 
+  - 
+  - 
+  -  (Actualizado con el backlog de las Fases 2, 3 y 4).
+
+**Last 10 User Messages and any pending HUMAN messages** 
+ 1. Hola, quisiera trabajar...
+ 2. ¿Los textos nuevos... quedaron como esperabas? - están bien así
+ 3. Corregir un error

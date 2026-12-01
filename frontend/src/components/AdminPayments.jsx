@@ -13,7 +13,7 @@ const STATUS_META = {
   rejected: { label: "Rechazado", cls: "bg-slate-100 text-slate-600 border-slate-200" },
 };
 
-const PLAN_LABELS = { small: "Pequeño", medium: "Mediano-grande", chat: "Chat", extra: "Mensajes adicionales", consulting: "Consulta" };
+const PLAN_LABELS = { small: "Pequeño", medium: "Mediano-grande", chat: "Chat", extra: "Créditos adicionales", consulting: "Consulta" };
 
 export const AdminPayments = () => {
   const [payments, setPayments] = useState(null);

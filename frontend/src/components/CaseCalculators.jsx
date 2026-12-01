@@ -123,7 +123,7 @@ export const CaseCalculators = ({ caseId, open, onOpenChange, onDone }) => {
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">Calculadoras del expediente</DialogTitle>
           <DialogDescription>
-            Cálculo exacto por fórmula, no por IA. El resultado se añade a la conversación del caso, puedes exportarlo a PDF y el agente lo tendrá en cuenta. No descuenta mensajes.
+            Cálculo exacto por fórmula, no por IA. El resultado se añade a la conversación del caso, puedes exportarlo a PDF y el agente lo tendrá en cuenta. No consume créditos.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="mt-2 space-y-4" data-testid="calc-form">

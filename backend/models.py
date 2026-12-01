@@ -134,7 +134,12 @@ class SettingsInput(BaseModel):
     assistant_model: Optional[str] = Field(default=None, max_length=80)
     assistant_daily_limit: Optional[int] = Field(default=None, gt=0)
     assistant_extra_info: Optional[str] = Field(default=None, max_length=4000)
-    consulting_budget_usd: Optional[float] = None
+    credit_usd: Optional[float] = Field(default=None, gt=0)
+    ai_price_in_usd: Optional[float] = Field(default=None, gt=0)
+    ai_price_out_usd: Optional[float] = Field(default=None, gt=0)
+    ai_search_usd: Optional[float] = Field(default=None, ge=0)
+    upload_cap_trial_mb: Optional[float] = Field(default=None, gt=0)
+    upload_cap_paid_mb: Optional[float] = Field(default=None, gt=0)
     google_api_key: Optional[str] = None
     llm_provider: Optional[str] = None
     vertex_service_account_json: Optional[str] = None
@@ -143,10 +148,10 @@ class SettingsInput(BaseModel):
     whatsapp_enabled: Optional[bool] = None
     mail_addresses: Optional[str] = None
     price_chat_usd: Optional[float] = Field(default=None, gt=0)
-    chat_messages: Optional[int] = Field(default=None, gt=0)
+    chat_credits: Optional[int] = Field(default=None, gt=0)
     price_extra_usd: Optional[float] = Field(default=None, gt=0)
-    extra_messages: Optional[int] = Field(default=None, gt=0)
-    trial_messages: Optional[int] = Field(default=None, ge=0)
+    extra_credits: Optional[int] = Field(default=None, gt=0)
+    trial_credits: Optional[int] = Field(default=None, ge=0)
     bank_account_pen: Optional[str] = None
     bank_account_usd: Optional[str] = None
     forward_email: Optional[str] = None

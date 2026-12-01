@@ -13,7 +13,7 @@ export const LEGAL_BENEFITS = [
     "Descarga completa del caso en un ZIP",
     "App instalable en tu celular o computadora",
   ] },
-  { group: "Herramientas que no gastan mensajes", items: [
+  { group: "Herramientas que no gastan créditos", items: [
     "Calculadoras exactas: beneficios sociales, intereses legales, alimentos devengados y alquileres impagos",
     "Plazos del caso con recordatorios por correo",
     "Verificación de las citas legales de cada respuesta",
@@ -29,5 +29,5 @@ export const LEGAL_BENEFITS_SHORT = [
   "Calculadoras exactas, plazos con recordatorios y verificación de citas",
   "Checklist, cuaderno de hechos y registro de pagos y deudas",
   "Expediente foliado listo para presentar y descarga completa en ZIP",
-  "Todas las herramientas se usan sin gastar mensajes",
+  "Todas las herramientas se usan sin gastar créditos",
 ];

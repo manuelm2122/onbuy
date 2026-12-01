@@ -23,6 +23,7 @@ from security import get_current_user
 from consulting import CASE_EXT_MIME, MAX_CASE_FILE_SIZE, DOC_BLOCK_RE, _consulting_pdf
 from routes.case_tools import _get_case, _require_enabled, _valid_date
 from case_bundle import build_bundle
+from credits import check_upload_cap
 
 router = APIRouter(prefix="/cases")
 cases_dir = UPLOAD_DIR / "cases"
@@ -147,7 +148,8 @@ async def _evidence(case_id: str) -> list:
     return out
 
 
-async def _store_file(case_id: str, file: Optional[UploadFile], stored_name: Optional[str]) -> Optional[dict]:
+async def _store_file(case_doc: dict, user: dict, file: Optional[UploadFile], stored_name: Optional[str]) -> Optional[dict]:
+    case_id = str(case_doc["_id"])
     if file and file.filename:
         ext = Path(file.filename).suffix.lower()
         if ext not in CASE_EXT_MIME:
@@ -155,6 +157,7 @@ async def _store_file(case_id: str, file: Optional[UploadFile], stored_name: Opt
         content = await file.read()
         if len(content) > MAX_CASE_FILE_SIZE:
             raise HTTPException(status_code=400, detail="El archivo supera los 50MB")
+        await check_upload_cap(case_doc, user, len(content))
         name = f"{uuid.uuid4().hex}{ext}"
         (cases_dir / case_id).mkdir(exist_ok=True)
         (cases_dir / case_id / name).write_bytes(content)
@@ -266,7 +269,7 @@ async def add_ledger_entry(
             dates.append(nxt)
             if len(dates) > 120:
                 raise HTTPException(status_code=400, detail="Máximo 120 meses por registro")
-    stored = await _store_file(case_id, file, stored_name)
+    stored = await _store_file(case_doc, user, file, stored_name)
     now = datetime.now(timezone.utc).isoformat()
     await db.case_ledger.insert_many([
         {"case_id": case_id, "type": type, "date": d.isoformat(), "amount": round(amount, 2),
@@ -341,7 +344,7 @@ async def add_fact(
         "case_id": case_id,
         "date": _valid_date(date_),
         "text": text.strip(),
-        "file": await _store_file(case_id, file, stored_name),
+        "file": await _store_file(case_doc, user, file, stored_name),
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.case_facts.insert_one(doc)

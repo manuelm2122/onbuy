@@ -105,11 +105,24 @@ async def startup():
         logger.info("Admin user seeded")
     elif not existing.get("password_changed_at") and not verify_password(admin_password, existing["password_hash"]):
         await db.users.update_one({"email": admin_email}, {"$set": {"password_hash": hash_password(admin_password)}})
-    cfg = await get_app_settings()
-    await db.cases.update_many(
-        {"payment_status": "autorizada", "owner_role": {"$ne": "admin"}, "user_id": {"$ne": None}, "messages_limit": {"$exists": False}},
-        {"$set": {"messages_limit": int(cfg["chat_messages"]), "messages_used": 0}},
-    )
+    await migrate_to_credits(await get_app_settings())
+
+
+async def migrate_to_credits(cfg: dict):
+    import math
+    await db.settings.update_one({"_id": "app"}, {"$unset": {"chat_messages": "", "extra_messages": "", "trial_messages": "", "consulting_budget_usd": ""}})
+    credit = float(cfg["credit_usd"])
+    async for c in db.cases.find({"credits_limit": {"$exists": False}}):
+        msg_limit, msg_used = int(c.get("messages_limit", 0) or 0), int(c.get("messages_used", 0) or 0)
+        if c.get("payment_status") == "autorizada" and c.get("budget_usd"):
+            limit = round(c["budget_usd"] / credit)
+            used = limit if msg_limit and msg_used >= msg_limit else min(limit, math.ceil((c.get("spent_usd") or 0) / credit))
+        elif c.get("payment_status") == "prueba" and msg_limit:
+            limit = int(cfg["trial_credits"])
+            used = round(limit * min(msg_used, msg_limit) / msg_limit)
+        else:
+            limit = used = 0
+        await db.cases.update_one({"_id": c["_id"]}, {"$set": {"credits_limit": limit, "credits_used": used}})
 
 
 @app.on_event("shutdown")

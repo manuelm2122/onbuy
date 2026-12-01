@@ -47,12 +47,17 @@ export const AdminSettings = () => {
         ai_model: s.ai_model,
         price_small: parseFloat(s.price_small) || 1100,
         price_medium: parseFloat(s.price_medium) || 2100,
-        consulting_budget_usd: parseFloat(s.consulting_budget_usd) || 6,
+        credit_usd: parseFloat(s.credit_usd) || 0.004,
+        ai_price_in_usd: parseFloat(s.ai_price_in_usd) || 2,
+        ai_price_out_usd: parseFloat(s.ai_price_out_usd) || 12,
+        ai_search_usd: Math.max(0, parseFloat(s.ai_search_usd) || 0),
+        upload_cap_trial_mb: parseFloat(s.upload_cap_trial_mb) || 25,
+        upload_cap_paid_mb: parseFloat(s.upload_cap_paid_mb) || 200,
         price_chat_usd: parseFloat(s.price_chat_usd) || 15.99,
-        chat_messages: parseInt(s.chat_messages, 10) || 60,
+        chat_credits: parseInt(s.chat_credits, 10) || 1200,
         price_extra_usd: parseFloat(s.price_extra_usd) || 7.99,
-        extra_messages: parseInt(s.extra_messages, 10) || 30,
-        trial_messages: Math.max(0, parseInt(s.trial_messages, 10) || 0),
+        extra_credits: parseInt(s.extra_credits, 10) || 600,
+        trial_credits: Math.max(0, parseInt(s.trial_credits, 10) || 0),
         bank_account_pen: s.bank_account_pen || "",
         bank_account_usd: s.bank_account_usd || "",
         contact_email: s.contact_email,
@@ -271,11 +276,16 @@ export const AdminSettings = () => {
             <Input label="Auditoría: monto referencial plan pequeño (S/)" field="price_small" value={s.price_small} onChange={set} hint="Solo pre-llena el generador de documentos. No se muestra en la web." />
             <Input label="Auditoría: monto referencial plan mediano-grande (S/)" field="price_medium" value={s.price_medium} onChange={set} hint="Solo pre-llena el generador de documentos. No se muestra en la web." />
             <Input label="Precio por chat (US$)" field="price_chat_usd" value={s.price_chat_usd} onChange={set} hint="Asesoría legal y contable: precio de cada chat habilitado" />
-            <Input label="Mensajes incluidos por chat" field="chat_messages" value={s.chat_messages} onChange={set} />
+            <Input label="Créditos incluidos por chat" field="chat_credits" value={s.chat_credits} onChange={set} hint="Sugerido: 1200. Costo máximo de IA = créditos × costo por crédito" />
             <Input label="Precio paquete adicional (US$)" field="price_extra_usd" value={s.price_extra_usd} onChange={set} />
-            <Input label="Mensajes del paquete adicional" field="extra_messages" value={s.extra_messages} onChange={set} />
-            <Input label="Mensajes de prueba gratis" field="trial_messages" value={s.trial_messages} onChange={set} hint="Una sola vez por cuenta, en su primer chat. 0 = sin prueba" />
-            <Input label="Tope interno de costo de IA por chat (US$)" field="consulting_budget_usd" value={s.consulting_budget_usd} onChange={set} hint="Seguro contra casos muy pesados: si el costo real de IA llega a este monto, el chat pide paquete adicional aunque queden mensajes. Sugerido: 6" />
+            <Input label="Créditos del paquete adicional" field="extra_credits" value={s.extra_credits} onChange={set} hint="Sugerido: 600" />
+            <Input label="Créditos de prueba gratis" field="trial_credits" value={s.trial_credits} onChange={set} hint="Una sola vez por cuenta, en su primer chat. 0 = sin prueba. Sugerido: 50" />
+            <Input label="Costo de IA por crédito (US$)" field="credit_usd" value={s.credit_usd} onChange={set} hint="Cada crédito cubre este costo real de IA. Con 0.004 y 1200 créditos, el costo máximo de IA por chat es US$ 4.80 (30% del precio). Cambiarlo no altera los créditos ya entregados." />
+            <Input label="Precio de la IA: tokens leídos (US$ por millón)" field="ai_price_in_usd" value={s.ai_price_in_usd} onChange={set} hint="Tarifa de entrada del modelo de consultoría. Revísala en la página de precios de Google cuando cambies de modelo. gemini-3.1-pro-preview: 2" />
+            <Input label="Precio de la IA: tokens escritos (US$ por millón)" field="ai_price_out_usd" value={s.ai_price_out_usd} onChange={set} hint="Tarifa de salida, incluye el razonamiento del modelo. gemini-3.1-pro-preview: 12" />
+            <Input label="Precio por búsqueda de Google (US$)" field="ai_search_usd" value={s.ai_search_usd} onChange={set} hint="Google cobra US$ 14 por cada 1000 búsquedas (0.014). Solo se puede contar con API key de Google o Vertex; con la Universal Key de Emergent no se registra." />
+            <Input label="Espacio de archivos en prueba gratis (MB)" field="upload_cap_trial_mb" value={s.upload_cap_trial_mb} onChange={set} hint="Total por caso entre chat, hechos y pagos. Sugerido: 25" />
+            <Input label="Espacio de archivos en chat pagado (MB)" field="upload_cap_paid_mb" value={s.upload_cap_paid_mb} onChange={set} hint="Total por caso. Sugerido: 200" />
             <Input label="Cuenta bancaria en soles" field="bank_account_pen" value={s.bank_account_pen} onChange={set} hint="Se muestra al cliente que paga por depósito o transferencia" />
             <Input label="Cuenta bancaria en dólares" field="bank_account_usd" value={s.bank_account_usd} onChange={set} />
           </div>

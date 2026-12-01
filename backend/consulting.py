@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 
 from ai_engine import build_chat
+from credits import usage_cost, credits_for, credits_left, check_upload_cap, IMAGE_GEN_COST_USD
 
 from gemini_chat import UserMessage, FileContentWithMimeType, TextDelta, StreamDone
 
@@ -57,9 +58,9 @@ def _expediente_block(case_doc, messages, new_attachments=None):
 MAX_CASE_FILE_SIZE = 50 * 1024 * 1024
 AI_ERROR = "El servicio de IA no pudo completar la respuesta. Inténtalo de nuevo en unos segundos."
 IMAGE_MODEL = "gemini-3.1-flash-image-preview"
-GEMINI_INPUT_PRICE_PER_M = 1.25
-GEMINI_OUTPUT_PRICE_PER_M = 10.0
-IMAGE_GEN_COST_USD = 0.05
+HISTORY_MESSAGES = 24
+HISTORY_CHARS = 12000
+MAX_REREAD_FILES = 5
 
 CASE_EXT_MIME = {
     ".pdf": "application/pdf",
@@ -100,6 +101,7 @@ REGLAS:
 <<<FIN_DOCUMENTO>>>
 Dentro de los marcadores escribe SOLO el texto final del documento, sin comentarios ni explicaciones; esos van fuera de los marcadores. Esto permite exportar a PDF únicamente el documento limpio.
 - El expediente tiene herramientas propias que el cliente abre con los botones "Calculadoras" y "Plazos": calculadoras exactas por fórmula (beneficios sociales, intereses legales, pensiones de alimentos devengadas, alquileres impagos) y una línea de tiempo con recordatorios por correo. En el menú "Herramientas" también tiene: checklist de requisitos por trámite, cuaderno de hechos (cronología que se exporta como relación de hechos), registro de pagos y deudas (estado de cuenta), "Expediente para presentar" (un solo PDF foliado con el escrito, el índice y los anexos numerados) y la descarga completa del caso en ZIP. Recomiéndalas cuando ayuden y usa tal cual los registros que el cliente añada a esta conversación. Cuando haga falta una liquidación de ese tipo, indica qué datos reunir y recomienda usar la calculadora en lugar de hacer tú la aritmética; sus resultados aparecen en esta conversación y debes usarlos tal cual. Cuando menciones una fecha límite, sugiere registrarla en "Plazos".
+- Solo tienes a la vista los archivos adjuntos al mensaje actual; de los archivos anteriores conservas lo que ya analizaste (está en la conversación y en la memoria del caso). Si para responder bien necesitas volver a leer un archivo anterior, pide al cliente que escriba su nombre exacto en el mensaje o que use el botón "Releer estos archivos": el sistema lo vuelve a adjuntar automáticamente. Nunca pidas que lo suba otra vez.
 - Analiza a fondo cualquier archivo adjunto: extrae montos, fechas, nombres, cláusulas e irregularidades relevantes para el caso.
 - Responde en Markdown (títulos ##, listas, tablas, negritas).
 - En temas de alto riesgo legal, recuerda que tu consultoría no reemplaza el patrocinio de un abogado colegiado ni la firma de un contador público, e indícalo brevemente cuando corresponda."""
@@ -279,6 +281,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
     cases_dir = upload_dir / "cases"
     cases_dir.mkdir(exist_ok=True)
     _inflight = {}
+    _busy = set()
 
     async def _wait_reply(task, case_id: str, client_msg_id: str):
         await asyncio.wait({task})
@@ -303,55 +306,59 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             raise HTTPException(status_code=404, detail="Caso no encontrado")
         return case_doc
 
-    def _quota_left(case_doc: dict) -> int:
-        left = int(case_doc.get("messages_limit", 0) or 0) - int(case_doc.get("messages_used", 0) or 0)
-        paid = case_doc.get("payment_status") == "autorizada"
-        if paid and (case_doc.get("spent_usd", 0.0) or 0.0) >= (case_doc.get("budget_usd") or 0.0):
-            return 0
-        return max(0, left)
-
-    def _require_usable(case_doc: dict, user: dict, counts: bool = True):
+    def _require_usable(case_doc: dict, user: dict, need_paid: bool = False):
         if _is_admin(user):
             return
+        left = credits_left(case_doc)
         paid = case_doc.get("payment_status") == "autorizada"
-        if not paid and (not counts or _quota_left(case_doc) <= 0):
+        if not paid and (need_paid or left <= 0):
             raise HTTPException(status_code=402, detail={
                 "msg": "Este chat aún no está habilitado. Actívalo para seguir consultando con el agente.",
                 "error_code": "CASE_NOT_PAID",
             })
-        if counts and _quota_left(case_doc) <= 0:
+        if left <= 0:
             raise HTTPException(status_code=402, detail={
-                "msg": "Usaste todos los mensajes de este chat. Agrega un paquete adicional para continuar en el mismo caso.",
+                "msg": "Usaste todos los créditos de este chat. Agrega un paquete adicional para continuar en el mismo caso.",
                 "error_code": "QUOTA_EXHAUSTED",
             })
 
-    async def _reserve_message(case_doc: dict, user: dict):
-        if _is_admin(user):
-            return
-        _require_usable(case_doc, user)
-        used, limit = {"$ifNull": ["$messages_used", 0]}, {"$ifNull": ["$messages_limit", 0]}
-        result = await db.cases.update_one(
-            {"_id": case_doc["_id"], "$expr": {"$lt": [used, limit]}}, {"$inc": {"messages_used": 1}}
+    async def _charge(case_id: str, cost_usd: float, user: dict) -> int:
+        if cost_usd <= 0:
+            return 0
+        credits = 0 if _is_admin(user) else credits_for(cost_usd, await get_app_settings())
+        await db.cases.update_one(
+            {"_id": ObjectId(case_id)}, {"$inc": {"spent_usd": round(cost_usd, 6), "credits_used": credits}}
         )
-        if result.modified_count == 0:
-            raise HTTPException(status_code=402, detail={
-                "msg": "Usaste todos los mensajes de este chat. Agrega un paquete adicional para continuar en el mismo caso.",
-                "error_code": "QUOTA_EXHAUSTED",
-            })
+        return credits
 
-    async def _refund_message(case_id: str, user: dict):
-        if not _is_admin(user):
-            await db.cases.update_one({"_id": ObjectId(case_id), "messages_used": {"$gt": 0}}, {"$inc": {"messages_used": -1}})
+    def _usage(cfg: dict, usage) -> dict:
+        tokens_in = int(getattr(usage, "input_tokens", 0) or 0)
+        tokens_out = int(getattr(usage, "output_tokens", 0) or 0)
+        searches = int(getattr(usage, "searches", 0) or 0)
+        return {"input_tokens": tokens_in, "output_tokens": tokens_out, "searches": searches,
+                "cost": usage_cost(cfg, tokens_in, tokens_out, searches)}
 
-    async def _track_usage(case_id: str, cost_usd: float):
-        if cost_usd > 0:
-            await db.cases.update_one({"_id": ObjectId(case_id)}, {"$inc": {"spent_usd": round(cost_usd, 6)}})
+    def _history(msgs: List[dict]) -> List[dict]:
+        history = []
+        for m in msgs[-HISTORY_MESSAGES:]:
+            content = m.get("content", "")
+            if m.get("attachments"):
+                names = ", ".join(a["filename"] for a in m["attachments"])
+                content = f"{content}\n[Archivos adjuntados en este mensaje: {names}]".strip()
+            if content:
+                history.append({"role": m["role"], "content": content[:HISTORY_CHARS]})
+        return history
 
-    def _stream_cost(usage) -> float:
-        try:
-            return (usage.input_tokens * GEMINI_INPUT_PRICE_PER_M + usage.output_tokens * GEMINI_OUTPUT_PRICE_PER_M) / 1_000_000
-        except Exception:
-            return 0.0
+    def _mentioned_files(text: str, prior: List[dict]) -> List[dict]:
+        low = text.lower()
+        found = {}
+        for m in prior:
+            for a in m.get("attachments") or []:
+                name = (a.get("filename") or "").lower()
+                stem = Path(name).stem
+                if a.get("kind") == "upload" and name and (name in low or (len(stem) >= 4 and stem in low)):
+                    found[a["stored_name"]] = a
+        return list(found.values())[-MAX_REREAD_FILES:]
 
     def _serialize_message(m: dict) -> dict:
         return {
@@ -365,6 +372,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                 for a in m.get("attachments", [])
             ],
             "created_at": m["created_at"],
+            "usage": m.get("usage"),
             "citations": m.get("citations"),
             "kind": m.get("kind"),
         }
@@ -403,15 +411,10 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             "owner_email": c.get("owner_email"),
             "is_admin_case": is_admin_case,
             "client_id": c.get("client_id"),
-            "messages_limit": None if is_admin_case else int(c.get("messages_limit", 0) or 0),
-            "messages_used": None if is_admin_case else int(c.get("messages_used", 0) or 0),
-            "messages_left": None if is_admin_case else _quota_left(c),
+            "credits_limit": None if is_admin_case else int(c.get("credits_limit", 0) or 0),
+            "credits_used": None if is_admin_case else int(c.get("credits_used", 0) or 0),
+            "credits_left": None if is_admin_case else credits_left(c),
             "pending_manual": False if is_admin_case else cid in stats["pending"],
-            "cost_cap_reached": bool(
-                not is_admin_case and c.get("payment_status") == "autorizada"
-                and int(c.get("messages_limit", 0) or 0) > int(c.get("messages_used", 0) or 0)
-                and (c.get("spent_usd", 0.0) or 0.0) >= (c.get("budget_usd") or 0.0)
-            ),
         }
 
     @router.post("")
@@ -424,7 +427,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             claimed = await db.users.find_one_and_update(
                 {"_id": ObjectId(user["_id"]), "trial_used": {"$ne": True}}, {"$set": {"trial_used": True}}
             )
-            trial = int(cfg["trial_messages"]) if claimed else 0
+            trial = int(cfg["trial_credits"]) if claimed else 0
         doc = {
             "title": data.title.strip(),
             "description": (data.description or "").strip(),
@@ -435,8 +438,8 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             "payment_status": "autorizada" if admin else ("prueba" if trial else "pendiente_pago"),
             "budget_usd": None if admin else 0.0,
             "spent_usd": 0.0,
-            "messages_limit": trial,
-            "messages_used": 0,
+            "credits_limit": trial,
+            "credits_used": 0,
             "created_at": now,
             "updated_at": now,
         }
@@ -514,7 +517,6 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
     ):
         case_doc = await _get_case(case_id, user)
         existing = None
-        charged = False
         if client_msg_id:
             existing = await db.case_messages.find_one({"case_id": case_id, "role": "user", "client_msg_id": client_msg_id})
         if existing:
@@ -528,15 +530,16 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                 return StreamingResponse(_wait_reply(running, case_id, client_msg_id), media_type="text/plain; charset=utf-8")
             if reply:
                 await db.case_messages.delete_one({"_id": reply["_id"]})
-            charged = bool(existing.get("charged")) or bool(reply)
-        if not charged:
-            _require_usable(case_doc, user)
+        _require_usable(case_doc, user)
         if not text.strip() and not files:
             raise HTTPException(status_code=400, detail="Escribe un mensaje o adjunta un archivo")
+        if not _is_admin(user) and case_id in _busy:
+            raise HTTPException(status_code=409, detail="El agente todavía está respondiendo tu mensaje anterior. Espera a que termine para enviar otro.")
         case_dir = cases_dir / case_id
         case_dir.mkdir(exist_ok=True)
 
         attachments = existing.get("attachments", []) if existing else []
+        incoming = []
         for f in [] if existing else files or []:
             ext = Path(f.filename).suffix.lower()
             if ext not in CASE_EXT_MIME:
@@ -544,6 +547,9 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             content = await f.read()
             if len(content) > MAX_CASE_FILE_SIZE:
                 raise HTTPException(status_code=400, detail=f"El archivo {f.filename} supera los 50MB")
+            incoming.append((f, ext, content))
+        await check_upload_cap(case_doc, user, sum(len(c) for _, _, c in incoming))
+        for f, ext, content in incoming:
             stored_name = f"{uuid.uuid4().hex}{ext}"
             (case_dir / stored_name).write_bytes(content)
             attachments.append({
@@ -563,23 +569,16 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             await db.case_messages.insert_one(user_msg)
 
         prior = await db.case_messages.find({"case_id": case_id, "_id": {"$ne": user_msg["_id"]}}).sort("created_at", 1).to_list(1000)
-        history = []
-        for m in prior:
-            content = m.get("content", "")
-            if m.get("attachments"):
-                names = ", ".join(a["filename"] for a in m["attachments"])
-                content = f"{content}\n[Archivos adjuntados en este mensaje: {names}]".strip()
-            if content:
-                history.append({"role": m["role"], "content": content})
+        history = _history(prior)
         expediente = _expediente_block(case_doc, prior, attachments)
 
-        file_contents = await _prepare_attachment_contents(attachments, case_dir)
+        reread = _mentioned_files(text, prior)
+        file_contents = await _prepare_attachment_contents(attachments + reread, case_dir)
         prompt_text = text.strip() or "Analiza los archivos adjuntos e intégralos al expediente del caso."
+        if reread:
+            prompt_text += "\n[Se vuelven a adjuntar para releer: " + ", ".join(a["filename"] for a in reread) + "]"
 
         cfg = await get_app_settings()
-        if not charged:
-            await _reserve_message(case_doc, user)
-            await db.case_messages.update_one({"_id": user_msg["_id"]}, {"$set": {"charged": True}})
         chat = build_chat(
             cfg,
             session_id=f"case-{case_id}",
@@ -590,7 +589,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
 
         async def run():
             chunks = []
-            cost = 0.0
+            used = None
             failed = False
             try:
                 msg = UserMessage(text=prompt_text, file_contents=file_contents or None)
@@ -599,7 +598,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                         chunks.append(ev.content)
                         queue.put_nowait(ev.content)
                     elif isinstance(ev, StreamDone):
-                        cost = _stream_cost(ev.usage)
+                        used = _usage(cfg, ev.usage)
                         break
             except Exception as e:
                 logger.error(f"Error en chat de consultoría: {e}")
@@ -607,6 +606,9 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             answer = "".join(chunks)
             try:
                 if answer.strip():
+                    cost = used.pop("cost") if used else 0.0
+                    if used:
+                        used["credits"] = await _charge(case_id, cost, user)
                     await db.case_messages.insert_one({
                         "case_id": case_id,
                         "role": "assistant",
@@ -614,6 +616,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                         "attachments": [],
                         "reply_to": client_msg_id,
                         "partial": failed,
+                        "usage": used,
                         "created_at": datetime.now(timezone.utc).isoformat(),
                     })
                     nombres = ", ".join(a["filename"] for a in attachments) or "ninguno"
@@ -630,19 +633,18 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                         {"_id": ObjectId(case_id)},
                         {"$set": {"updated_at": datetime.now(timezone.utc).isoformat(), "memoria": memoria}},
                     )
-                    await _track_usage(case_id, cost)
                 else:
                     failed = True
-                    await _refund_message(case_id, user)
-                    await db.case_messages.update_one({"_id": user_msg["_id"]}, {"$set": {"charged": False}})
             except Exception as e:
                 logger.error(f"Error guardando respuesta de consultoría: {e}")
             finally:
                 _inflight.pop(user_msg["_id"], None)
+                _busy.discard(case_id)
                 if failed:
                     queue.put_nowait(f"\n\n[ERROR] {AI_ERROR}")
                 queue.put_nowait(None)
 
+        _busy.add(case_id)
         _inflight[user_msg["_id"]] = asyncio.create_task(run())
 
         async def generate():
@@ -658,7 +660,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
     @router.post("/{case_id}/generate-image")
     async def generate_case_image(case_id: str, data: ImageGenInput, user: dict = Depends(get_current_user)):
         case_doc = await _get_case(case_id, user)
-        await _reserve_message(case_doc, user)
+        _require_usable(case_doc, user)
         case_dir = cases_dir / case_id
         case_dir.mkdir(exist_ok=True)
         cfg = await get_app_settings()
@@ -672,10 +674,8 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             text, images = await chat.send_message_multimodal_response(UserMessage(text=data.prompt))
         except Exception as e:
             logger.error(f"Error generando imagen: {e}")
-            await _refund_message(case_id, user)
             raise HTTPException(status_code=502, detail="No se pudo generar la imagen. Inténtalo de nuevo en unos segundos.")
         if not images:
-            await _refund_message(case_id, user)
             raise HTTPException(status_code=502, detail="El modelo no devolvió ninguna imagen. Reformula el prompt.")
         img = images[0]
         ext = ".png" if "png" in (img.get("mime_type") or "image/png") else ".jpg"
@@ -689,9 +689,11 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             "attachments": [],
             "created_at": now,
         })
+        credits = await _charge(case_id, IMAGE_GEN_COST_USD, user)
         result = await db.case_messages.insert_one({
             "case_id": case_id,
             "role": "assistant",
+            "usage": {"credits": credits, "image": True},
             "content": (text or "").strip() or "Imagen generada según lo solicitado.",
             "attachments": [{
                 "filename": f"imagen_generada{ext}",
@@ -703,26 +705,19 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
         await db.cases.update_one({"_id": ObjectId(case_id)}, {"$set": {"updated_at": datetime.now(timezone.utc).isoformat()}})
-        await _track_usage(case_id, IMAGE_GEN_COST_USD)
         msg = await db.case_messages.find_one({"_id": result.inserted_id})
         return _serialize_message(msg)
 
     @router.post("/{case_id}/final-report")
     async def generate_final_report(case_id: str, user: dict = Depends(get_current_user)):
         case_doc = await _get_case(case_id, user)
-        _require_usable(case_doc, user, counts=False)
+        _require_usable(case_doc, user, need_paid=True)
         msgs = await db.case_messages.find({"case_id": case_id}).sort("created_at", 1).to_list(1000)
         if not msgs:
             raise HTTPException(status_code=400, detail="El caso no tiene conversación aún; no hay expediente que informar")
 
-        history = [{"role": "system", "content": CONSULTING_SYSTEM_PROMPT + f"\n\nCASO ACTUAL: {case_doc['title']}. {case_doc.get('description') or ''}"}]
-        for m in msgs:
-            content = m.get("content", "")
-            if m.get("attachments"):
-                names = ", ".join(a["filename"] for a in m["attachments"])
-                content = f"{content}\n[Archivos adjuntados en este mensaje: {names}]".strip()
-            if content:
-                history.append({"role": m["role"], "content": content})
+        history = _history(msgs)
+        system = CONSULTING_SYSTEM_PROMPT + "\n\n" + _expediente_block(case_doc, msgs)
 
         emitted = []
         for m in msgs:
@@ -739,25 +734,26 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         chat = build_chat(
             cfg,
             session_id=f"final-{case_id}-{uuid.uuid4().hex[:8]}",
-            system_message=CONSULTING_SYSTEM_PROMPT,
+            system_message=system,
             initial_messages=history,
         )
 
         chunks = []
-        report_cost = 0.0
+        used = None
         try:
             async for ev in chat.stream_message(UserMessage(text=prompt)):
                 if isinstance(ev, TextDelta):
                     chunks.append(ev.content)
                 elif isinstance(ev, StreamDone):
-                    report_cost = _stream_cost(ev.usage)
+                    used = _usage(cfg, ev.usage)
                     break
         except Exception as e:
             logger.error(f"Error generando informe final: {e}")
             raise HTTPException(status_code=502, detail="No se pudo generar el informe final. Inténtalo de nuevo en unos segundos.")
-        await _track_usage(case_id, report_cost)
-
         report_md = "".join(chunks).strip()
+        if not report_md:
+            raise HTTPException(status_code=502, detail="No se pudo generar el informe final. Inténtalo de nuevo en unos segundos.")
+        credits = await _charge(case_id, used["cost"], user) if used else 0
         report_md = DOC_BLOCK_RE.sub(lambda mt: f"### {mt.group(1).strip()}\n\n{mt.group(2).strip()}", report_md)
         if emitted:
             report_md += "\n\n## ANEXOS — DOCUMENTOS EMITIDOS EN EL EXPEDIENTE\n"
@@ -777,6 +773,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             "stored_name": stored_name,
             "filename": f"Informe_Final_{safe_title}.pdf",
             "generated_at": datetime.now(timezone.utc).isoformat(),
+            "credits": credits,
         }
         await db.cases.update_one(
             {"_id": ObjectId(case_id)},

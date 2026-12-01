@@ -9,6 +9,8 @@ from core import db, get_app_settings
 from models import ContactInput
 from email_service import send_email
 
+from credits import credit_guide
+
 router = APIRouter()
 
 
@@ -56,10 +58,11 @@ async def public_settings():
         "contact_email": s["contact_email"],
         "assistant_enabled": bool(s["assistant_enabled"]),
         "price_chat_usd": s["price_chat_usd"],
-        "chat_messages": s["chat_messages"],
+        "chat_credits": s["chat_credits"],
         "price_extra_usd": s["price_extra_usd"],
-        "extra_messages": s["extra_messages"],
-        "trial_messages": s["trial_messages"],
+        "extra_credits": s["extra_credits"],
+        "trial_credits": s["trial_credits"],
+        "credit_guide": credit_guide(s),
         "whatsapp_enabled": bool(s["whatsapp_enabled"]),
         "whatsapp_number": s["whatsapp_number"],
         "whatsapp_message": s["whatsapp_message"],

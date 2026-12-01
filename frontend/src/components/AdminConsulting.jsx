@@ -15,9 +15,9 @@ import {
   FolderOpen,
   FileBadge,
   X,
-  CreditCard,
   Lock,
   CheckCircle2,
+  RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -41,6 +41,7 @@ import { postCaseChat, newClientMsgId, sleep } from "@/lib/caseChat";
 import { CaseAgentStatus } from "@/components/CaseAgentStatus";
 import { DeliveryStatus, CitationCheck } from "@/components/CaseMessageExtras";
 import { CaseTools } from "@/components/CaseTools";
+import { CaseCreditsBar } from "@/components/CaseCreditsBar";
 import { LEGAL_BENEFITS_SHORT } from "@/constants/legalBenefits";
 
 const STATUS_META = {
@@ -81,8 +82,10 @@ const cleanContent = (text) =>
     .replace(/<<<DOCUMENTO:\s*(.*?)>>>/g, "\n---\n### $1\n")
     .replace(/<<<FIN_DOCUMENTO>>>/g, "\n---\n");
 
-const Message = ({ m, caseId, onExport, exporting, onRetry, onReport }) => {
+const Message = ({ m, caseId, onExport, exporting, onRetry, onReport, onReread }) => {
   const isUser = m.role === "user";
+  const saved = m.id && !String(m.id).startsWith("local-");
+  const uploads = (m.attachments || []).filter((a) => a.kind === "upload");
   return (
     <div className={`flex flex-col ${isUser ? "items-end" : "items-start"}`} data-testid={`case-message-${m.id || "streaming"}`}>
       <div
@@ -129,6 +132,23 @@ const Message = ({ m, caseId, onExport, exporting, onRetry, onReport }) => {
         )}
       </div>
       {isUser && <DeliveryStatus m={m} onRetry={onRetry} onReport={onReport} />}
+      {isUser && saved && uploads.length > 0 && (
+        <button
+          onClick={() => onReread(uploads)}
+          data-testid={`reread-files-btn-${m.id}`}
+          title="El agente vuelve a leer estos archivos en tu próximo mensaje. Consume créditos según su tamaño."
+          className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-[#0284C7] transition-colors"
+        >
+          <RotateCcw size={11} /> Releer estos archivos
+        </button>
+      )}
+      {!isUser && m.usage?.credits > 0 && (
+        <p className="mt-1.5 text-[11px] text-slate-400" data-testid={`message-credits-${m.id}`}>
+          {m.usage.image
+            ? `Esta imagen usó ${m.usage.credits} créditos`
+            : `Esta respuesta usó ${m.usage.credits} crédito${m.usage.credits === 1 ? "" : "s"} · ${m.usage.input_tokens.toLocaleString("es-PE")} tokens leídos · ${m.usage.output_tokens.toLocaleString("es-PE")} escritos${m.usage.searches ? ` · ${m.usage.searches} búsqueda${m.usage.searches === 1 ? "" : "s"}` : ""}`}
+        </p>
+      )}
     </div>
   );
 };
@@ -143,7 +163,7 @@ export const AdminConsulting = ({ openCaseId }) => {
     !isAdmin &&
     !!selected &&
     !selected.is_admin_case &&
-    (selected.messages_left ?? 0) <= 0;
+    (selected.credits_left ?? 0) <= 0;
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [pendingFiles, setPendingFiles] = useState([]);
@@ -260,7 +280,7 @@ export const AdminConsulting = ({ openCaseId }) => {
       await openCase(caseData.id);
       loadCases();
       await downloadCaseFile(data.stored_name, data.filename);
-      toast.success("Informe final generado y descargado");
+      toast.success(data.credits ? `Informe final generado y descargado (usó ${data.credits} créditos)` : "Informe final generado y descargado");
     } catch (err) {
       toast.error(formatApiErrorDetail(err.response?.data?.detail));
     } finally {
@@ -268,10 +288,14 @@ export const AdminConsulting = ({ openCaseId }) => {
     }
   };
 
+  const confirmReport = () =>
+    isAdmin ||
+    window.confirm("Generar el informe final consume créditos de este chat (más que un mensaje normal, según el tamaño del expediente), porque la IA relee el caso. ¿Generarlo ahora?");
+
   const handleFinalReportClick = async () => {
     if (generatingReport) return;
     if (selected.final_report) {
-      if (window.confirm("Ya existe un informe final generado. Aceptar = descargar el existente. Cancelar = no hacer nada. (Para regenerarlo, cambia el estado del caso a Cerrado.)")) {
+      if (window.confirm(`Ya existe un informe final generado. Aceptar = descargar el existente. Cancelar = no hacer nada. (Para generar uno nuevo, cambia el estado del caso a Cerrado${isAdmin ? "" : "; cada informe nuevo consume créditos"}.)`)) {
         try {
           await downloadCaseFile(selected.final_report.stored_name, selected.final_report.filename);
           toast.success("Informe final descargado");
@@ -281,7 +305,7 @@ export const AdminConsulting = ({ openCaseId }) => {
       }
       return;
     }
-    generateFinalReport(selected);
+    if (confirmReport()) generateFinalReport(selected);
   };
 
   const setStatus = async (status) => {
@@ -290,7 +314,7 @@ export const AdminConsulting = ({ openCaseId }) => {
       setSelected(data);
       loadCases();
       toast.success(`Caso marcado como ${STATUS_META[status].label.toLowerCase()}`);
-      if (status === "cerrado") {
+      if (status === "cerrado" && confirmReport()) {
         generateFinalReport(data);
       }
     } catch (err) {
@@ -380,6 +404,9 @@ export const AdminConsulting = ({ openCaseId }) => {
     outboxRef.current[m.id].manualTried = true;
     deliver(m.id, 1);
   };
+
+  const rereadFiles = (files) =>
+    setInput((prev) => `Vuelve a leer: ${files.map((f) => f.filename).join(", ")}. ${prev}`);
 
   const reportFailure = async (m) => {
     const job = outboxRef.current[m.id];
@@ -544,7 +571,7 @@ export const AdminConsulting = ({ openCaseId }) => {
                   </span>
                   {!c.is_admin_case && c.payment_status !== "autorizada" && (
                     <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-orange-50 text-orange-700 border-orange-200" data-testid={`case-unpaid-badge-${c.id}`}>
-                      <Lock size={9} /> {c.pending_manual ? "Pago en verificación" : c.messages_left > 0 ? "Prueba gratis" : "Por habilitar"}
+                      <Lock size={9} /> {c.pending_manual ? "Pago en verificación" : c.credits_left > 0 ? "Prueba gratis" : "Por habilitar"}
                     </span>
                   )}
                   <span className="text-[10px] text-slate-400">
@@ -645,40 +672,7 @@ export const AdminConsulting = ({ openCaseId }) => {
             </div>
           </div>
 
-          {/* Estado de pago / uso (solo clientes) */}
-          {!isAdmin && !selected.is_admin_case && (() => {
-            const paid = selected.payment_status === "autorizada";
-            const left = selected.messages_left ?? 0;
-            const low = left <= 10;
-            const tone = left <= 0 ? "bg-red-50 border-red-100 text-red-700" : low || !paid ? "bg-amber-50 border-amber-100 text-amber-800" : "bg-white border-slate-200 text-slate-600";
-            const text = selected.pending_manual
-              ? `Pago en verificación: habilitaremos tu chat al confirmar el abono.${left > 0 ? ` Te quedan ${left} mensajes.` : ""}`
-              : !paid && left > 0
-                ? `Prueba gratis: te quedan ${left} mensaje${left === 1 ? "" : "s"}. Habilita el chat para continuar sin límites de prueba.`
-                : !paid
-                  ? "Tu prueba gratis terminó. Habilita este chat para seguir consultando con el agente."
-                  : selected.cost_cap_reached
-                    ? "Este chat alcanzó su límite de uso por el volumen de documentos procesados. Agrega un paquete adicional para continuar en el mismo caso."
-                  : left <= 0
-                    ? "Usaste todos los mensajes de este chat. Agrega un paquete adicional para continuar en el mismo caso."
-                    : low
-                      ? `Te quedan ${left} mensajes. Agrega un paquete adicional para no interrumpir tu caso.`
-                      : `Te quedan ${left} de ${selected.messages_limit} mensajes.`;
-            return (
-              <div className={`border-b px-5 py-3 flex items-center gap-3 flex-wrap ${tone}`} data-testid="case-quota-bar">
-                <p className="flex-1 min-w-[200px] text-xs leading-relaxed" data-testid="case-quota-text">{text}</p>
-                {(!paid || low) && (
-                  <button
-                    onClick={() => setPayOpen(true)}
-                    data-testid={paid ? "case-recharge-btn" : "case-pay-btn"}
-                    className="shrink-0 inline-flex items-center gap-1.5 bg-[#0284C7] hover:bg-[#0EA5E9] text-white font-semibold px-4 py-2 rounded-full text-xs transition-colors"
-                  >
-                    <CreditCard size={13} /> {selected.pending_manual ? "Ver estado del pago" : paid ? "Agregar mensajes" : "Habilitar chat"}
-                  </button>
-                )}
-              </div>
-            );
-          })()}
+          {!isAdmin && !selected.is_admin_case && <CaseCreditsBar selected={selected} onPay={() => setPayOpen(true)} />}
 
           {/* Mensajes */}
           <div className="flex-1 overflow-y-auto p-5 space-y-4" data-testid="case-messages">
@@ -690,7 +684,7 @@ export const AdminConsulting = ({ openCaseId }) => {
               </div>
             )}
             {messages.map((m) => (
-              <Message key={m.id} m={m} caseId={selected.id} onExport={exportPdf} exporting={exporting} onRetry={retryMessage} onReport={reportFailure} />
+              <Message key={m.id} m={m} caseId={selected.id} onExport={exportPdf} exporting={exporting} onRetry={retryMessage} onReport={reportFailure} onReread={rereadFiles} />
             ))}
             {sending && messages[messages.length - 1]?.role !== "assistant" && <CaseAgentStatus writing={writing} />}
             <div ref={bottomRef} />
@@ -743,7 +737,7 @@ export const AdminConsulting = ({ openCaseId }) => {
                     sendMessage();
                   }
                 }}
-                placeholder={caseLocked ? "Habilita el chat o agrega mensajes para continuar…" : "Consulta al abogado civil, penal y contador… (Enter para enviar)"}
+                placeholder={caseLocked ? "Habilita el chat o agrega créditos para continuar…" : "Consulta al abogado civil, penal y contador… (Enter para enviar)"}
                 data-testid="case-chat-input"
                 className="flex-1 border border-slate-300 focus:border-[#0284C7] outline-none px-4 py-3 text-sm transition-colors resize-none rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
               />
@@ -890,7 +884,7 @@ export const AdminConsulting = ({ openCaseId }) => {
           <DialogHeader>
             <DialogTitle className="font-heading text-xl">Generar imagen con IA</DialogTitle>
             <DialogDescription>
-              Describe la imagen (diagrama, esquema, ilustración) y Gemini la creará dentro del caso.
+              Describe la imagen (diagrama, esquema, ilustración) y Gemini la creará dentro del caso.{!isAdmin && " Cada imagen consume créditos de tu chat."}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={generateImage} className="space-y-4 mt-2">

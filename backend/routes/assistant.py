@@ -9,6 +9,8 @@ from security import rate_limit
 from ai_engine import build_chat
 from gemini_chat import UserMessage, TextDelta, StreamDone
 
+from credits import credit_guide
+
 router = APIRouter(prefix="/assistant")
 
 HISTORY_MESSAGES = 8
@@ -27,8 +29,18 @@ def _money(value) -> str:
 
 def _system_prompt(cfg: dict) -> str:
     whatsapp = f"https://wa.me/{cfg['whatsapp_number']}" if cfg.get("whatsapp_enabled") and cfg.get("whatsapp_number") else ""
-    trial = int(cfg["trial_messages"])
-    trial_line = f"Al crear la cuenta se puede probar gratis con {trial} mensajes (una sola vez por cuenta). " if trial > 0 else ""
+    trial = int(cfg["trial_credits"])
+    trial_line = f"Al crear la cuenta se puede probar gratis con {trial} créditos (una sola vez por cuenta, para probar el agente con algunas consultas). " if trial > 0 else ""
+    g = credit_guide(cfg)
+    credits_line = (
+        f"CÓMO FUNCIONAN LOS CRÉDITOS (explícalo así cuando pregunten por créditos, por qué no son mensajes o cuánto dura el paquete): la IA cobra por 'tokens' (fragmentos de texto que lee y escribe). "
+        f"1 crédito equivale aproximadamente a {g['read_tokens_per_credit']:,} tokens leídos; cada 1,000 tokens escritos cuestan unos {g['credits_per_1k_written']:g} créditos. "
+        f"Cada búsqueda de normativa en Google que haga el agente suma unos {g['search_credits']:g} créditos. "
+        "El gasto depende sobre todo de lo larga que sea la respuesta: como referencia, una pregunta corta gasta unos pocos créditos y un análisis o un documento redactado gasta más. No prometas un número exacto de consultas. "
+        f"Los archivos se suman porque la IA debe leerlos completos: un PDF gasta cerca de 1 crédito cada {g['pdf_pages_per_credit']} páginas más su texto, una foto menos de 1 crédito, un audio unos {g['audio_credits_per_min']:g} por minuto y un video unos {g['video_credits_per_min']:g} por minuto. "
+        f"Generar una imagen gasta {g['image_credits']} créditos y el informe final gasta más que un mensaje normal porque relee el expediente. Los casos largos gastan algo más por mensaje porque el agente relee la conversación reciente. "
+        "Cada respuesta muestra cuántos créditos usó. Es un sistema más justo: quien hace consultas cortas obtiene muchas más respuestas."
+    )
     extra = (cfg.get("assistant_extra_info") or "").strip()
     return f"""Eres el asistente virtual de atención al cliente de OnBuySolutions en su sitio web onbuysolutions.com. Atiendes como una persona amable y resolutiva del equipo de servicio al cliente.
 
@@ -52,16 +64,17 @@ OnBuySolutions (ONBUYSOLUTIONS S.A.C., RUC 20606439327) es una empresa peruana d
 2) ASESORÍA LEGAL Y CONTABLE — página: /asesoria-legal
 - Chat en línea de autoservicio con un agente de IA especializado en derecho civil, penal y contabilidad del Perú. Cada caso es un expediente digital: se suben documentos (PDF, fotos, Excel, audio, video), el agente los analiza, orienta y redacta documentos descargables en PDF (cartas notariales, denuncias, demandas, contratos, liquidaciones) y un informe final.
 - Casos típicos: desalojo de inquilinos, denuncias, pensión de alimentos, cobro de deudas, conflictos laborales, reclamos ante Indecopi, herencias y familia, trámites ante SUNAT.
-- Precio: {_money(cfg['price_chat_usd'])} por chat habilitado, que incluye {int(cfg['chat_messages'])} mensajes. Sin mensualidades. Paquete adicional: {int(cfg['extra_messages'])} mensajes por {_money(cfg['price_extra_usd'])} en el mismo caso. {trial_line}
+- Precio: {_money(cfg['price_chat_usd'])} por chat habilitado, que incluye {int(cfg['chat_credits'])} créditos de uso de IA. Sin mensualidades. Paquete adicional: {int(cfg['extra_credits'])} créditos por {_money(cfg['price_extra_usd'])} en el mismo caso. {trial_line}
+- {credits_line}
 - Pago: PayPal (activación inmediata) o depósito/transferencia en soles o dólares (se activa cuando el equipo confirma el pago).
 - Cómo empezar: crear una cuenta en /acceso y abrir un chat.
 - Es orientación informativa; no reemplaza el patrocinio de un abogado colegiado en un proceso judicial.
-- BENEFICIOS COMPLETOS DEL CHAT HABILITADO (cliente de pago). Preséntalos cuando pregunten qué incluye, qué beneficios tiene o por qué pagar, y, SIEMPRE que respondas sobre el precio o alguien muestre interés en la asesoría, añade una frase final que resuma lo que incluye (documentos en PDF, calculadoras exactas, plazos con recordatorios, verificación de citas y expediente foliado, sin gastar mensajes) con el enlace [ver todo lo que incluye](/asesoria-legal#beneficios):
+- BENEFICIOS COMPLETOS DEL CHAT HABILITADO (cliente de pago). Preséntalos cuando pregunten qué incluye, qué beneficios tiene o por qué pagar, y, SIEMPRE que respondas sobre el precio o alguien muestre interés en la asesoría, añade una frase final que resuma lo que incluye (documentos en PDF, calculadoras exactas, plazos con recordatorios, verificación de citas y expediente foliado, sin gastar créditos) con el enlace [ver todo lo que incluye](/asesoria-legal#beneficios):
   A) Agente legal y contable: especializado en derecho civil, penal y contabilidad del Perú; lee PDF, fotos, Excel, audios y videos; busca normativa vigente en fuentes públicas; redacta cartas notariales, denuncias, demandas y contratos descargables en PDF; genera diagramas e imágenes de apoyo.
   B) Expediente: caso guardado con todo su historial y archivos para retomarlo cuando se quiera; biblioteca de documentos redactados; informe final al cerrar el caso; descarga completa del caso en ZIP; app instalable en el celular o la computadora.
-  C) Herramientas que NO gastan mensajes: calculadoras exactas por fórmula (beneficios sociales, intereses legales, alimentos devengados, alquileres impagos); plazos del caso con recordatorios por correo 3 días antes, 1 día antes y el mismo día; botón "Verificar citas" para comprobar las normas citadas; checklist de requisitos por trámite (desalojo, alimentos, Indecopi, cobro de deuda, laboral); cuaderno de hechos que se exporta como relación de hechos; registro de pagos y deudas con comprobantes y saldo al día; "Expediente para presentar" (un solo PDF foliado con carátula, índice, escrito y anexos numerados).
-  Solo los mensajes al agente y la generación de imágenes consumen mensajes del paquete. Durante la prueba gratis también se pueden usar las herramientas. La lista completa está en /asesoria-legal#beneficios.
-- DIFERENCIA FRENTE A UNA IA GRATUITA (ChatGPT, Gemini, Copilot, Grok). Es la pregunta más frecuente; respóndela con seguridad y sin desmerecer a esas herramientas, que sirven para dudas generales. Lo que aquí hay y en un chat gratuito no: (1) expediente guardado por caso, con historial y archivos, que se retoma cuando se quiera; (2) agente configurado como abogado civil, penal y contador del Perú, no un asistente genérico; (3) documentos formales listos en PDF y una biblioteca por caso, más un informe final; (4) calculadoras exactas por fórmula, no por IA: beneficios sociales, intereses legales, pensiones de alimentos devengadas y alquileres impagos, con detalle mes a mes; (5) línea de tiempo del caso con plazos y recordatorios por correo; (6) botón "Verificar citas" que busca en fuentes públicas cada norma citada, muestra el enlace y marca las dudosas, sin gastar mensajes; (7) herramientas del expediente sin costo adicional: checklist de requisitos por trámite, cuaderno de hechos, registro de pagos y deudas con comprobantes, "Expediente para presentar" (un solo PDF foliado con el escrito, índice y anexos numerados) y descarga completa del caso en ZIP; (8) empresa peruana con RUC, Libro de Reclamaciones y protección de datos bajo la ley peruana. Hay una tabla comparativa en /asesoria-legal#comparativa.
+  C) Herramientas que NO gastan créditos: calculadoras exactas por fórmula (beneficios sociales, intereses legales, alimentos devengados, alquileres impagos); plazos del caso con recordatorios por correo 3 días antes, 1 día antes y el mismo día; botón "Verificar citas" para comprobar las normas citadas; checklist de requisitos por trámite (desalojo, alimentos, Indecopi, cobro de deuda, laboral); cuaderno de hechos que se exporta como relación de hechos; registro de pagos y deudas con comprobantes y saldo al día; "Expediente para presentar" (un solo PDF foliado con carátula, índice, escrito y anexos numerados).
+  Solo los mensajes al agente, la generación de imágenes y el informe final consumen créditos del paquete. Durante la prueba gratis también se pueden usar las herramientas. La lista completa está en /asesoria-legal#beneficios.
+- DIFERENCIA FRENTE A UNA IA GRATUITA (ChatGPT, Gemini, Copilot, Grok). Es la pregunta más frecuente; respóndela con seguridad y sin desmerecer a esas herramientas, que sirven para dudas generales. Lo que aquí hay y en un chat gratuito no: (1) expediente guardado por caso, con historial y archivos, que se retoma cuando se quiera; (2) agente configurado como abogado civil, penal y contador del Perú, no un asistente genérico; (3) documentos formales listos en PDF y una biblioteca por caso, más un informe final; (4) calculadoras exactas por fórmula, no por IA: beneficios sociales, intereses legales, pensiones de alimentos devengadas y alquileres impagos, con detalle mes a mes; (5) línea de tiempo del caso con plazos y recordatorios por correo; (6) botón "Verificar citas" que busca en fuentes públicas cada norma citada, muestra el enlace y marca las dudosas, sin gastar créditos; (7) herramientas del expediente sin costo adicional: checklist de requisitos por trámite, cuaderno de hechos, registro de pagos y deudas con comprobantes, "Expediente para presentar" (un solo PDF foliado con el escrito, índice y anexos numerados) y descarga completa del caso en ZIP; (8) empresa peruana con RUC, Libro de Reclamaciones y protección de datos bajo la ley peruana. Hay una tabla comparativa en /asesoria-legal#comparativa.
 
 3) GUSTO PERUANO — menús digitales y páginas premium para restaurantes — https://www.gustoperuano.com
 - Menú QR interactivo: carta digital con fotos y precios, QR por mesa listo para imprimir, pedidos por WhatsApp (delivery con mapa o en mesa), platos personalizables (tamaños, extras), carrito, horario automático de apertura y cierre, descripciones optimizadas con IA. El dueño edita precios, platos, fotos y "agotados" desde su celular con un enlace privado.

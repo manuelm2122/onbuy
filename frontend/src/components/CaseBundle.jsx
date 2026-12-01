@@ -69,7 +69,7 @@ export const CaseBundle = ({ caseId, open, onOpenChange }) => {
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">Expediente listo para presentar</DialogTitle>
-          <DialogDescription>Un solo PDF con carátula, índice, tu escrito y los anexos numerados y foliados. No descuenta mensajes.</DialogDescription>
+          <DialogDescription>Un solo PDF con carátula, índice, tu escrito y los anexos numerados y foliados. No consume créditos.</DialogDescription>
         </DialogHeader>
         {!docs ? (
           <div className="py-8 flex justify-center"><Loader2 className="animate-spin text-[#0284C7]" size={20} /></div>

@@ -63,7 +63,7 @@ export const CaseLedger = ({ caseId, open, onOpenChange, onChanged }) => {
       <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">Registro de pagos y deudas</DialogTitle>
-          <DialogDescription>Anota lo que te deben (cargos) y cada pago recibido con su comprobante. El saldo se actualiza solo y no descuenta mensajes.</DialogDescription>
+          <DialogDescription>Anota lo que te deben (cargos) y cada pago recibido con su comprobante. El saldo se actualiza solo y no consume créditos.</DialogDescription>
         </DialogHeader>
         {!ledger ? (
           <div className="py-8 flex justify-center"><Loader2 className="animate-spin text-[#0284C7]" size={20} /></div>

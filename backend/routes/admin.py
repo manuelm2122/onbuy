@@ -242,7 +242,7 @@ async def admin_list_payments(user: dict = Depends(get_current_user)):
             "method": d.get("method", "paypal"),
             "currency": d.get("currency", "USD"),
             "amount": d.get("amount"),
-            "messages": d.get("messages"),
+            "credits": d.get("credits"),
         })
     return out
 

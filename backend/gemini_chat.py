@@ -10,9 +10,10 @@ API_BASE = "https://generativelanguage.googleapis.com/v1beta"
 
 
 class Usage:
-    def __init__(self, input_tokens=0, output_tokens=0):
+    def __init__(self, input_tokens=0, output_tokens=0, searches=0):
         self.input_tokens = input_tokens
         self.output_tokens = output_tokens
+        self.searches = searches
 
 
 class LlmResponse:
@@ -215,7 +216,12 @@ class LlmChat:
             if inline and inline.get("data"):
                 images.append(inline["data"])
         meta = data.get("usageMetadata") or {}
-        usage = Usage(meta.get("promptTokenCount", 0), meta.get("candidatesTokenCount", 0))
+        grounding = candidates[0].get("groundingMetadata") or {}
+        usage = Usage(
+            meta.get("promptTokenCount", 0),
+            meta.get("candidatesTokenCount", 0) + meta.get("thoughtsTokenCount", 0),
+            len(grounding.get("webSearchQueries") or []),
+        )
         return "\n".join(texts), images, usage
 
     async def send_message(self, message):
@@ -258,6 +264,7 @@ class LlmChat:
         params["alt"] = "sse"
         acc = []
         usage = Usage()
+        searches = 0
         async with httpx.AsyncClient(timeout=300) as client:
             async with client.stream("POST", url, params=params, headers=headers, json=self._body(parts)) as r:
                 await self._raise_for_status(r)
@@ -269,6 +276,7 @@ class LlmChat:
                         continue
                     data = json.loads(payload)
                     text, _, chunk_usage = self._extract(data)
+                    searches = max(searches, chunk_usage.searches)
                     if chunk_usage.input_tokens or chunk_usage.output_tokens:
                         usage = chunk_usage
                     if text:
@@ -280,6 +288,7 @@ class LlmChat:
             for p in parts
         ]})
         self.history.append({"role": "model", "parts": [{"text": full}]})
+        usage.searches = searches
         yield StreamDone(usage, full)
 
     def send_message_stream(self, *args, **kwargs):

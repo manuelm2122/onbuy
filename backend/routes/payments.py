@@ -11,6 +11,7 @@ from core import db, logger, get_app_settings
 from models import CreateOrderInput, ManualPaymentInput
 from security import get_current_user, require_admin
 from email_service import send_email
+from credits import credit_guide
 
 router = APIRouter(prefix="/payments")
 
@@ -89,7 +90,7 @@ async def case_offer(cfg: dict, case: dict) -> dict:
     rate = await get_pen_usd_rate()
     return {
         "plan": "extra" if extra else "chat",
-        "messages": int(cfg["extra_messages" if extra else "chat_messages"]),
+        "credits": int(cfg["extra_credits" if extra else "chat_credits"]),
         "amount_usd": amount_usd,
         "amount_pen": round(amount_usd / rate, 2),
         "rate_pen_per_usd": round(1 / rate, 4),
@@ -97,13 +98,13 @@ async def case_offer(cfg: dict, case: dict) -> dict:
 
 
 async def grant_case_purchase(pay: dict, cfg: dict):
-    messages = int(pay.get("messages") or cfg["chat_messages"])
-    budget = float(cfg["consulting_budget_usd"]) * messages / max(1, int(cfg["chat_messages"]))
+    credits = int(pay.get("credits") or cfg["extra_credits" if pay.get("plan") == "extra" else "chat_credits"])
     await db.cases.update_one(
         {"_id": ObjectId(pay["item_id"])},
         {"$set": {"payment_status": "autorizada", "updated_at": datetime.now(timezone.utc).isoformat()},
-         "$inc": {"messages_limit": messages, "budget_usd": round(budget, 4)}},
+         "$inc": {"credits_limit": credits, "budget_usd": round(credits * float(cfg["credit_usd"]), 4)}},
     )
+    return credits
 
 
 @router.get("/case-offer/{case_id}")
@@ -114,6 +115,7 @@ async def get_case_offer(case_id: str, user: dict = Depends(get_current_user)):
     pending = await db.payments.find_one({"item_id": case_id, "status": "pending_manual"})
     return {
         **offer,
+        "credit_guide": credit_guide(cfg),
         "paypal_client_id": cfg.get("paypal_client_id") or None,
         "paypal_mode": cfg["paypal_mode"],
         "bank_account_pen": cfg["bank_account_pen"],
@@ -143,7 +145,7 @@ async def request_manual_payment(data: ManualPaymentInput, background_tasks: Bac
         "user_id": user["_id"],
         "user_email": user["email"],
         "plan": offer["plan"],
-        "messages": offer["messages"],
+        "credits": offer["credits"],
         "method": "manual",
         "amount_pen": offer["amount_pen"],
         "amount_usd": offer["amount_usd"],
@@ -183,15 +185,15 @@ async def resolve_manual_payment(payment_id: str, action: str, background_tasks:
     if action == "reject":
         return {"message": "Solicitud rechazada"}
     cfg = await get_app_settings()
-    await grant_case_purchase(pay, cfg)
+    credits = await grant_case_purchase(pay, cfg)
     background_tasks.add_task(
         send_email,
         pay["user_email"],
         "Pago confirmado — tu chat fue habilitado",
-        f"<p>Confirmamos tu pago (referencia {pay['order_id']}). Se agregaron <b>{pay['messages']} mensajes</b> a tu chat "
+        f"<p>Confirmamos tu pago (referencia {pay['order_id']}). Se agregaron <b>{credits} créditos</b> a tu chat "
         f"«{html.escape(pay.get('concept', ''))}». Ya puedes continuar desde tu panel.</p>",
     )
-    return {"message": f"Pago aprobado: se agregaron {pay['messages']} mensajes al chat"}
+    return {"message": f"Pago aprobado: se agregaron {credits} créditos al chat"}
 
 
 @router.post("/create-order")
@@ -203,8 +205,8 @@ async def create_order(data: CreateOrderInput, user: dict = Depends(get_current_
         raise HTTPException(status_code=400, detail="Las auditorías se gestionan con nuestro equipo; no se pagan en línea.")
     case = await _own_case(data.item_id, user)
     offer = await case_offer(cfg, case)
-    plan, is_recharge, messages = offer["plan"], offer["plan"] == "extra", offer["messages"]
-    description = f"Asesoría legal y contable — {case['title']}" + (" (mensajes adicionales)" if is_recharge else "")
+    plan, is_recharge, credits = offer["plan"], offer["plan"] == "extra", offer["credits"]
+    description = f"Asesoría legal y contable — {case['title']}" + (" (créditos adicionales)" if is_recharge else "")
     concept = case["title"]
     rate = await get_pen_usd_rate()
     amount_usd, amount_pen = offer["amount_usd"], offer["amount_pen"]
@@ -238,7 +240,7 @@ async def create_order(data: CreateOrderInput, user: dict = Depends(get_current_
         "user_id": user["_id"],
         "user_email": user["email"],
         "plan": plan,
-        "messages": messages,
+        "credits": credits,
         "method": "paypal",
         "amount_pen": amount_pen,
         "exchange_rate_usd_per_pen": rate,

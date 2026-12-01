@@ -12,6 +12,7 @@ import { SiteNav } from "@/components/SiteNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { ContactSection } from "@/components/ContactSection";
+import { CreditsGuide } from "@/components/CreditsGuide";
 import { LegalComparison } from "@/components/LegalComparison";
 import { LEGAL_BENEFITS } from "@/constants/legalBenefits";
 
@@ -26,7 +27,7 @@ const FEATURES = [
   { icon: ScanSearch, title: "Procesamiento de documentos", desc: "Sube contratos, resoluciones, vouchers, fotos, audios o videos. El sistema los lee, los resume y los integra a tu expediente." },
   { icon: Scale, title: "Enfoque civil y penal", desc: "Análisis de tu situación desde ambas vías, con referencias a la normativa peruana aplicable para que sepas qué camino tomar." },
   { icon: Calculator, title: "Calculadoras exactas", desc: "Beneficios sociales, intereses legales, pensiones devengadas y alquileres impagos calculados por fórmula, con detalle mes a mes." },
-  { icon: ShieldCheck, title: "Citas legales verificadas", desc: "Un botón busca en fuentes públicas cada norma que cita el agente, te muestra el enlace y marca las dudosas. No gasta mensajes." },
+  { icon: ShieldCheck, title: "Citas legales verificadas", desc: "Un botón busca en fuentes públicas cada norma que cita el agente, te muestra el enlace y marca las dudosas. No gasta créditos." },
   { icon: CalendarClock, title: "Plazos con recordatorios", desc: "Línea de tiempo de tu caso con etapas y fechas límite. Te avisamos por correo 3 días antes, 1 día antes y el mismo día." },
   { icon: ListChecks, title: "Checklist de requisitos", desc: "Qué documentos reunir para tu desalojo, demanda de alimentos, reclamo ante Indecopi, cobro de deuda o reclamo laboral." },
   { icon: BookOpenText, title: "Cuaderno de hechos", desc: "Anota lo ocurrido con su fecha y su prueba. Se ordena solo y se convierte en la relación de hechos de tu escrito." },
@@ -60,7 +61,7 @@ const PREVIEWS = [
 ];
 
 export default function LegalService() {
-  const [cfg, setCfg] = useState({ price_chat_usd: 15.99, chat_messages: 60, price_extra_usd: 7.99, extra_messages: 30, trial_messages: 3 });
+  const [cfg, setCfg] = useState({ price_chat_usd: 15.99, chat_credits: 1200, price_extra_usd: 7.99, extra_credits: 600, trial_credits: 50 });
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -92,7 +93,7 @@ export default function LegalService() {
             </motion.p>
             <motion.div variants={fadeUp} initial="hidden" animate="visible" custom={3} className="mt-10 flex flex-col sm:flex-row gap-4">
               <Link to="/acceso" data-testid="legal-hero-cta" className="inline-flex items-center justify-center gap-2 bg-[#0284C7] hover:bg-[#0EA5E9] text-white font-semibold px-8 py-4 rounded-full text-base transition-colors">
-                {cfg.trial_messages > 0 ? `Probar gratis (${cfg.trial_messages} mensajes)` : `Abrir mi chat por ${priceLabel}`} <ArrowRight size={18} />
+                {cfg.trial_credits > 0 ? `Probar gratis (${cfg.trial_credits} créditos)` : `Abrir mi chat por ${priceLabel}`} <ArrowRight size={18} />
               </Link>
               <a href="#casos" data-testid="legal-hero-secondary" className="inline-flex items-center justify-center gap-2 border border-slate-600 hover:border-slate-300 text-slate-200 font-semibold px-8 py-4 rounded-full text-base transition-colors">
                 Ver casos que resolvemos
@@ -182,7 +183,7 @@ export default function LegalService() {
             Todo lo que recibes al habilitar tu chat por {priceLabel}
           </h2>
           <p className="mt-5 text-slate-400 text-sm md:text-base leading-relaxed max-w-2xl">
-            {cfg.chat_messages} mensajes con el agente y todas las herramientas del expediente, que puedes usar las veces que quieras sin gastar mensajes.
+            {Number(cfg.chat_credits).toLocaleString("es-PE")} créditos de uso del agente y todas las herramientas del expediente, que puedes usar las veces que quieras sin gastar créditos.
           </p>
           <div className="mt-14 grid md:grid-cols-3 gap-px bg-slate-800 border border-slate-800">
             {LEGAL_BENEFITS.map((g, i) => (
@@ -201,6 +202,24 @@ export default function LegalService() {
         </div>
       </section>
 
+      <section id="creditos" className="bg-white py-24 lg:py-28 scroll-mt-16" data-testid="legal-credits">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-12 lg:gap-20">
+          <div>
+            <p className="text-xs tracking-[0.3em] uppercase text-[#0284C7] font-semibold mb-4">Créditos</p>
+            <h2 className="font-heading font-black text-2xl sm:text-3xl lg:text-4xl tracking-tight text-[#0F172A]">
+              Pagas por el trabajo real de la IA, no por cantidad de mensajes
+            </h2>
+            <p className="mt-5 text-slate-600 text-sm md:text-base leading-relaxed">
+              Una pregunta corta gasta pocos créditos; redactar un documento largo o analizar un expediente pesado gasta más. Así tus créditos
+              rinden según lo que de verdad necesita tu caso, y siempre ves cuánto usó cada respuesta.
+            </p>
+          </div>
+          <div className="border border-slate-200 p-8">
+            <CreditsGuide guide={cfg.credit_guide} />
+          </div>
+        </div>
+      </section>
+
       <section className="bg-[#0284C7] py-20" data-testid="legal-pricing">
         <div className="max-w-7xl mx-auto px-6 lg:px-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
           <div>
@@ -208,9 +227,9 @@ export default function LegalService() {
               {priceLabel} por chat habilitado. Sin mensualidades.
             </h2>
             <p className="text-sky-100 mt-3 max-w-2xl text-sm leading-relaxed" data-testid="legal-price-detail">
-              Cada chat incluye {cfg.chat_messages} mensajes con el agente (o su equivalente en soles al tipo de cambio del día).
-              {cfg.trial_messages > 0 ? ` Al crear tu cuenta puedes probarlo gratis con ${cfg.trial_messages} mensajes.` : ""} Si
-              necesitas más, agregas {cfg.extra_messages} mensajes por US$ {Number(cfg.price_extra_usd).toFixed(2)} y sigues en el
+              Cada chat incluye {Number(cfg.chat_credits).toLocaleString("es-PE")} créditos de uso del agente (se paga en dólares o su equivalente en soles al tipo de cambio del día).
+              {cfg.trial_credits > 0 ? ` Al crear tu cuenta puedes probarlo gratis con ${cfg.trial_credits} créditos.` : ""} Si
+              necesitas más, agregas {cfg.extra_credits} créditos por US$ {Number(cfg.price_extra_usd).toFixed(2)} y sigues en el
               mismo caso. Paga con PayPal (activación inmediata) o por depósito o transferencia en soles o dólares. Esta
               asesoría es orientación informativa y no reemplaza el patrocinio de un abogado colegiado en un proceso judicial.
             </p>

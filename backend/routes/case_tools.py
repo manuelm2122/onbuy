@@ -123,6 +123,11 @@ async def run_calculation(case_id: str, data: CalculationInput, user: dict = Dep
     return {"message_id": str(result.inserted_id), "title": title}
 
 
+def _require_paid(case_doc: dict, user: dict):
+    if user.get("role") != "admin" and case_doc.get("payment_status") != "autorizada":
+        raise HTTPException(status_code=402, detail="Los plazos con recordatorio por correo están disponibles al habilitar el chat de este caso.")
+
+
 # ---------- LÍNEA DE TIEMPO ----------
 
 @router.get("/{case_id}/events")
@@ -135,6 +140,7 @@ async def list_events(case_id: str, user: dict = Depends(get_current_user)):
 @router.post("/{case_id}/events")
 async def create_event(case_id: str, data: EventInput, user: dict = Depends(get_current_user)):
     case_doc = await _get_case(case_id, user)
+    _require_paid(case_doc, user)
     doc = data.model_dump()
     doc.update({
         "date": _valid_date(data.date),
@@ -177,7 +183,7 @@ async def delete_event(case_id: str, event_id: str, user: dict = Depends(get_cur
 @router.post("/{case_id}/events/suggest", dependencies=[Depends(rate_limit("case-suggest", 10, 600))])
 async def suggest_events(case_id: str, user: dict = Depends(get_current_user)):
     case_doc = await _get_case(case_id, user)
-    _require_enabled(case_doc, user)
+    _require_paid(case_doc, user)
     memoria = (case_doc.get("memoria") or "")[-6000:]
     if not memoria.strip():
         raise HTTPException(status_code=400, detail="Primero conversa con el agente sobre tu caso para que pueda sugerir plazos.")

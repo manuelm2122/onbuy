@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Scale, Landmark, CreditCard, MessageCircle, Clock } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { api, formatApiErrorDetail } from "@/lib/api";
+import { CreditsGuide } from "@/components/CreditsGuide";
 
 const money = (currency, v) => `${currency === "PEN" ? "S/" : "US$"} ${Number(v).toFixed(2)}`;
 
@@ -83,7 +84,7 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto" data-testid="payment-dialog">
         <DialogHeader>
-          <DialogTitle className="font-heading">{extra ? "Agrega más mensajes" : "Habilita tu chat"}</DialogTitle>
+          <DialogTitle className="font-heading">{extra ? "Agrega más créditos" : "Habilita tu chat"}</DialogTitle>
           <DialogDescription>
             {extra ? `Continúa en el mismo caso "${item.title}" con todo tu historial.` : `Activa el chat "${item.title}" con el agente legal y contable.`}
           </DialogDescription>
@@ -98,16 +99,21 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
             <div className="flex items-start gap-3 bg-sky-50 border border-sky-200 p-4" data-testid="payment-quote">
               <Scale size={18} className="text-[#0284C7] shrink-0 mt-0.5" strokeWidth={1.5} />
               <div className="flex-1">
-                <p className="text-sm font-semibold text-[#0F172A]" data-testid="payment-messages">
-                  {extra ? `${offer.messages} mensajes adicionales` : `Chat con ${offer.messages} mensajes`}
+                <p className="text-sm font-semibold text-[#0F172A]" data-testid="payment-credits">
+                  {extra ? `${offer.credits} créditos adicionales` : `Chat con ${offer.credits} créditos`}
                 </p>
-                <p className="text-xs text-slate-600 mt-1">Incluye análisis de documentos, redacción de escritos e informe final en PDF, más las herramientas del expediente sin gastar mensajes: calculadoras, plazos con recordatorios, verificación de citas, checklist, cuaderno de hechos, pagos y deudas, expediente foliado y descarga en ZIP.</p>
+                <p className="text-xs text-slate-600 mt-1">Incluye análisis de documentos, redacción de escritos e informe final en PDF, más las herramientas del expediente sin gastar créditos: calculadoras, plazos con recordatorios, verificación de citas, checklist, cuaderno de hechos, pagos y deudas, expediente foliado y descarga en ZIP.</p>
                 <p className="mt-2 font-heading font-black text-xl text-[#0284C7]" data-testid="payment-total-usd">
                   US$ {offer.amount_usd.toFixed(2)}
                   <span className="text-xs font-normal text-slate-500 ml-2">≈ S/ {offer.amount_pen.toFixed(2)} (T.C. {offer.rate_pen_per_usd.toFixed(3)})</span>
                 </p>
               </div>
             </div>
+
+            <details className="border border-slate-200 p-4" data-testid="payment-credits-details">
+              <summary className="text-xs font-semibold text-[#0F172A] cursor-pointer">¿Cómo se gastan los créditos?</summary>
+              <div className="mt-3"><CreditsGuide guide={offer.credit_guide} /></div>
+            </details>
 
             {pending ? (
               <div className="bg-amber-50 border border-amber-200 p-4" data-testid="payment-pending-manual">
