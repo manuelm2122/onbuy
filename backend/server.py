@@ -93,6 +93,10 @@ async def startup():
         logger.info("Admin user seeded")
     elif not existing.get("password_changed_at") and not verify_password(admin_password, existing["password_hash"]):
         await db.users.update_one({"email": admin_email}, {"$set": {"password_hash": hash_password(admin_password)}})
+    await db.settings.update_one(
+        {"_id": "app", "models_v2": {"$ne": True}},
+        {"$set": {"models_v2": True, "ai_model": "gemini-4-neon", "ai_price_in_usd": 3.0, "ai_price_out_usd": 15.0}},
+    )
     await migrate_to_credits(await get_app_settings())
 
 

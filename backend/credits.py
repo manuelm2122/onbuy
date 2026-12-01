@@ -10,6 +10,7 @@ PDF_PAGE_TOKENS = 560
 IMAGE_TOKENS = 1120
 AUDIO_TOKENS_PER_MIN = 25 * 60
 VIDEO_TOKENS_PER_MIN = (70 + 25) * 60
+EXAMPLE_USAGE = {"short": (3000, 450), "document": (4000, 2200), "final_report": (12000, 2600)}
 
 
 def usage_cost(cfg: dict, input_tokens: int, output_tokens: int, searches: int = 0) -> float:
@@ -37,6 +38,7 @@ def credit_guide(cfg: dict) -> dict:
         "credits_per_1k_written": round(float(cfg["ai_price_out_usd"]) / 1000 / credit, 1),
         "search_credits": round(float(cfg["ai_search_usd"]) / credit, 1),
         "image_credits": credits_for(IMAGE_GEN_COST_USD, cfg),
+        "examples": {k: credits_for(usage_cost(cfg, i, o), cfg) for k, (i, o) in EXAMPLE_USAGE.items()},
         "pdf_pages_per_credit": max(1, round(read_tokens / PDF_PAGE_TOKENS)),
         "photos_per_credit": max(1, round(read_tokens / IMAGE_TOKENS)),
         "audio_credits_per_min": round(AUDIO_TOKENS_PER_MIN / read_tokens, 1),

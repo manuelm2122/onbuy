@@ -86,7 +86,7 @@ async def file_contents(attachments: List[dict], case_dir: Path) -> List[FileCon
 
 async def _ask(case_id: str, system: str, prompt: str, files=None, stats: Optional[dict] = None) -> str:
     cfg = await get_app_settings()
-    chat = build_chat(cfg, session_id=f"mem-{uuid.uuid4().hex[:10]}", system_message=system, model=cfg["assistant_model"])
+    chat = build_chat(cfg, session_id=f"mem-{uuid.uuid4().hex[:10]}", system_message=system, model=cfg["memory_model"])
     chunks, usage = [], None
     async for ev in chat.stream_message(UserMessage(text=prompt, file_contents=files or None)):
         if isinstance(ev, TextDelta):

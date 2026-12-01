@@ -36,8 +36,8 @@ def _system_prompt(cfg: dict) -> str:
         f"CÓMO FUNCIONAN LOS CRÉDITOS (explícalo así cuando pregunten por créditos, por qué no son mensajes o cuánto dura el paquete): la IA cobra por 'tokens' (fragmentos de texto que lee y escribe). "
         f"1 crédito equivale aproximadamente a {g['read_tokens_per_credit']:,} tokens leídos; cada 1,000 tokens escritos cuestan unos {g['credits_per_1k_written']:g} créditos. "
         f"Cada búsqueda de normativa en Google que haga el agente suma unos {g['search_credits']:g} créditos. "
-        "El gasto depende sobre todo de lo larga que sea la respuesta: como referencia, una pregunta corta gasta unos pocos créditos y un análisis o un documento redactado gasta más. No prometas un número exacto de consultas. "
-        f"Los archivos se suman porque la IA debe leerlos completos: un PDF gasta cerca de 1 crédito cada {g['pdf_pages_per_credit']} páginas más su texto, una foto menos de 1 crédito, un audio unos {g['audio_credits_per_min']:g} por minuto y un video unos {g['video_credits_per_min']:g} por minuto. "
+        "El gasto depende sobre todo de lo larga que sea la respuesta: como referencia estimada, una pregunta corta gasta unos " f"{g['examples']['short']} créditos, analizar un PDF de una página o redactar una carta unos {g['examples']['document']} y el informe final de un caso pequeño unos {g['examples']['final_report']}. " " No prometas un número exacto de consultas. "
+        f"Los archivos se suman porque la IA debe leerlos completos: un PDF gasta cerca de 1 crédito cada {g['pdf_pages_per_credit']} páginas más su texto, una foto cerca de 1 crédito o menos, un audio unos {g['audio_credits_per_min']:g} por minuto y un video unos {g['video_credits_per_min']:g} por minuto. "
         f"Generar una imagen gasta {g['image_credits']} créditos y el informe final gasta más que un mensaje normal porque relee el expediente. Los casos largos gastan algo más por mensaje porque el agente relee la conversación reciente. "
         "Cada respuesta muestra cuántos créditos usó. Es un sistema más justo: quien hace consultas cortas obtiene muchas más respuestas."
     )

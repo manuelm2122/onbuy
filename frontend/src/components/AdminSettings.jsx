@@ -4,7 +4,9 @@ import { toast } from "sonner";
 import { api, formatApiErrorDetail } from "@/lib/api";
 import { BackupPanel } from "@/components/BackupPanel";
 
-const Input = ({ label, field, value, onChange, type = "text", placeholder, hint }) => (
+const MODELS = ["gemini-4-neon", "gemini-4-carbon", "gemini-3.1-pro-preview", "gemini-3.1-flash-lite", "gemini-2.5-flash"];
+
+const Input = ({ label, field, value, onChange, type = "text", placeholder, hint, options }) => (
   <div>
     <label className="text-[10px] tracking-[0.15em] uppercase text-slate-500 font-semibold">{label}</label>
     <input
@@ -12,9 +14,17 @@ const Input = ({ label, field, value, onChange, type = "text", placeholder, hint
       value={value ?? ""}
       onChange={(e) => onChange(field, e.target.value)}
       placeholder={placeholder || label}
+      list={options ? `options-${field}` : undefined}
       data-testid={`settings-${field}-input`}
       className="mt-1 w-full border border-slate-300 focus:border-[#0284C7] outline-none px-3 py-2.5 text-sm transition-colors bg-white"
     />
+    {options && (
+      <datalist id={`options-${field}`}>
+        {options.map((o) => (
+          <option key={o} value={o} />
+        ))}
+      </datalist>
+    )}
     {hint && <p className="text-[10px] text-slate-400 mt-1">{hint}</p>}
   </div>
 );
@@ -44,12 +54,14 @@ export const AdminSettings = () => {
     setSaving(true);
     try {
       const payload = {
-        ai_model: s.ai_model,
+        ai_model: (s.ai_model || "").trim(),
+        memory_model: (s.memory_model || "").trim(),
+        audit_model: (s.audit_model || "").trim(),
         price_small: parseFloat(s.price_small) || 1100,
         price_medium: parseFloat(s.price_medium) || 2100,
         credit_usd: parseFloat(s.credit_usd) || 0.004,
-        ai_price_in_usd: parseFloat(s.ai_price_in_usd) || 2,
-        ai_price_out_usd: parseFloat(s.ai_price_out_usd) || 12,
+        ai_price_in_usd: parseFloat(s.ai_price_in_usd) || 3,
+        ai_price_out_usd: parseFloat(s.ai_price_out_usd) || 15,
         ai_search_usd: Math.max(0, parseFloat(s.ai_search_usd) || 0),
         upload_cap_trial_mb: parseFloat(s.upload_cap_trial_mb) || 25,
         upload_cap_paid_mb: parseFloat(s.upload_cap_paid_mb) || 500,
@@ -271,7 +283,9 @@ export const AdminSettings = () => {
                 <Input label="Región de Vertex AI" field="vertex_location" value={s.vertex_location} onChange={set} placeholder="us-central1" hint="Ej.: us-central1, southamerica-east1" />
               </>
             )}
-            <Input label="Modelo de IA" field="ai_model" value={s.ai_model} onChange={set} hint="Ej.: gemini-3.1-pro-preview" />
+            <Input label="Modelo de consultoría (chat de casos)" field="ai_model" value={s.ai_model} onChange={set} options={MODELS} placeholder="gemini-4-neon" hint="Responde al cliente en los casos. Elige de la lista o escribe otro. Si lo cambias, actualiza abajo las tarifas de tokens: de ellas depende cuántos créditos gasta cada respuesta." />
+            <Input label="Modelo de lectura rápida de contexto" field="memory_model" value={s.memory_model} onChange={set} options={MODELS} placeholder="gemini-3.1-flash-lite" hint="Tarea simple y barata: mantiene la ficha del caso, resume cada archivo al subirlo, elige qué archivos releer y clasifica documentos de auditoría. Su costo lo asume la empresa." />
+            <Input label="Modelo de auditorías" field="audit_model" value={s.audit_model} onChange={set} options={MODELS} placeholder="gemini-4-carbon" hint="Redacta el informe de auditoría de condominios." />
             <Input label="Email de contacto" field="contact_email" value={s.contact_email} onChange={set} />
             <Input label="Auditoría: monto referencial plan pequeño (S/)" field="price_small" value={s.price_small} onChange={set} hint="Solo pre-llena el generador de documentos. No se muestra en la web." />
             <Input label="Auditoría: monto referencial plan mediano-grande (S/)" field="price_medium" value={s.price_medium} onChange={set} hint="Solo pre-llena el generador de documentos. No se muestra en la web." />
@@ -281,8 +295,8 @@ export const AdminSettings = () => {
             <Input label="Créditos del paquete adicional" field="extra_credits" value={s.extra_credits} onChange={set} hint="Sugerido: 600" />
             <Input label="Créditos de prueba gratis" field="trial_credits" value={s.trial_credits} onChange={set} hint="Una sola vez por cuenta, en su primer chat. 0 = sin prueba. Sugerido: 50" />
             <Input label="Costo de IA por crédito (US$)" field="credit_usd" value={s.credit_usd} onChange={set} hint="Cada crédito cubre este costo real de IA. Con 0.004 y 1200 créditos, el costo máximo de IA por chat es US$ 4.80 (30% del precio). Cambiarlo no altera los créditos ya entregados." />
-            <Input label="Precio de la IA: tokens leídos (US$ por millón)" field="ai_price_in_usd" value={s.ai_price_in_usd} onChange={set} hint="Tarifa de entrada del modelo de consultoría. Revísala en la página de precios de Google cuando cambies de modelo. gemini-3.1-pro-preview: 2" />
-            <Input label="Precio de la IA: tokens escritos (US$ por millón)" field="ai_price_out_usd" value={s.ai_price_out_usd} onChange={set} hint="Tarifa de salida, incluye el razonamiento del modelo. gemini-3.1-pro-preview: 12" />
+            <Input label="Precio de la IA: tokens leídos (US$ por millón)" field="ai_price_in_usd" value={s.ai_price_in_usd} onChange={set} hint="Tarifa de entrada del modelo de consultoría. Revísala en la página de precios de Google cuando cambies de modelo. gemini-4-neon: 3 · gemini-3.1-pro-preview: 2" />
+            <Input label="Precio de la IA: tokens escritos (US$ por millón)" field="ai_price_out_usd" value={s.ai_price_out_usd} onChange={set} hint="Tarifa de salida, incluye el razonamiento del modelo. gemini-4-neon: 15 · gemini-3.1-pro-preview: 12" />
             <Input label="Precio por búsqueda de Google (US$)" field="ai_search_usd" value={s.ai_search_usd} onChange={set} hint="Google cobra US$ 14 por cada 1000 búsquedas (0.014). Solo se puede contar con API key de Google o Vertex; con la Universal Key de Emergent no se registra." />
             <Input label="Espacio de archivos en prueba gratis (MB)" field="upload_cap_trial_mb" value={s.upload_cap_trial_mb} onChange={set} hint="Total por caso entre chat, hechos y pagos. Sugerido: 25" />
             <Input label="Espacio de archivos en chat pagado (MB)" field="upload_cap_paid_mb" value={s.upload_cap_paid_mb} onChange={set} hint="Total por caso (cada archivo sigue limitado a 50 MB). Sugerido: 500" />

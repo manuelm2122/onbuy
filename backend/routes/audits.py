@@ -181,6 +181,7 @@ Genera el informe completo siguiendo la estructura exacta indicada."""
         cfg,
         session_id=f"audit-{audit_id}-{uuid.uuid4().hex[:8]}",
         system_message=AUDIT_SYSTEM_PROMPT,
+        model=cfg["audit_model"],
     )
 
     await db.audits.update_one({"_id": ObjectId(audit_id)}, {"$set": {"status": "analizando"}})

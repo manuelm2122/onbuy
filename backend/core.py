@@ -93,7 +93,9 @@ SAMPLE_META = {
 }
 
 SETTINGS_DEFAULTS = {
-    "ai_model": "gemini-3.1-pro-preview",
+    "ai_model": "gemini-4-neon",
+    "memory_model": "gemini-3.1-flash-lite",
+    "audit_model": "gemini-4-carbon",
     "price_small": 1100.0,
     "price_medium": 2100.0,
     "contact_email": "contacto@onbuysolutions.com",
@@ -110,8 +112,8 @@ SETTINGS_DEFAULTS = {
     "assistant_model": "gemini-2.5-flash",
     "assistant_daily_limit": 1500,
     "credit_usd": 0.004,
-    "ai_price_in_usd": 2.0,
-    "ai_price_out_usd": 12.0,
+    "ai_price_in_usd": 3.0,
+    "ai_price_out_usd": 15.0,
     "ai_search_usd": 0.014,
     "price_chat_usd": 15.99,
     "chat_credits": 1200,

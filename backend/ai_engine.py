@@ -56,9 +56,17 @@ class EmergentChat:
         return await self.inner.send_message_multimodal_response(self._convert(message))
 
 
+EMERGENT_FALLBACK = {
+    "gemini-4-neon": "gemini-3.1-pro-preview",
+    "gemini-4-carbon": "gemini-3.1-pro-preview",
+    "gemini-3.1-flash-lite": "gemini-2.5-flash",
+}
+
+
 def build_chat(cfg: dict, session_id: str, system_message: str, initial_messages=None, model: str = None):
     if cfg.get("llm_provider") == "emergent":
-        return EmergentChat(cfg["active_llm_key"], session_id, system_message, initial_messages, model or cfg["ai_model"])
+        model = model or cfg["ai_model"]
+        return EmergentChat(cfg["active_llm_key"], session_id, system_message, initial_messages, EMERGENT_FALLBACK.get(model, model))
     chat = LlmChat(
         api_key=cfg["active_llm_key"],
         session_id=session_id,
@@ -166,6 +174,7 @@ async def classify_uploaded_documents(doc_ids: List[str]):
             cfg,
             session_id=f"classify-{uuid.uuid4().hex[:8]}",
             system_message="Eres un clasificador de documentos financieros de condominios en Perú. Respondes únicamente JSON válido.",
+            model=cfg["memory_model"],
         )
         chunks = []
         async for ev in chat.stream_message(UserMessage(text=prompt, file_contents=file_contents)):

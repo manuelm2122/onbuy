@@ -6,16 +6,16 @@ import { api } from "@/lib/api";
 const n = (v) => Number(v).toLocaleString("es-PE");
 
 export const creditLines = (g) => [
-  ["Pregunta corta", "En nuestras pruebas, una pregunta breve con respuesta breve gastó 3 créditos."],
-  ["Análisis o documento redactado", "Analizar un PDF de una página y redactar una carta notarial gastaron 9 créditos cada uno: la respuesta larga es lo que más pesa."],
+  ["Pregunta corta", `Una pregunta breve con respuesta breve gasta unos ${g.examples.short} créditos.`],
+  ["Análisis o documento redactado", `Analizar un PDF de una página o redactar una carta notarial gasta unos ${g.examples.document} créditos: la respuesta larga es lo que más pesa.`],
   ["Búsqueda de normativa", `Cada búsqueda en Google que haga el agente suma unos ${g.search_credits} créditos.`],
   ["Documentos PDF", `Cerca de 1 crédito por cada ${g.pdf_pages_per_credit} páginas, más el texto que contengan, porque el agente lee el documento completo.`],
-  ["Fotos e imágenes", `Cerca de 1 crédito por cada ${g.photos_per_credit} fotos.`],
+  ["Fotos e imágenes", g.photos_per_credit > 1 ? `Cerca de 1 crédito por cada ${g.photos_per_credit} fotos.` : "Cerca de 1 crédito por foto."],
   ["Audios y videos", `Unos ${g.audio_credits_per_min} créditos por minuto de audio y ${g.video_credits_per_min} por minuto de video.`],
   ["Relectura de archivos", "Cuando el agente decide por su cuenta volver a leer un documento anterior para darte el dato exacto, esa relectura no te cuesta créditos. Si eres tú quien pide releer un archivo (escribiendo su nombre o con el botón «Releer estos archivos»), esa lectura sí cuenta como tokens leídos. Lo verás indicado debajo de la respuesta."],
   ["Subir tu expediente", "0 créditos: subir archivos y su lectura inicial corren por nuestra cuenta."],
   ["Imagen generada con IA", `${g.image_credits} créditos por imagen.`],
-  ["Informe final", "Gasta más que un mensaje normal porque relee el expediente: en un caso pequeño de prueba gastó 14 créditos, y crece con el tamaño del caso."],
+  ["Informe final", `Gasta más que un mensaje normal porque relee el expediente: en un caso pequeño ronda los ${g.examples.final_report} créditos, y crece con el tamaño del caso.`],
   ["Herramientas del expediente", "0 créditos: calculadoras, plazos, checklist, hechos, pagos, verificación de citas, expediente foliado y ZIP."],
 ];
 
@@ -38,7 +38,7 @@ export const CreditsGuide = ({ guide, dark = false }) => {
         ))}
       </ul>
       <p className={`mt-4 text-xs leading-relaxed ${text}`}>
-        Las cifras son ejemplos de nuestras pruebas, no una promesa: en casos largos cada mensaje gasta algo más, porque el agente relee
+        Las cifras son estimaciones calculadas con la tarifa actual del modelo de IA, no una promesa: en casos largos cada mensaje gasta algo más, porque el agente relee
         la conversación reciente. Tu gasto real aparece debajo de cada respuesta.
       </p>
     </div>
