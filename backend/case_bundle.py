@@ -127,13 +127,12 @@ def _annex_pdf(label: str, filename: str, mime: str, path: Path) -> bytes:
 
 
 def _foliate(pdf_bytes: bytes) -> bytes:
-    reader = PdfReader(BytesIO(pdf_bytes))
-    writer = PdfWriter()
-    total = len(reader.pages)
+    writer = PdfWriter(clone_from=PdfReader(BytesIO(pdf_bytes)))
+    total = len(writer.pages)
     stamps_buf = BytesIO()
     c = rl_canvas.Canvas(stamps_buf)
     sizes = []
-    for page in reader.pages:
+    for page in writer.pages:
         page.transfer_rotation_to_content()
         box = page.mediabox
         sizes.append((float(box.left), float(box.bottom), float(box.width), float(box.height)))
@@ -149,14 +148,13 @@ def _foliate(pdf_bytes: bytes) -> bytes:
         c.showPage()
     c.save()
     stamps = PdfReader(BytesIO(stamps_buf.getvalue()))
-    for i, page in enumerate(reader.pages):
+    for i, page in enumerate(writer.pages):
         left, bottom, _, _ = sizes[i]
         stamp = stamps.pages[i]
         if left or bottom:
             from pypdf import Transformation
             stamp.add_transformation(Transformation().translate(left, bottom))
         page.merge_page(stamp)
-        writer.add_page(page)
     out = BytesIO()
     writer.write(out)
     return out.getvalue()

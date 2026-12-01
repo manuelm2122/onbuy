@@ -163,3 +163,21 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Indicador de carga con pasos (`CaseAgentStatus.jsx`): leyendo / revisando documentos / consultando normativa / procesando, y "Redactando la respuesta" cuando llega el primer fragmento real.
 - La vista queda al inicio de la respuesta nueva. Verificado en iteration_29 (escritorio y móvil).
 - No verificado en esa iteración: estado de reintento/fallo de envío y botón de verificación de citas.
+
+## 2026-12 — Auditoría de código y plan de correcciones por fases
+### Fase 1 — Seguridad y cobro justo (HECHA, iteration_30 y 31)
+- Chat del caso: la generación corre en segundo plano (sigue aunque el cliente se desconecte); marca `charged` en el mensaje del usuario para no cobrar dos veces el mismo `client_msg_id`; reintento espera la generación en curso (`consulting.py`: `_inflight`, `_wait_reply`).
+- Librerías: fastapi 0.165.0, starlette 1.10.0, pypdf 7.2.0 (`case_bundle._foliate` adaptado a pypdf 7).
+- IP real para límites: `security.client_ip` usa X-Forwarded-For contando `TRUSTED_PROXY_HOPS` desde la derecha (3 en preview; por defecto 1 = nginx delante en el VPS; 2 si además hay Cloudflare).
+- Sesiones: `token_version` en usuario + claim `ver` en el JWT; cambiar/restablecer contraseña cierra las demás sesiones. Límite por IP en `/auth/reset-password` y `/auth/verify-email`. Contraseña mínima 8 (registro, cambio, restablecimiento).
+- Nombre escapado en correos (auth y pagos), nombre máx. 80.
+- Errores de IA genéricos para el cliente (chat, imagen, informe final); API key de Google en cabecera `x-goog-api-key`.
+
+### Fase 2 — Costos y límites (PENDIENTE)
+- Informe final sin límite; tope total de subidas por caso; tope de costo y precios por modelo; el agente no relee archivos anteriores; plazos con recordatorio sin chat habilitado.
+### Fase 3 — Datos y rendimiento (PENDIENTE)
+- Eliminar usuario debe borrar casos/archivos/registros; listados admin con una consulta por fila; índices en casos y pagos.
+### Fase 4 — Frontend (PENDIENTE)
+- Dividir `AdminConsulting.jsx`; pantalla de error general; carga diferida de páginas; actualizar axios y react-router-dom.
+### Hallazgos de auditoría no incluidos en las fases (sin pedir aún)
+- Contraseña admin en el repo (tests, test_credentials.md); restauración de backup no atómica y export truncado a 100k docs; claves en texto plano en BD/backup; rutas absolutas en documentos de auditoría; `.bak` en repo.

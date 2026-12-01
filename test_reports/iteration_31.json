@@ -1,0 +1,44 @@
+{
+  "summary": "FASE 1 RETEST (iter 31). 29/30 backend tests pass. (A) Session invalidation now uses token_version (JWT 'ver' claim + $inc on change/reset): same-second change-password and reset-password correctly invalidate sibling sessions with NO sleep (401 immediately), the acting session stays authenticated with its new cookies, and users without a token_version field still log in (admin + cliente). (B) Library regression (fastapi 0.165.0, starlette 1.10.0): multipart POST /api/cases/{id}/facts (PDF) and /api/cases/{id}/ledger (PNG) → 200, /api/cases/{id}/evidence lists them, /api/cases/{id}/files/{stored_name} downloads. download-zip returns a valid ZIP with conversacion.md, hechos.csv, pagos_y_deudas.csv and archivos/. Calculations alquileres + export-pdf return valid PDFs. (C) Complaints flow works: /api/complaints returns code+receipt_token, receipt PDF by token = 200, no token + no session = 401, cliente no-admin = 403, admin = 200. Contact 200/422 ok. Admin backup export returns ZIP with database.json+meta.json. Admin ACL correct on 6 endpoints (users, payments, contacts, settings, mail/meta, blog): admin 200, cliente 403, anon 401. Invalid IDs GET /api/cases/abc, DELETE /api/cases/{id}/events/abc, GET /api/audits/abc all return 404 not 500. Frontend home, /asesoria-legal, /blog, /acceso and admin panel load; admin login reveals Consultoría tab. ONE CRITICAL REGRESSION: POST /api/cases/{id}/bundle returns 500 due to pypdf 7.0.0 breaking change in _foliate (see rca).",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "POST /api/cases/{id}/bundle",
+        "issue": "pypdf 7 regression: 500 Internal Server Error. In /app/backend/case_bundle.py:_foliate, `page.merge_page(stamp)` fails with pypdf.errors.DeprecationError: 'Calling PageObject.replace_contents() for pages not assigned to a writer is deprecated and has been removed in pypdf 7.0.0. Attach the page to the writer first or use PdfWriter(clone_from=...) directly.' Blocks the entire 'Expediente para presentar' feature.",
+        "priority": "CRITICAL"
+      }
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_phase1_retest.py",
+    "/app/test_reports/pytest/iter31.xml"
+  ],
+  "action_items": [
+    "Fix case_bundle._foliate for pypdf 7: switch to `writer = PdfWriter(clone_from=reader)` and then overlay the stamp on `writer.pages[i]` (so the page is already attached to the writer before merge_page). Alternatively, for each page: `writer.add_page(page); writer.pages[-1].merge_page(stamp)`. Then rerun TestBundlePypdfAndZipAndCalc."
+  ],
+  "critical_code_review_comments": [
+    "case_bundle.py:152-159 _foliate: pypdf 7 removed implicit attach-on-merge; must attach page to writer before merge_page. Likely the same pattern in _collate at lines 107-126 if that path is exercised (attached pages seem fine there because they go through writer.append first; verify after fix).",
+    "security.py:67 token_version mismatch check correctly uses `payload.get('ver', 0) != user.get('token_version', 0)` so backward-compat with legacy accounts (no field) works without changing seed data.",
+    "routes/auth.py change_password returns NEW cookies with the updated token_version, but resend-code and verify-email paths still use the pre-existing token_version (which is correct since no password change happened).",
+    "routes/case_records.py download-zip builds the ZIP file on disk and streams it with BackgroundTask unlink — OK; the temp file is created even on exception, but the except clause unlinks it. Good."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_phase1_retest.py"
+  ],
+  "success_rate": {
+    "backend": "29/30 passed (96.7%)",
+    "frontend": "smoke OK (home, asesoria-legal, blog, acceso, panel admin; Consultoría tab visible)"
+  },
+  "test_credentials": "admin@onbuysolutions.com / OnBuy2026! ; cliente.prueba@ejemplo.com / Cliente2026! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Each test creates its own TEST_/test_ users, cases, complaints, contacts and deletes them in finally/fixtures. No seed data modified.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Fix is one-line-ish in /app/backend/case_bundle.py:_foliate (pypdf 7). After the fix, rerun `pytest /app/backend/tests/test_phase1_retest.py::TestBundlePypdfAndZipAndCalc -v`. The session-invalidation retest (TestSessionInvalidationSameSecond) is now green with NO sleeps — token_version approach is correct. The full retest file is self-contained and idempotent. Note: minor fixture warning (test_facts_ledger_evidence_and_download returns tuple instead of None) — cosmetic only, does not affect pass/fail.",
+  "rca of the issue": "pypdf 7.0.0 removed the fallback that implicitly attached pages to a writer during PageObject.merge_page() -> replace_contents(). In /app/backend/case_bundle.py:_foliate, `reader = PdfReader(...)`, then `page.merge_page(stamp)` is called while `page` belongs only to the reader. pypdf 7 raises DeprecationError and FastAPI returns 500. Mitigation (minimal diff): replace the loop with `writer = PdfWriter(clone_from=reader)` (writer now owns clones of all pages), then `for i, page in enumerate(writer.pages): ... page.merge_page(stamps.pages[i])`. Keep the sizes/transformation logic as-is but source sizes from writer.pages (same mediaboxes). Alternative: inside the current loop call `writer.add_page(page)` first and then `writer.pages[-1].merge_page(stamp)`. Reproduction: call POST /api/cases/{id}/bundle with include_facts=true, include_ledger=true and files=[a PDF, an image] on an authorized case → backend log shows the DeprecationError traceback at case_bundle.py line 158."
+}
