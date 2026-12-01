@@ -1,0 +1,25 @@
+{
+  "summary": "Iteración 34 (Fase 4 frontend-only regresión): refactor de AdminConsulting en subcomponentes + hooks, ErrorBoundary, React.lazy de páginas y pestañas admin, axios 1.21.1 y react-router 7.18.7. Todo verificado en vivo sin regresiones. (1) Lazy pages: /, /auditorias-condominios, /asesoria-legal, /blog, un blog post, /acceso, /terminos, /privacidad, /uso-ia, /libro-de-reclamaciones renderizan 200 con contenido real, sin pantalla en blanco ni pageerror (solo 401 esperado de /api/auth/me en rutas públicas). /panel sin sesión redirige a /acceso. (2) Login admin y cliente por axios 1.21.1 con cookies httpOnly funciona; reload en /panel mantiene sesión; logout redirige. (3) Todas las 11 pestañas admin (Autorizaciones, Documentos, Consultoría, Clientes auditoría, Usuarios, Pagos, Mensajes, Reclamos, Correos, Blog, Configuración) renderizan tras lazy-load (fallback tab-loading desaparece). (4) Consultoría regresión completa: cases-list carga, new-case-btn abre case-title-input/case-description-input, case-create-submit-btn crea y deja el caso abierto (case-title coincide). edit-case-btn abre case-edit-title-input precargado con el título actual y case-edit-submit-btn actualiza. delete-case-btn-{id} usa window.confirm — cancel no borra y NO abre el caso; accept elimina el caso. (5) case-status-select cambia a 'archivado' y vuelve a 'activo' sin error; library-btn abre library-list; generate-image-btn abre image-prompt-input; case-tools-btn abre menú. (6) Chat con IA real (admin, 1 mensaje corto) responde en <60 s, aparece case-message-{id}, export-pdf-btn-{id} presente en respuesta asistente; mensajes persisten tras recargar (2 msjs recuperados). (7) Adjuntos: attach-file-btn → chip en pending-files con remove-pending-file-0 que elimina. (8) Pestaña Usuarios: admin-users-table tiene columna 'CASOS' con 9 celdas user-case-count-{id}. (9) ErrorBoundary tiene data-testid='error-screen', 'error-reload-btn' y 'error-home-link' (verificado por revisión de código: /app/frontend/src/components/ErrorBoundary.jsx). (10) Cliente: tras login en pestaña Consultoría ve 2 casos. El primer caso abierto no mostró la barra de créditos (tiene is_admin_case=true o créditos ilimitados), input habilitado con placeholder normal — comportamiento consistente con lógica clientCase && credits_left<=0. (11) load-older-messages-btn no aparece (OK: ningún caso con >40 mensajes).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "AdminConsulting.jsx bajó de 973 a 71 líneas con buena cohesión: store (useCases) + chat (useCaseChat) + report (useCaseReport) + subcomponentes consulting/*. Clean split.",
+    "El review_request menciona el testid 'case-usage-bar' pero el código usa 'case-quota-bar' (CaseCreditsBar). Es solo una discrepancia nominal con el brief; el componente existe y funciona. Vale la pena alinear la documentación o renombrar el testid para que sea más descubrible.",
+    "ErrorBoundary expone data-testid='error-screen' según lo pedido. Además incluye lógica de auto-reload para ChunkLoadError con flag en sessionStorage — correcto para evitar bucles.",
+    "adminTabs.jsx usa un fallback 'tab-loading' compartido vía lazyTab(); limpio y reutilizable."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "100%"},
+  "test_credentials": "admin@onbuysolutions.com / OnBuy2026! · cliente.prueba@ejemplo.com / Cliente2026!",
+  "seed_data_creation": "Un caso 'TEST_regress_1796163761_edit' creado por el admin y eliminado al final del test (confirmado desaparecido en cases-list).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "El refactor de Fase 4 no rompió nada: regresión UI + lazy loading OK. Nota de testid: el componente de créditos usa 'case-quota-bar' no 'case-usage-bar'. El cliente de prueba (cliente.prueba@ejemplo.com) tiene al menos 2 casos; el primero parece admin case (sin barra de créditos). Si se requiere verificar estado bloqueado con placeholder 'Habilita el chat o agrega créditos…', hay que usar un caso del cliente con credits_left<=0 y is_admin_case=false — no encontrado en la sesión actual.",
+  "rca of the issue": "N/A — no se encontraron bugs. La única discrepancia observada es nominal entre el brief ('case-usage-bar') y la implementación ('case-quota-bar')."
+}
