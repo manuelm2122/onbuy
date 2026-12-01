@@ -1,20 +1,29 @@
 import "@/App.css";
 import "@/dark-theme.css";
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import Home from "@/pages/Home";
-import Landing from "@/pages/Landing";
-import LegalService from "@/pages/LegalService";
-import Blog from "@/pages/Blog";
-import BlogPost from "@/pages/BlogPost";
-import AuthPage from "@/pages/AuthPage";
-import Panel from "@/pages/Panel";
-import AuditDetail from "@/pages/AuditDetail";
-import LegalPage from "@/pages/LegalPage";
-import ComplaintsPage from "@/pages/ComplaintsPage";
 import { ChatWidget } from "@/components/ChatWidget";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+
+const Landing = lazy(() => import("@/pages/Landing"));
+const LegalService = lazy(() => import("@/pages/LegalService"));
+const Blog = lazy(() => import("@/pages/Blog"));
+const BlogPost = lazy(() => import("@/pages/BlogPost"));
+const AuthPage = lazy(() => import("@/pages/AuthPage"));
+const Panel = lazy(() => import("@/pages/Panel"));
+const AuditDetail = lazy(() => import("@/pages/AuditDetail"));
+const LegalPage = lazy(() => import("@/pages/LegalPage"));
+const ComplaintsPage = lazy(() => import("@/pages/ComplaintsPage"));
+
+const PageLoader = () => (
+  <div className="themeable min-h-screen flex items-center justify-center bg-[#F8FAFC]">
+    <div className="w-8 h-8 border-2 border-[#0284C7] border-t-transparent rounded-full animate-spin" data-testid="page-loading-spinner" />
+  </div>
+);
 
 const Protected = ({ children }) => {
   const { user } = useAuth();
@@ -38,6 +47,8 @@ function App() {
     <ThemeProvider>
     <AuthProvider>
       <BrowserRouter>
+        <ErrorBoundary>
+        <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/auditorias-condominios" element={<Landing />} />
@@ -66,6 +77,8 @@ function App() {
             }
           />
         </Routes>
+        </Suspense>
+        </ErrorBoundary>
         <ChatWidget />
       </BrowserRouter>
       <ThemedToaster />

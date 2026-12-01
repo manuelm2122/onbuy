@@ -25,18 +25,20 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useAuth } from "@/context/AuthContext";
+import {
+  AdminDocGenerator,
+  AdminAuthorizations,
+  AdminUsers,
+  AdminSettings,
+  AdminConsulting,
+  AdminContacts,
+  AdminComplaints,
+  AdminPayments,
+  AdminBlog,
+  AdminMail,
+  AdminAuditClients,
+} from "@/components/adminTabs";
 import { api, BACKEND_URL, formatApiErrorDetail } from "@/lib/api";
-import { AdminDocGenerator } from "@/components/AdminDocGenerator";
-import { AdminAuthorizations } from "@/components/AdminAuthorizations";
-import { AdminUsers } from "@/components/AdminUsers";
-import { AdminSettings } from "@/components/AdminSettings";
-import { AdminConsulting } from "@/components/AdminConsulting";
-import { AdminContacts } from "@/components/AdminContacts";
-import { AdminComplaints } from "@/components/AdminComplaints";
-import { AdminPayments } from "@/components/AdminPayments";
-import { AdminBlog } from "@/components/AdminBlog";
-import { AdminMail } from "@/components/AdminMail";
-import { AdminAuditClients } from "@/components/AdminAuditClients";
 
 const SAMPLE_CATS = {
   estado_cuenta: "Estado de cuenta",

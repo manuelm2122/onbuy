@@ -1,0 +1,75 @@
+import { useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { downloadFromApi } from "@/lib/download";
+import { CaseAgentStatus } from "@/components/CaseAgentStatus";
+import { CaseMessage } from "@/components/consulting/CaseMessage";
+
+export const CaseMessages = ({ store, chat }) => {
+  const { selected, messages, hasMore, loadingOlder, loadOlder, keepScrollRef } = store;
+  const [exporting, setExporting] = useState(null);
+  const bottomRef = useRef(null);
+
+  useEffect(() => {
+    if (keepScrollRef.current) {
+      keepScrollRef.current = false;
+      return;
+    }
+    const last = messages[messages.length - 1];
+    const answer = last?.role === "assistant" ? document.querySelector(`[data-testid="case-message-${last.id}"]`) : null;
+    if (answer) answer.scrollIntoView({ behavior: "smooth", block: "start" });
+    else bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, chat.sending, keepScrollRef]);
+
+  const exportPdf = async (messageId, onlyDocument = false) => {
+    setExporting(messageId);
+    try {
+      await downloadFromApi(`/cases/${selected.id}/export-pdf`, {
+        method: "POST",
+        body: { message_id: messageId, only_document: onlyDocument },
+        fallback: `Consultoria_${selected.title.replace(/[^\w-]/g, "_").slice(0, 40)}.pdf`,
+      });
+      toast.success(onlyDocument ? "Documento limpio descargado en PDF" : "PDF descargado");
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  return (
+    <div className="flex-1 overflow-y-auto p-5 space-y-4" data-testid="case-messages">
+      {messages.length === 0 && (
+        <div className="text-center py-10" data-testid="empty-case-messages">
+          <p className="text-sm text-slate-400">Escribe tu consulta o adjunta documentos para empezar el expediente.</p>
+        </div>
+      )}
+      {hasMore && (
+        <div className="text-center">
+          <button
+            onClick={loadOlder}
+            disabled={loadingOlder}
+            data-testid="load-older-messages-btn"
+            className="inline-flex items-center gap-1.5 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] disabled:opacity-50 text-slate-500 font-semibold px-4 py-1.5 rounded-full text-[11px] transition-colors"
+          >
+            {loadingOlder && <Loader2 className="animate-spin" size={11} />} Ver mensajes anteriores
+          </button>
+        </div>
+      )}
+      {messages.map((m) => (
+        <CaseMessage
+          key={m.id}
+          m={m}
+          caseId={selected.id}
+          onExport={exportPdf}
+          exporting={exporting}
+          onRetry={chat.retryMessage}
+          onReport={chat.reportFailure}
+          onReread={chat.rereadFiles}
+        />
+      ))}
+      {chat.sending && messages[messages.length - 1]?.role !== "assistant" && <CaseAgentStatus writing={chat.writing} />}
+      <div ref={bottomRef} />
+    </div>
+  );
+};
