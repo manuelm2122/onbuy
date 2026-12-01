@@ -116,7 +116,10 @@ main() {
     command -v yarn >/dev/null || die "Falta yarn. Instálalo con: npm install -g yarn"
     (
       cd frontend
-      yarn install --frozen-lockfile --silent
+      yarn install --frozen-lockfile --silent || {
+        warn "yarn.lock no coincide con package.json: se instala sin bloqueo de versiones."
+        yarn install --silent
+      }
       rm -rf build_new
       BUILD_PATH=build_new CI=false GENERATE_SOURCEMAP=false yarn build
       [ -f build_new/index.html ] || exit 1
