@@ -8,6 +8,12 @@ import { inputCls } from "@/components/EvidencePicker";
 
 const PRINTABLE = (mime) => mime === "application/pdf" || mime?.startsWith("image/");
 
+const annexLabel = (index) => {
+  let letters = "";
+  for (let n = index; n >= 0; n = Math.floor(n / 26) - 1) letters = String.fromCharCode(65 + (n % 26)) + letters;
+  return `Anexo 1-${letters}`;
+};
+
 export const CaseBundle = ({ caseId, open, onOpenChange }) => {
   const [docs, setDocs] = useState(null);
   const [files, setFiles] = useState([]);
@@ -120,7 +126,7 @@ export const CaseBundle = ({ caseId, open, onOpenChange }) => {
                         <div className="flex-1 min-w-0">
                           <p className="text-sm text-[#0F172A] truncate" title={f.filename}>{f.filename}</p>
                           <p className="text-[10px] text-slate-400 break-words">
-                            {f.selected && <b className="text-[#0284C7]">Anexo 1-{String.fromCharCode(65 + (annexIndex % 26))} · </b>}
+                            {f.selected && <b className="text-[#0284C7]">{annexLabel(annexIndex)} · </b>}
                             {f.origin}{!PRINTABLE(f.mime_type) && " · no imprimible: irá solo su carátula"}
                           </p>
                         </div>
