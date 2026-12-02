@@ -1,0 +1,29 @@
+{
+  "summary": "Verificado el bug del diálogo 'Expediente listo para presentar' (CaseBundle) y revisión responsive completa. Backend: creado test_annex_label.py — 3 tests pasan (Anexo 1-A..Z, AA..AZ, BA..BH; 60 únicos; 26=AA, 27=AB, 52=BA). Frontend: interceptando /api/cases/*/evidence con 60 archivos ficticios y marcando bundle-select-all-checkbox, las 60 etiquetas quedan únicas y correctas (0=Anexo 1-A, 25=Anexo 1-Z, 26=Anexo 1-AA, 27=Anexo 1-AB, 52=Anexo 1-BA, 59=Anexo 1-BH). Contador 'bundle-selected-count' muestra '0 de 60' por defecto, pasa a '60 de 60' con 'Seleccionar todos' y vuelve a '0 de 60' con 'Deseleccionar todos'; estado indeterminate correcto al marcar uno solo. El diálogo no desborda horizontalmente (scrollWidth==clientWidth) ni en 320, 375 ni 1366. RESPONSIVE PÚBLICO: 9 páginas (/, /auditorias-condominios, /asesoria-legal, /blog, /acceso, /terminos, /privacidad, /uso-ia, /libro-de-reclamaciones) × 7 viewports (320, 375, 414, 768, 1024, 1366, 1920) = 63 combinaciones, NINGUNA con desborde horizontal de página. PANEL ADMIN: 15 pestañas × 5 viewports (320, 375, 768, 1366, 1920) = 75 combinaciones, NINGUNA con desborde. DIÁLOGOS case-tools (calculators, timeline, checklist, facts, ledger, bundle, uploads) en 320, 375 y 1366: todos sin scroll horizontal; ledger a 320 tiene scroll vertical interno esperado (sh=825, ch=718 con max-h-[90vh]). PANEL CLIENTE con cliente.prueba@ejemplo.com: panel + vista de caso con chat en 320, 375, 768, 1366 sin desborde.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_annex_label.py",
+    "/app/test_reports/bundle_dialog_1366.png",
+    "/app/test_reports/client_case_375.png"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Nota opcional: El agente principal mencionó haber actualizado el DialogContent base en /app/frontend/src/components/ui/dialog.jsx a 'w-[calc(100vw-1.5rem)] max-h-[92dvh]', pero el archivo sigue con el default de shadcn (max-w-lg sin max-h). Cada diálogo aplica su propio className con max-h-[90vh]/sm:max-w-* y funciona, pero si se busca consistencia conviene aplicar el cambio una sola vez en el componente base. No bloquea: los tests responsive pasan porque los diálogos individuales ya traen clases adecuadas.",
+    "CaseBundle usa calc(100vw-1.5rem) con max-w-2xl — esto deja ~26px de margen horizontal en mobile pequeño; coherente con el patrón recomendado y evita el desborde de 46 anexos reportado por el usuario."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_annex_label.py (creado)"
+  ],
+  "success_rate": {"backend": "100% (3/3 tests)", "frontend": "100% (bundle labels + 63 páginas × viewports + 15 tabs × viewports + 7 diálogos × 3 viewports + panel cliente)"},
+  "test_credentials": "Admin: admin@onbuysolutions.com / OnBuy2026! · Cliente: cliente.prueba@ejemplo.com / Cliente2026!",
+  "seed_data_creation": "Ninguno. /api/cases/*/evidence se interceptó con Playwright page.route sin tocar la BD.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Para scrapear el texto de los <li data-testid=bundle-file-N>, usar li.textContent en page.evaluate — si se filtra con [data-testid^=bundle-file-] se capturan también inputs/botones (bundle-file-check-N, bundle-file-up-N, bundle-file-down-N) que no tienen texto. Mejor usar `document.querySelectorAll('li')` + regex /^bundle-file-(\\d+)$/ sobre data-testid. Para interceptar evidencia sin BD: `await page.route('**/api/cases/*/evidence', handler)`. La ruta debe registrarse ANTES de abrir el diálogo (el useEffect dispara el GET al montar).",
+  "rca of the issue": "El bug original 'Anexo 1-A se repite desde el anexo 27' ya estaba corregido en CaseBundle.jsx (línea 11-15): `annexLabel` ahora acumula letras con `while (n >= 0) { letters = chr(65 + n%26) + letters; n = Math.floor(n/26) - 1; }` — mismo algoritmo que el backend `_annex_label`. Confirmado: index 26 → 'Anexo 1-AA', 27 → 'Anexo 1-AB', 52 → 'Anexo 1-BA'. No se encontraron regresiones."
+}

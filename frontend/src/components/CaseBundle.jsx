@@ -75,7 +75,7 @@ export const CaseBundle = ({ caseId, open, onOpenChange }) => {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100vw-1.5rem)] max-w-2xl max-h-[90dvh] overflow-y-auto overflow-x-hidden p-4 sm:p-6">
-        <DialogHeader className="min-w-0 pr-6 text-left">
+        <DialogHeader className="min-w-0">
           <DialogTitle className="font-heading text-xl">Expediente listo para presentar</DialogTitle>
           <DialogDescription>Un solo PDF con carátula, índice, tu escrito y los anexos numerados y foliados. No consume créditos.</DialogDescription>
         </DialogHeader>

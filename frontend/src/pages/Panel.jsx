@@ -496,12 +496,12 @@ export default function Panel() {
             <div className="bg-white border border-slate-200">
               <ul className="divide-y divide-slate-100" data-testid="samples-list">
                 {samples.map((s) => (
-                  <li key={s.filename} className="px-6 py-4 flex items-center justify-between gap-4" data-testid={`sample-item-${s.filename}`}>
+                  <li key={s.filename} className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4" data-testid={`sample-item-${s.filename}`}>
                     <div className="flex items-center gap-3 min-w-0">
                       <FileText className="text-[#0284C7] shrink-0" size={20} strokeWidth={1.5} />
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-[#0F172A] truncate">{s.filename}</p>
-                        <p className="text-xs text-slate-400">{s.description}</p>
+                        <p className="text-xs text-slate-400 break-words">{s.description}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">

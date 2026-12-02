@@ -177,16 +177,16 @@ export default function Landing() {
               initial="hidden"
               animate="visible"
               custom={4}
-              className="mt-16 grid grid-cols-3 gap-6 max-w-lg"
+              className="mt-16 grid grid-cols-3 gap-3 sm:gap-6 max-w-lg"
             >
               {[
                 ["100%", "Documentos revisados"],
                 ["8", "Secciones de informe"],
                 ["24/7", "Disponible siempre"],
               ].map(([num, label]) => (
-                <div key={label} className="border-l-2 border-[#0284C7] pl-4">
+                <div key={label} className="border-l-2 border-[#0284C7] pl-3 sm:pl-4 min-w-0">
                   <p className="font-heading font-800 font-extrabold text-2xl text-white">{num}</p>
-                  <p className="text-xs text-slate-400 mt-1">{label}</p>
+                  <p className="text-xs text-slate-400 mt-1 break-words hyphens-auto" lang="es">{label}</p>
                 </div>
               ))}
             </motion.div>

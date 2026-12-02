@@ -69,9 +69,9 @@ export const CaseLedger = ({ caseId, open, onOpenChange, onChanged }) => {
           <div className="py-8 flex justify-center"><Loader2 className="animate-spin text-[#0284C7]" size={20} /></div>
         ) : (
           <>
-            <div className="grid grid-cols-3 gap-3" data-testid="ledger-summary">
+            <div className="grid grid-cols-1 min-[440px]:grid-cols-3 gap-2 sm:gap-3" data-testid="ledger-summary">
               {[["Total adeudado", ledger.total_cargos, "text-[#0F172A]"], ["Total pagado", ledger.total_pagos, "text-emerald-700"], ["Saldo pendiente", ledger.saldo, "text-red-600"]].map(([label, value, cls], i) => (
-                <div key={label} className="border border-slate-200 p-3">
+                <div key={label} className="border border-slate-200 p-3 min-w-0 flex min-[440px]:block items-baseline justify-between gap-3">
                   <p className="text-[10px] tracking-[0.12em] uppercase text-slate-500 font-semibold">{label}</p>
                   <p className={`font-heading font-bold text-base sm:text-lg mt-1 ${cls}`} data-testid={`ledger-total-${i}`}>{money(value)}</p>
                 </div>
