@@ -4,16 +4,16 @@ import { CaseTools } from "@/components/CaseTools";
 import { pillBtn } from "@/components/consulting/caseMeta";
 
 export const CaseHeader = ({ selected, report, onEdit, onLibrary, onImage, onChanged }) => (
-  <div className="bg-white border-b border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+  <div className="bg-white border-b border-slate-200 px-3 py-2.5 sm:px-5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
     <div className="min-w-0">
       <p className="font-heading font-bold text-[#0F172A] text-sm truncate" data-testid="case-title">
         {selected.title}
       </p>
       {selected.description && <p className="text-xs text-slate-400 truncate">{selected.description}</p>}
     </div>
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
       <Select value={selected.status} onValueChange={report.setStatus}>
-        <SelectTrigger className="h-8 text-xs w-[120px]" data-testid="case-status-select">
+        <SelectTrigger className="h-8 text-xs w-[104px] sm:w-[120px]" data-testid="case-status-select">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -42,14 +42,14 @@ export const CaseHeader = ({ selected, report, onEdit, onLibrary, onImage, onCha
         } disabled:opacity-50`}
       >
         {report.generating ? <Loader2 className="animate-spin" size={13} /> : <FileBadge size={13} />}
-        {report.generating ? "Generando…" : "Informe final"}
+        <span className="hidden sm:inline">{report.generating ? "Generando…" : "Informe final"}</span>
       </button>
       <CaseTools caseId={selected.id} onChanged={onChanged} />
-      <button onClick={onLibrary} data-testid="library-btn" className={pillBtn}>
-        <FolderOpen size={13} /> Documentos
+      <button onClick={onLibrary} data-testid="library-btn" title="Documentos" aria-label="Documentos" className={pillBtn}>
+        <FolderOpen size={13} /> <span className="hidden sm:inline">Documentos</span>
       </button>
-      <button onClick={onImage} data-testid="generate-image-btn" className={pillBtn}>
-        <ImagePlus size={13} /> Imagen IA
+      <button onClick={onImage} data-testid="generate-image-btn" title="Imagen IA" aria-label="Imagen IA" className={pillBtn}>
+        <ImagePlus size={13} /> <span className="hidden sm:inline">Imagen IA</span>
       </button>
     </div>
   </div>

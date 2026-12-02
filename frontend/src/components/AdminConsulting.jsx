@@ -42,7 +42,7 @@ export const AdminConsulting = ({ openCaseId }) => {
       {!selected ? (
         <CaseEmptyState isAdmin={isAdmin} />
       ) : (
-        <div className="bg-[#F8FAFC] border border-slate-200 h-[72vh] flex flex-col min-w-0">
+        <div className="bg-[#F8FAFC] border border-slate-200 h-[88dvh] min-h-[600px] lg:min-h-0 lg:h-[72vh] flex flex-col min-w-0">
           <CaseHeader
             selected={selected}
             report={report}

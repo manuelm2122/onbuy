@@ -38,7 +38,7 @@ export const CaseMessages = ({ store, chat }) => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-5 space-y-4" data-testid="case-messages">
+    <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-4" data-testid="case-messages">
       {messages.length === 0 && (
         <div className="text-center py-10" data-testid="empty-case-messages">
           <p className="text-sm text-slate-400">Escribe tu consulta o adjunta documentos para empezar el expediente.</p>

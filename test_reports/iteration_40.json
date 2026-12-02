@@ -1,0 +1,32 @@
+{
+  "summary": "Validación responsive de OnBuySolutions tras correcciones de iteración 39. Se confirman: (1) dialog.jsx contiene w-[calc(100vw-1.5rem)] y max-h-[92dvh] en DialogContent y text-left pr-7 en DialogHeader; (2) los 7 diálogos de herramientas de caso (bundle, ledger, facts, timeline, checklist, uploads, calculators) caben completos en 320x640 y 375x812 sin desborde horizontal, sin salirse del viewport y sin solape título/X; (3) el bundle con 60 archivos mockeados muestra etiquetas únicas Anexo 1-A, 1-Z, 1-AA, 1-AB, 1-BA, select-all funciona, contador '0 de 60' / '60 de 60', y el botón bundle-generate-btn es alcanzable con scroll; (4) ledger-summary se apila en 1 columna en 320/375/439 (3 columnas desde 440px) con etiqueta+monto legibles; (5) tab-ejemplos apila nombre+descripción con botón debajo en 320/375 y vuelve a horizontal en >=640; (6) stats del hero de /auditorias-condominios se renderizan sin recorte en 320 (3 columnas, scrollWidth=clientWidth); (7) 9 páginas públicas * 6 viewports (54 combinaciones) + 3 tabs admin visibles sin desborde interno detectado. Hallazgo nuevo de usabilidad en vista de consultoría móvil.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "Vista de consultoría/chat del caso (móvil)",
+        "issues": [
+          "Área [data-testid=case-messages] queda con altura MUY reducida en móvil estrecho. Mediciones: admin 320x640=141px, 375x812=299px, 414x896=359px; CLIENTE 320x640=57px, 375x812=215px, 414x896=292px. Umbral de usabilidad ~250px no se cumple en: admin@320 (141px), cliente@320 (57px) y cliente@375 (215px). La cabecera del caso (TEST deuda + botones Informe final / Herramientas / Documentos / Imagen IA / barra de créditos) ocupa demasiado alto fijo arriba del scroll, dejando al usuario cliente apenas 57-215px visibles del historial de chat en los móviles más comunes."
+        ]
+      }
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Reducir el alto fijo de la cabecera del caso en móvil (<=480px) o hacer la barra de créditos/acciones secundarias colapsable, para que [data-testid=case-messages] tenga al menos ~300px de altura visible en 320-414px, especialmente en el rol cliente donde actualmente queda en 57px (320) y 215px (375)."
+  ],
+  "critical_code_review_comments": [
+    "CaseLedger.jsx DialogContent (línea 63) todavía usa 'sm:max-w-3xl max-h-[90vh]' (90vh, no 90dvh) — en móviles con barra de URL dinámica puede dar unos px extra; menor, ya mitigado por el max-h-[92dvh] del DialogContent base. No bloqueante.",
+    "CaseBundle.jsx DialogContent (línea 77) repite explícitamente w-[calc(100vw-1.5rem)] max-h-[90dvh] overflow-* — funciona pero duplica lo que ya aporta el DialogContent base (iteración actual). Considerar eliminar esas clases para no sobreescribir el 92dvh base."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a", "frontend": "~97%"},
+  "test_credentials": "Admin: admin@onbuysolutions.com / OnBuy2026! ; Cliente: cliente.prueba@ejemplo.com / Cliente2026! (usados tal cual desde /app/memory/test_credentials.md)",
+  "seed_data_creation": "Ninguno. Se usaron los casos existentes del cliente y del admin; para bundle se mockeó la respuesta de /api/cases/*/evidence con page.route (60 archivos ficticios) sin tocar backend.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Dialog responsive y numeración de anexos están cerradas. Único hallazgo de usabilidad abierto: altura de [data-testid=case-messages] en móvil (cliente@320=57px, cliente@375=215px). Al testear, se recomienda medir con page.evaluate la altura de ese elemento, no confiar en inspección visual. No enviar mensajes al chat de consultoría (consume créditos). Tabs admin ocultas (reclamos, usuarios, blog, prompts, pagos, audits, chats) probablemente están en un menú/overflow — no se validaron individualmente aquí.",
+  "rca of the issue": "El área de mensajes se calcula con flex-1 dentro de un contenedor cuyo alto útil se reduce por: (a) header del caso con título + badge, (b) fila de botones principales (Informe final/Herramientas/Documentos/Imagen IA), (c) barra de créditos restantes, (d) compositor inferior fijo. En viewport 320x640 todo ese chrome deja solo 57px al scroll de mensajes para el cliente. Mitigación sugerida: colapsar la barra de créditos en móvil o mover los botones secundarios dentro de un menú, para recuperar altura vertical."
+}

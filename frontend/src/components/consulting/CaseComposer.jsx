@@ -7,7 +7,7 @@ export const CaseComposer = ({ chat, locked }) => {
   const fileInputRef = useRef(null);
 
   return (
-    <div className="bg-white border-t border-slate-200 p-4">
+    <div className="bg-white border-t border-slate-200 p-2.5 sm:p-4">
       {pendingFiles.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-2" data-testid="pending-files">
           {pendingFiles.map((f, i) => (
@@ -55,7 +55,7 @@ export const CaseComposer = ({ chat, locked }) => {
           }}
           placeholder={locked ? "Habilita el chat o agrega créditos para continuar…" : "Consulta al abogado civil, penal y contador… (Enter para enviar)"}
           data-testid="case-chat-input"
-          className="flex-1 border border-slate-300 focus:border-[#0284C7] outline-none px-4 py-3 text-sm transition-colors resize-none rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex-1 min-w-0 border border-slate-300 focus:border-[#0284C7] outline-none px-3 py-2.5 sm:px-4 sm:py-3 text-sm transition-colors resize-none rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
         />
         <button
           onClick={sendMessage}
