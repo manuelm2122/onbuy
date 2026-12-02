@@ -23,7 +23,7 @@ export const CaseBundle = ({ caseId, open, onOpenChange }) => {
       .then(([d, e]) => {
         setDocs(d.data);
         setDocKey(d.data.length ? `${d.data[d.data.length - 1].message_id}:${d.data[d.data.length - 1].doc_index}` : "");
-        setFiles(e.data.map((f) => ({ ...f, selected: f.origin !== "Generado por IA" })));
+        setFiles(e.data.map((f) => ({ ...f, selected: false })));
       })
       .catch(() => {
         toast.error("No se pudo cargar el contenido del caso");
@@ -62,22 +62,24 @@ export const CaseBundle = ({ caseId, open, onOpenChange }) => {
   };
 
   const selected = files.filter((f) => f.selected);
+  const allSelected = files.length > 0 && selected.length === files.length;
+  const toggleAll = () => setFiles((prev) => prev.map((f) => ({ ...f, selected: !allSelected })));
   let annexIndex = -1;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-2xl max-h-[90dvh] overflow-y-auto overflow-x-hidden p-4 sm:p-6">
+        <DialogHeader className="min-w-0 pr-6 text-left">
           <DialogTitle className="font-heading text-xl">Expediente listo para presentar</DialogTitle>
           <DialogDescription>Un solo PDF con carátula, índice, tu escrito y los anexos numerados y foliados. No consume créditos.</DialogDescription>
         </DialogHeader>
         {!docs ? (
           <div className="py-8 flex justify-center"><Loader2 className="animate-spin text-[#0284C7]" size={20} /></div>
         ) : (
-          <div className="space-y-5">
-            <div>
+          <div className="space-y-5 min-w-0">
+            <div className="min-w-0">
               <label className="text-[10px] tracking-[0.15em] uppercase text-slate-500 font-semibold">Escrito principal</label>
-              <select value={docKey} onChange={(e) => setDocKey(e.target.value)} data-testid="bundle-doc-select" className={`${inputCls} mt-1`}>
+              <select value={docKey} onChange={(e) => setDocKey(e.target.value)} data-testid="bundle-doc-select" className={`${inputCls} mt-1 w-full max-w-full truncate`}>
                 <option value="">Sin escrito (solo anexos)</option>
                 {docs.map((d) => <option key={`${d.message_id}:${d.doc_index}`} value={`${d.message_id}:${d.doc_index}`}>{d.title}</option>)}
               </select>
@@ -91,26 +93,39 @@ export const CaseBundle = ({ caseId, open, onOpenChange }) => {
                 <input type="checkbox" checked={includeLedger} onChange={(e) => setIncludeLedger(e.target.checked)} data-testid="bundle-ledger-checkbox" className="accent-[#0284C7]" /> Incluir el estado de cuenta
               </label>
             </div>
-            <div>
-              <label className="text-[10px] tracking-[0.15em] uppercase text-slate-500 font-semibold">Anexos ({selected.length} seleccionados). Ordénalos con las flechas.</label>
+            <div className="min-w-0">
+              <p className="text-[10px] tracking-[0.15em] uppercase text-slate-500 font-semibold" data-testid="bundle-selected-count">Anexos ({selected.length} de {files.length} seleccionados). Ordénalos con las flechas.</p>
+              {files.length > 0 && (
+                <label className="mt-2 flex items-center gap-2 text-sm text-slate-700 cursor-pointer w-fit">
+                  <input
+                    type="checkbox"
+                    checked={allSelected}
+                    ref={(el) => { if (el) el.indeterminate = selected.length > 0 && !allSelected; }}
+                    onChange={toggleAll}
+                    data-testid="bundle-select-all-checkbox"
+                    className="accent-[#0284C7] shrink-0"
+                  />
+                  {allSelected ? "Deseleccionar todos" : "Seleccionar todos"}
+                </label>
+              )}
               {files.length === 0 ? (
                 <p className="text-xs text-slate-500 mt-2" data-testid="bundle-no-files">Este caso aún no tiene archivos. Súbelos en el chat, en el cuaderno de hechos o en el registro de pagos.</p>
               ) : (
-                <ul className="mt-2 border border-slate-200 divide-y divide-slate-100" data-testid="bundle-files">
+                <ul className="mt-2 border border-slate-200 divide-y divide-slate-100 max-h-[40dvh] overflow-y-auto overflow-x-hidden" data-testid="bundle-files">
                   {files.map((f, i) => {
                     if (f.selected) annexIndex += 1;
                     return (
-                      <li key={f.stored_name} className="flex items-center gap-3 px-3 py-2" data-testid={`bundle-file-${i}`}>
+                      <li key={f.stored_name} className="flex items-center gap-2 sm:gap-3 px-3 py-2 min-w-0" data-testid={`bundle-file-${i}`}>
                         <input type="checkbox" checked={f.selected} onChange={() => setFiles((prev) => prev.map((x, j) => (j === i ? { ...x, selected: !x.selected } : x)))} data-testid={`bundle-file-check-${i}`} className="accent-[#0284C7] shrink-0" />
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-[#0F172A] truncate">{f.filename}</p>
-                          <p className="text-[10px] text-slate-400">
+                          <p className="text-sm text-[#0F172A] truncate" title={f.filename}>{f.filename}</p>
+                          <p className="text-[10px] text-slate-400 break-words">
                             {f.selected && <b className="text-[#0284C7]">Anexo 1-{String.fromCharCode(65 + (annexIndex % 26))} · </b>}
                             {f.origin}{!PRINTABLE(f.mime_type) && " · no imprimible: irá solo su carátula"}
                           </p>
                         </div>
-                        <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Subir" data-testid={`bundle-file-up-${i}`} className="text-slate-400 hover:text-[#0284C7] disabled:opacity-30 transition-colors"><ArrowUp size={14} /></button>
-                        <button onClick={() => move(i, 1)} disabled={i === files.length - 1} aria-label="Bajar" data-testid={`bundle-file-down-${i}`} className="text-slate-400 hover:text-[#0284C7] disabled:opacity-30 transition-colors"><ArrowDown size={14} /></button>
+                        <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Subir" data-testid={`bundle-file-up-${i}`} className="shrink-0 p-1.5 text-slate-400 hover:text-[#0284C7] disabled:opacity-30 transition-colors"><ArrowUp size={14} /></button>
+                        <button onClick={() => move(i, 1)} disabled={i === files.length - 1} aria-label="Bajar" data-testid={`bundle-file-down-${i}`} className="shrink-0 p-1.5 text-slate-400 hover:text-[#0284C7] disabled:opacity-30 transition-colors"><ArrowDown size={14} /></button>
                       </li>
                     );
                   })}

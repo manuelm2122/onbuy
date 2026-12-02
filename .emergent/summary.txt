@@ -1,64 +1,64 @@
 <analysis>**original_problem_statement:** 
-Hola, quisiera trabajar en el proyecto adjunto para mejorarlo y modificarlo. El usuario solicitó auditar completamente el código base, categorizar los hallazgos y resolverlos divididos en 4 fases. La fase 1 (Seguridad) fue completada anteriormente. En esta sesión, se completó la Fase 2 (Costos y límites) y una optimización intermedia solicitada por el usuario de Memoria y Rendimiento (Fase 2.5). El objetivo es avanzar sistemáticamente por las fases restantes.
+Hola, quisiera trabajar en el proyecto adjunto para mejorarlo y modificarlo. El usuario solicitó auditar completamente el código base, categorizar los hallazgos y resolverlos divididos en 4 fases. En esta sesión, se completaron con éxito la Fase 3 (Datos y rendimiento) y la Fase 4 (Frontend). Además, el usuario solicitó implementar selectores de modelos de Gemini específicos por tarea, enfatizar los beneficios de la IA avanzada (Copywriting premium) y crear un sistema completo de Cupones de Descuento.
 
 **PRODUCT REQUIREMENTS:**
-- Restructure the website into a modern professional landing page for OnBuySolutions.
-- Implement a Chat widget (AI Customer Service).
-- Differentiate paid AI legal consulting from free tools.
-- Audit and fix codebase in 4 systematic phases (Phase 1 & 2 completed).
-- Avoid AI context loss in long conversations and handle heavy files (100+ files) efficiently.
+- Restructure website into a modern professional landing page for OnBuySolutions.
+- Implement Chat widget (AI Customer Service).
+- Differentiate paid AI consulting from free tools.
+- Audit and fix codebase in 4 systematic phases (All 4 Phases are now COMPLETED).
+- Integrate a robust Discount Coupons system (Admin & Checkout).
+- Assign specific AI models to different internal tasks to optimize costs and reasoning.
 
-**User's preferred language**: Spanish (ES). **CRITICAL INSTRUCTION: You MUST respond in the user's preferred language (Spanish) ONLY. This includes your internal thoughts when communicating via ask_human or finish tools.**
+**User's preferred language**: Spanish (ES). 
+**CRITICAL INSTRUCTION: You MUST respond in the user's preferred language (Spanish) ONLY. This includes your internal thoughts when communicating via ask_human or finish tools.**
 
 **what currently exists?** 
-A full-stack React + FastAPI + MongoDB application for OnBuySolutions serving as a landing page and AI legal consulting platform. The billing system has successfully migrated from a message quota to a Credits system (charging users based on actual LLM token consumption). The system now features a Live Case Memory (Ficha Viva) that actively summarizes cases and indexes files in the background to prevent the AI from forgetting context in long conversations. Bulk uploading and chat pagination have been introduced to maintain performance.
+A full-stack React + FastAPI + MongoDB application serving as a landing page and AI legal consulting platform. It features credit-based billing, Live Case Memory (Ficha Viva) for long conversations, task-specific Gemini models for different backend processes, a refactored and lazy-loaded frontend, and a fully functional Discount Coupons system (percentage, fixed amount, free cases, etc.).
 
 **Last working item**: 
-    - Last item agent was working: Answering the user's questions regarding the newly implemented Case Memory and Performance optimizations (Phase 2.5). The agent presented the results of the Ficha Viva summary logic, bulk file uploading, chat pagination, and the 500MB total case limit. The agent is currently asking the user 3 specific questions on how to proceed.
+    - Last item agent was working: Implementation of the Discount Coupons system. This included the backend routes, Admin panel UI to create/manage coupons, a Promo Banner for visitors, checkout integration (calculating new prices, handling 100% off), and updating the AI chat's system prompt so it is aware of active public promos.
     - Status: USER VERIFICATION PENDING
     - Agent Testing Done: Y
-    - Which testing method agent to use? NA (Waiting for user response to pending questions)
+    - Which testing method agent to use? NA (Testing already done via  in )
     - User Testing Done: N
 
 **All Pending/In progress Issue list**: 
-  Ninguno. 
-  *(Note: The lint warning  in  is INTENTIONALLY ignored and should not be fixed, as the user deploys on a VPS with persistent local storage. It blocks the  tool, but this is a known state).*
+  Issue 1: Heavy file processing (Videos / Huge PDFs > 19MB)
+     - Attempted fixes: None. Currently, large files travel inside the request payload. Proper handling requires the Google File API.
+     - Next debug checklist: Implement Google File API when the user decides to proceed.
+     - Why fix this issue and what will be achieved with the fix? Stable uploading and reading of massive files without causing timeouts.
+     - Status: BLOCKED (User explicitly deferred this in message #5 to focus on Phase 3 and 4).
+     - Is recurring issue? N
+     - Should Test frontend/backend/both after fix? Both
+     - Blocked on other issue: User decision and Google API Key.
+
+  *(CRITICAL NOTE: The lint warning  in  is INTENTIONALLY ignored. The user deploys on a VPS with persistent local storage. It blocks the  tool, but you MUST NOT attempt to migrate uploads to cloud object storage. Leave it as is).*
 
 **In progress Task List**: 
-  - Task 1: Handling Archivos pesados (Heavy files) via Google File API.
-     - Where to resume: Waiting for user decision. Currently, large files (>19MB) travel inside the request payload. Proper handling requires the Google File API, which requires a Google API Key from the user.
-     - What will be achieved with this? Stable uploading and reading of massive files (e.g., large scanned PDFs, videos).
-     - Status: BLOCKED (Waiting on user to provide API key or defer to later).
-     - Should Test frontend/backend/both after fix? Both
-     - Blocked on something: User decision and Google API Key.
+  None.
 
 **Upcoming and Future Tasks**
-  *Fase 3 – Datos y rendimiento (P1)*
-  - Eliminar un usuario no borra sus casos legales (hacer borrado en cascada o soft-delete completo).
-  - Los listados de administración hacen consultas n+1 o ineficientes.
-  - Faltan índices en colecciones de casos y pagos en MongoDB.
-
-  *Fase 4 – Frontend (P2)*
-  - Refactorizar  (tiene 940 líneas).
-  - El frontend no tiene pantalla de error general ni carga diferida de páginas.
-  - Actualizar  y  para resolver vulnerabilidades (yarn audit).
+  *P2 Enhancements (Requested/Mentioned in Audits but not yet prioritized)*:
+  - **Costo por caso (P2)**: Mostrar al administrador cuánto gasta la empresa en cada caso (ficha, lectura inicial y relecturas gratuitas).
+  - **Seguimiento por etapas (P2)**: Línea de tiempo visible del avance del caso para el cliente.
+  - **Security Findings outside phases (P2)**: Admin password stored in repo, backup restore issues (can be left half-finished), unencrypted keys in DB.
 
 **Completed work in this session**
-- [Phase 2] Migrated billing from messages to Credits. Each chat response deducts credits based on actual token usage.
-- [Phase 2] Configured limits: 25MB total uploads for Trial, 500MB total for Paid cases.
-- [Phase 2] Final reports and image generation now consume credits. Deadlines with reminders restricted to paid cases.
-- [Phase 2.5] Ficha Viva implemented: The AI rewrites a structured case summary in the background after each message to retain context perpetually.
-- [Phase 2.5] Per-file indexing: Files are read once upon upload and summarized into an index.
-- [Phase 2.5] Auto-reread: AI automatically re-attaches original file content if a specific fact is needed.
-- [Phase 2.5] Bulk upload UI with progress bar added to handle 100+ files without freezing the chat.
-- [Phase 2.5] Chat pagination added (loads last 40 messages).
+- Phase 3 (Data & Performance): Cascade deletion for users (deletes cases, files, facts, payments, audits). Fixed N+1 queries in admin lists. Added DB indices (cases, payments, messages). Auto-reread costs are now absorbed by the company. (DONE)
+- Phase 4 (Frontend): Refactored the massive  into smaller modular subcomponents and hooks. Added . Implemented  for pages and admin tabs. Updated  (1.21.1) and  (7.18.7) to resolve vulnerabilities. (DONE)
+- Deployment Script Fix: Updated  to gracefully fallback to standard install if yarn install v1.22.22
+info No lockfile found.
+[1/4] Resolving packages...
+[2/4] Fetching packages...
+[3/4] Linking dependencies...
+[4/4] Building fresh packages...
+Done in 0.02s. fails due to library updates, fixing deployment blockers on the user's VPS. (DONE)
+- Task-specific Gemini Models: Added Admin settings to select models for Consulting (), Context Reading (), and Audits (). Dynamically recalculated token/credit rates based on Neon pricing. (DONE)
+- Premium AI Copywriting: Updated the Landing page, features list, chat widget, and admin panel to strongly emphasize the usage of premium, advanced AI models and cross-referencing capabilities vs free tools. (DONE)
+- Discount Coupons: Full system implemented including Admin CRUD, Promo Banners, Checkout redemption, 100% off logic (Free cases), and AI Chat awareness. (DONE)
 
 **Earlier issues found/mentioned but not fixed**
-   - Issue 1: Heavy file processing (Videos / Huge PDFs)
-   - Debug checklist: Agent noted that files travel directly in the Google payload. Needs Google File API integration.
-   - Why to solve this issue and what will be achieved with this? Prevents timeouts and failures when users upload heavy legal dossiers.
-   - Should Test frontend/backend/both after fix: Backend
-   - Is recurring issue? N
+   - None (Aside from the deferred Heavy Files issue mentioned above).
 
 **Known issue recurrence from previous fork**
   - Issue recurrence in previous fork: 0
@@ -69,62 +69,69 @@ A full-stack React + FastAPI + MongoDB application for OnBuySolutions serving as
 
 
 **Key Technical Concepts**
-React, FastAPI, MongoDB, Resend API, ReportLab/pypdf, Emergent Universal Key (), Credit-based billing, Background Tasks (for file indexing and live case summarization).
+React, FastAPI, MongoDB, Resend API, PayPal, Emergent Universal Key (Gemini models), Credit-based billing, Discount Coupons logic, Lazy loading (), React Hooks.
 
 **key DB schema**
   - users: {email, name, role, password_hash, token_version}
-  - cases: {..., chat_credits (REPLACED messages_limit), upload_cap_mb}
+  - cases: {..., chat_credits, upload_cap_mb}
+  - coupons (NEW): {code, type, value, conditions, limits, active, public_promo}
+  - redemptions (NEW): {coupon_code, user_id, order_id, discount_usd, used_at}
 
 **changes in tech stack**
-  - None.
+  - Updated  to 1.21.1
+  - Updated  to 7.18.7
 
 **All files of reference** 
-  -  (New: Credit billing logic)
-  -  (New: Ficha Viva logic)
-  -  (New: Bulk upload UI)
-  -  (New: UI for credits)
-  -  (Needs refactor in Phase 4)
+  -  (New: Coupon endpoints)
+  -  (New: Modularized case management)
+  -  (New: Coupon Admin UI)
+  -  (Updated: Deployment script)
 
 **Areas that need refactoring**: 
-  -  (940 lines, planned for Phase 4).
+  - None currently. The massive  was successfully refactored into smaller components in this session.
 
 **key api endpoints**
   - 
-  -  (Now paginated)
-  -  (New)
+  -  &  (New)
+  -  (Updated with AI model selectors)
 
 **Critical Info for New Agent** 
 - **COMMUNICATION:** YOU MUST COMMUNICATE WITH THE USER IN SPANISH (ES).
-- **LINT WARNING TO IGNORE:** The error  in  and  **MUST NOT BE MIGRATED**. The user uses their own VPS with persistent local storage. Ignore this warning entirely, even though it blocks the  tool.
-- The context handling is now highly customized via . Read this file to understand how the agent maintains long-term memory without blowing up token limits.
+- **LINT WARNING TO IGNORE:** The error  in  **MUST NOT BE MIGRATED**. The user deploys on a VPS with persistent local storage. Ignore this warning entirely, even though it blocks the  tool.
+- The  script has been modified to handle strict  failures. If the user reports deployment issues, investigate the  sync state.
 
 **documents and test reports created in this job** 
-  - 
-  - 
+  -  (Phase 4 frontend refactor)
+  -  (Deployment script fix)
+  -  (Task-specific models)
+  -  (Premium Copywriting)
+  -  (Discount Coupons)
 
 **Last 10 User Messages and any pending HUMAN messages** 
- 1. el agente deberia siempre construir con cada mensaje de la conversacion un resumen de contexto importante... revisa bien este tema y dame una propuesta (User asked for memory/performance optimization).
- 2. Agent proposed Ficha Viva (Live summary), file indexing, bulk upload, and pagination.
- 3. ¿Lo hago antes de la Fase 3? si por favor... lo paga la empresa... limite 500MB (User approved Phase 2.5 optimizations).
- - **PENDING HUMAN MESSAGE:** The agent just asked the user 3 questions to proceed:
-   1. Should we implement heavy files via Google API now (requires API key) or leave it for later?
-   2. Should Auto-reread cost the user credits, or should it be a company cost?
-   3. Should we fork and proceed to Phase 3?
+ 1. User deferred heavy files, confirmed company pays auto-rereads, and approved starting Phase 3.
+ 2. User approved moving to Phase 4.
+ 3. User reported deployment script failing at step 4/6 ().
+ 4. User provided  output again. Agent fixed .
+ 5. User confirmed the script ran with warnings (no hay problema?). Agent assured it was normal fallback behavior.
+ 6. User requested adding specific Gemini model selectors for quick-read (), audits (), and consulting (), adjusting credits based on Neon's price.
+ 7. User asked to emphasize premium AI tools across the app to differentiate from free tools.
+ 8. User requested a Discount Coupons system for the admin panel and visitor checkout.
+ - **PENDING HUMAN MESSAGE:** None. Agent just summarized the successful implementation of the Discount Coupons system and is awaiting the user's verification or next request.
 
 **Project Health Check:**
-- Frontend: Healthy
+- Frontend: Healthy (Refactored & Lazy loaded)
 - Backend: Healthy (Intentionally ignoring lint warning )
-- Database: Healthy
+- Database: Healthy (Indices added, Cascade deletions implemented)
 
 **3rd Party Integrations** 
- - OpenAI / Claude / Gemini via **Emergent LLM Key** — Used for AI Consulting and Case Summarization ().
+ - OpenAI / Claude / Gemini via **Emergent LLM Key** — Used for AI Consulting, Case Summarization, and Audits.
  - Resend (Emails) — Requires User API Key.
  - PayPal (Payments) — Requires User API Key.
 
 **Testing status**
-  - Testing agent used after significant changes: YES (Iterations 32 & 33).
+  - Testing agent used after significant changes: YES (Iterations 34 through 38).
   - Troubleshoot agent used after agent stuck in loop: NO.
-  - Test files created: , .
+  - Test files created: N/A (E2E testing handled fully by ).
   - Known regressions: None.
 
 **Credentials to test flow:**
@@ -132,4 +139,4 @@ React, FastAPI, MongoDB, Resend API, ReportLab/pypdf, Emergent Universal Key (),
   - Customer:  / 
 
 **What agent forgot to execute**
-Nothing. All planned tasks for Phase 2 and the requested memory/performance enhancements were implemented and tested successfully. The agent is currently blocked waiting for the user's response to proceed to Phase 3.</analysis>
+Nothing. All tasks requested by the user, including the 4 original audit phases, deployment fixes, Gemini model configurations, copywriting updates, and the complex coupon system were implemented and heavily tested via .</analysis>

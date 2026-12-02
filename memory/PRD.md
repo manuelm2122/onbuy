@@ -235,3 +235,8 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Público: GET /api/public/promo (cupón `featured` vigente más reciente). El asistente web lo menciona al preguntar por descuentos.
 - Frontend: AdminCoupons.jsx + CouponFormDialog.jsx (pestaña Cupones), CouponBox.jsx (caja de cupón animada en PaymentDialog), PromoBanner.jsx (banner ámbar en /asesoria-legal y en el panel del cliente; guarda el código en localStorage `obs-coupon` y se aplica solo en el pago).
 - Limitaciones: el límite de usos totales se comprueba al validar y el uso se cuenta al completarse el pago, así que con pagos simultáneos o solicitudes manuales pendientes puede superarse por poco; no probado con PayPal real (sin credenciales en preview); los cupones solo aplican a la asesoría legal (las auditorías no se pagan en línea).
+
+## 2026-12-02 — Expediente para presentar (CaseBundle.jsx)
+- Diálogo responsive (sin desborde horizontal, nombres largos truncados, lista de anexos con scroll interno).
+- Checkbox "Seleccionar todos / Deseleccionar todos"; por defecto ningún anexo seleccionado.
+- Verificado con captura en 390px y 1920px usando una lista simulada de 46 archivos.
