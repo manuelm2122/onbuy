@@ -45,7 +45,7 @@ const CaseItem = ({ c, active, isAdmin, onOpen, onDelete }) => (
 );
 
 export const CaseList = ({ cases, selectedId, isAdmin, onOpen, onDelete, onNew }) => (
-  <div className="bg-white border border-slate-200 flex flex-col h-[72vh]">
+  <div className="bg-white border border-slate-200 flex flex-col max-h-[45dvh] lg:max-h-none lg:h-[72vh] lg:min-h-[600px]">
     <div className="p-4 border-b border-slate-100 flex items-center justify-between">
       <h3 className="font-heading font-bold text-[#0F172A] text-sm flex items-center gap-2">
         <Scale size={16} className="text-[#0284C7]" /> Casos

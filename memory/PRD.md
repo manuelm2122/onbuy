@@ -240,3 +240,9 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Diálogo responsive (sin desborde horizontal, nombres largos truncados, lista de anexos con scroll interno).
 - Checkbox "Seleccionar todos / Deseleccionar todos"; por defecto ningún anexo seleccionado.
 - Verificado con captura en 390px y 1920px usando una lista simulada de 46 archivos.
+
+## 2026-12-02 — Anexos y revisión responsive (iteraciones 39-41)
+- Vista previa de anexos: etiquetas únicas tras el 26 (AA, AB…), igual que el PDF (backend ya era correcto).
+- Diálogo base (ui/dialog.jsx): ancho calc(100vw-1.5rem), max-h 92dvh, sin desborde horizontal, título sin solaparse con la X.
+- Registro de pagos: resumen apilado en móvil. Archivos de ejemplo: filas apiladas en móvil. Stats del hero de auditorías sin recorte.
+- Chat del caso en móvil: cabecera compacta (botones solo icono <640px), lista de casos max 45dvh, panel de chat 88dvh/min 600px.

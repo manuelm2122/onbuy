@@ -1,0 +1,27 @@
+{
+  "summary": "Frontend-only responsive testing of the consulting/chat case view for CLIENTE and ADMIN after iter-40 fix. Measured [data-testid=case-messages] height at 8 viewports (320→1920) for both roles, verified mobile header behaviour (icon-only vs text, titles/aria-labels), credits bar, chat composer and desktop regression. All dialogs (library, generate-image, edit-case, case-tools) open correctly from the mobile header. No horizontal page overflow at any viewport. Only ONE edge-case regression found: client case-messages height at 1024x768 = 238px (below 250px threshold).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CaseMessages (client role, lg desktop breakpoint, short viewport)", "issue": "At viewport 1024x768 the client's [data-testid=case-messages] measures 238px, below the required 250px. All other viewports pass (client: 320=309, 360=360, 375=423, 414=514, 768=624, 1366=320, 1920=545). Admin at 1024x768 is 305px. The client view is more compressed because CaseCreditsBar + CaseHeader consume extra vertical space inside lg:h-[72vh] (~553px of a 768-tall window). Suggest raising min-height or switching to dvh for the messages area on lg when viewport height is short, e.g. lg:h-[max(72vh,600px)] or add min-h-[300px] to the messages pane.", "selector": "[data-testid=case-messages]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: raise min-height of client [data-testid=case-messages] on lg breakpoint so that at 1024x768 (short desktops/landscape tablets) it still shows >= 250px. Admin side is already fine (305px)."
+  ],
+  "critical_code_review_comments": [
+    "CaseHeader.jsx: well-structured; icons expose title + aria-label; text is hidden with sm:inline. case-tools-btn keeps 'Herramientas' label as required.",
+    "AdminConsulting container uses h-[88dvh] min-h-[600px] lg:h-[72vh]; the lg rule (72vh) can produce <600px on short desktop/landscape-tablet windows for the client role because credits bar eats space. Consider min-h on messages area instead of only on the container."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "~96% (15/16 messages-height checks pass; all header/composer/credits/overflow checks pass)"},
+  "test_credentials": "Used admin@onbuysolutions.com / OnBuy2026! and cliente.prueba@ejemplo.com / Cliente2026! from /app/memory/test_credentials.md",
+  "seed_data_creation": "None. Did not send chat messages nor generate final report (consumption avoided per request). Did open & immediately close library/generate-image/edit-case/case-tools dialogs.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Measurements (messagesH px) — client: 320=309, 360=360, 375=423, 414=514, 768=624, 1024=238, 1366=320, 1920=545. admin: 320=384, 360=435, 375=499, 414=573, 768=691, 1024=305, 1366=387, 1920=612. cases-list height at mobile 320=394, 360=466, 375=518, 414=578 (<45dvh of each window). No horizontal overflow at any viewport (pageScrollW == pageClientW everywhere). Header @320 and @375 shows icon-only buttons (final-report w=37, library w=39, generate-image w=39) with correct title/aria-label; case-tools keeps 'Herramientas' text (w=143); case-status-select & edit-case-btn visible and functional. case-chat-input visible and fits panel (w=154@320, w=209@375). Credits bar visible with text 'Te quedan 714 de 875 créditos' and link. case-pay-btn / case-recharge-btn not rendered in this account (quota OK, so expected). All 4 header dialogs open correctly (verified by [role=dialog] text content).",
+  "rca of the issue": "Client case-messages at 1024x768 = 238px: at lg breakpoint, container becomes h-[72vh]=553px. For the client role, inside that height the CaseCreditsBar (~76px) + CaseHeader (~56px) + CaseComposer (~60px) + paddings consume ~315px, leaving 238px for messages. Admin has no credits bar, so it keeps 305px. Fix: add min-h on the messages pane itself or widen container min-height for lg when viewport height < 820."
+}
