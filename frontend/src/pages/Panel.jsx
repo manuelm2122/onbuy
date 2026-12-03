@@ -39,6 +39,7 @@ import {
   AdminAuditClients,
   AdminCoupons,
   AdminPerformance,
+  AdminSocial,
 } from "@/components/adminTabs";
 import { api, BACKEND_URL, formatApiErrorDetail } from "@/lib/api";
 
@@ -395,6 +396,11 @@ export default function Panel() {
               </TabsTrigger>
             )}
             {user?.role === "admin" && (
+              <TabsTrigger value="redes" data-testid="tab-redes-admin" className="px-6 py-2.5 text-sm data-[state=active]:bg-[#0F172A] data-[state=active]:text-white">
+                Redes sociales
+              </TabsTrigger>
+            )}
+            {user?.role === "admin" && (
               <TabsTrigger value="rendimiento" data-testid="tab-rendimiento-admin" className="px-6 py-2.5 text-sm data-[state=active]:bg-[#0F172A] data-[state=active]:text-white">
                 Rendimiento
                 {perfLevel !== "normal" && (
@@ -619,6 +625,11 @@ export default function Panel() {
           {user?.role === "admin" && (
             <TabsContent value="blog" className="mt-8">
               <AdminBlog />
+            </TabsContent>
+          )}
+          {user?.role === "admin" && (
+            <TabsContent value="redes" className="mt-8">
+              <AdminSocial />
             </TabsContent>
           )}
           {user?.role === "admin" && (

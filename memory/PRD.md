@@ -308,3 +308,10 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Pasar documentos: POST /api/admin/audit-clients/{id}/files/import {audit_id} copia los archivos del cliente a la auditoría (db.documents, clasificación con IA en segundo plano), sin duplicar (imported_to).
 - No probado en pantalla: fila de seguimientos con datos reales en la UI (el backend sí), guardar el tarifario desde el diálogo, publicar el informe desde una auditoría analizada (solo las validaciones).
 - Pendiente menor: aviso de consola «span dentro de option» (no localizado; no afecta).
+
+## 2026-12-03 — Pestaña «Redes sociales» (kit fijo, solo frontend; verificado con captura propia en 1920 y 390 px, sin agente de pruebas)
+- Decisiones del usuario: kit fijo ya preparado (sin generador), solo marca OnBuySolutions, 7 redes (TikTok, Instagram, Facebook, X, LinkedIn, YouTube, WhatsApp Business), con hashtags/palabras clave y 3 primeras publicaciones por red.
+- components/AdminSocial.jsx (pestaña tab-redes-admin, desplegable social-network-select) + constants/socialKit.js (textos, límites de caracteres por campo).
+- Imágenes en frontend/public/social/: perfil.jpg (1080×1080, el logo OB existente ampliado) y banners facebook 1640×624, x 1500×500, linkedin 1128×191, youtube 2560×1440. TikTok, Instagram y WhatsApp Business no llevan banner.
+- Para regenerar los banners (otro lema o medidas): python3 scripts/make_social_kit.py (fondo generado con IA en scripts/fonts/bg.jpeg, tipografía Outfit).
+- Límites de caracteres y medidas tomados de conocimiento general de cada red, no verificados contra su documentación actual.
