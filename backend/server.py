@@ -21,6 +21,7 @@ from routes.payments import router as payments_router
 from routes.blog import router as blog_router, seed_blog
 from routes.mail import router as mail_router
 from routes.audit_clients import router as audit_clients_router, public_router as audit_intake_router
+from routes.audit_followup import router as audit_followup_router
 from routes.audit_portal import router as audit_portal_router, public_router as audit_portal_public_router
 from routes.assistant import router as assistant_router
 from routes.case_tools import router as case_tools_router, reminder_loop
@@ -43,6 +44,7 @@ api_router.include_router(blog_router)
 api_router.include_router(mail_router)
 api_router.include_router(audit_clients_router)
 api_router.include_router(audit_portal_router)
+api_router.include_router(audit_followup_router)
 api_router.include_router(audit_portal_public_router)
 api_router.include_router(audit_intake_router)
 api_router.include_router(assistant_router)

@@ -1,0 +1,30 @@
+{
+  "summary": "Tested Phase 2 of Auditorías CRM (audit-portal) end-to-end. Backend: created /app/backend/tests/test_audit_portal.py with 28 pytest cases — ALL PASS. Coverage: (a) GET /public/audit-intake/{token}/portal returns {portal:null} with no data & no quote, returns portal when quote 'enviada'/completed link, 404 on invalid/revoked token, bank_account hidden until accepted; (b) POST .../quotes/{qid}/accept: happy-path (status→aceptada, resolved_at set, stage→aceptado, history logged, idempotent), 400 on draft/expired, 400/404 cross-client & unknown-quote; (c) GET .../quotes/{qid}/pdf returns %PDF for sent/accepted, 404 for draft & cross-client; (d) POST .../payment-reported: 400 before accept, 200 & status→reportado after, idempotent, does NOT regress 'aprobado'→'reportado'; (e) Admin POST /admin/audit-clients/{id}/payment advances to en_proceso + enables documents; PUT required-docs preserves existing ids and generates new ones; GET /portal; all three return 401 anon / 403 non-admin; (f) POST /public/audit-intake/{token}/documents: 403 before approval, 400 .exe & empty, 200 marks required doc received and files listed, unknown/empty req_id → others bucket, admin GET downloads, DELETE by other-client token returns 404, admin DELETE works; (g) revoked token returns 404 (or 429 on rate-limit saturation) across all public endpoints. Frontend (Playwright): public /auditoria/datos/{token} at 390px — portal-quote renders with correct total (S/ 2,360.00), 4 steps, accept-btn disabled until agree-checkbox, after accept shows portal-quote-accepted + portal-payment with portal-bank-account + portal-voucher-whatsapp-link + portal-paid-btn; clicking 'He pagado' triggers 200 on /payment-reported and shows portal-payment-reported; after admin approves + adds required-doc, reload shows portal-payment-approved + portal-documents + portal-doc-{id}; uploading a PDF via portal-doc-input flips status to 'Recibido' and lists portal-file-{id}; portal-doc-otros row visible; steps state sequence done/done/done/current; no horizontal overflow at 390px. Admin panel (ClientDetail): audit-client-detail + client-payment (status + approve → 'Aprobado' + revert-btn) + client-required-docs (10 base-doc chips + custom-input/add-btn) + client-messages (7 templates in select, default text contains client name + company, template change updates text, whatsapp-link uses wa.me/<phone>, email-link is mailto with subject) + intake-link row shows URL/copy/WA. No defects.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_audit_portal.py",
+    "/app/test_reports/pytest/audit_portal.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "build_portal exposes bank_account only when accepted quote exists — correct; whatsapp_number still returned always (used for the 'Enviar voucher' CTA) which is fine since it's configured in Admin→Settings.",
+    "portal_accept_quote uses atomic update_one with 'status: enviada, valid_until>=now' as claim-check; modified_count==0 path re-reads to distinguish 'already aceptada' (idempotent 200) from expired/missing (400). Clean.",
+    "portal_payment_reported update_one condition `{payment.status: {$nin: [reportado, aprobado]}}` prevents regression from aprobado — verified by test.",
+    "portal_upload: req matched by id; if req_id is empty or unknown, file goes to 'others' bucket — intentional and tested.",
+    "_remove_file sets docs_notified=false so the completion-email can re-fire if docs are re-completed — nice touch.",
+    "Rate-limit per IP applies to every public endpoint (view 60/10m, action 20/10m, upload 150/10m, pdf 30/10m) — tests on preview may see 429 when iterated; explicitly handled by expecting 404∨429 in one assertion.",
+    "MAX_FILES_PER_CLIENT=400 enforced; MAX_FILE_SIZE check returns 413 before persistence — good.",
+    "Public DELETE on file uploaded by admin (source≠'enlace') returns 403 — prevents the client from removing admin-provided docs."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_audit_portal.py"
+  ],
+  "success_rate": {"backend": "100% (28/28)", "frontend": "100% (portal public flow + admin ClientDetail)"},
+  "test_credentials": "Admin admin@onbuysolutions.com/OnBuy2026!; Cliente cliente.prueba@ejemplo.com/Cliente2026!",
+  "seed_data_creation": "Created and deleted multiple TEST_UI*/TEST_Admin*/TEST_Portal* audit clients (plus their links/quotes/files) during backend and UI runs. 'Fase Dos Demo' and 'TEST Juan Soto' preserved as instructed. No real/seed data touched.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Phase 2 regression file: /app/backend/tests/test_audit_portal.py (run with: pytest backend/tests/test_audit_portal.py -n 0). Combined with iteration_47's test_audit_clients.py these cover all admin+public audit flows. Watch for 429 rate-limits (audit_portal_action 20/10min; audit_intake 10/10min) — tests cap the number of accept/payment-reported POSTs; last test accepts (404∨429) on revoked-token endpoints. Preview has no Resend key so notification emails are no-op (not a bug).",
+  "rca of the issue": "N/A — no defects found."
+}

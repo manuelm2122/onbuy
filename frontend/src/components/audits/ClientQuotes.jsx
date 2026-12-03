@@ -3,7 +3,7 @@ import { Plus, Trash2, Download, Send, Check, X, Ban, Pencil, FileText } from "l
 import { toast } from "sonner";
 import { api, formatApiErrorDetail } from "@/lib/api";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { QUOTE_STATUS, badgeCls, cardCls, inputCls, labelCls, money, fmtDate } from "@/components/audits/auditMeta";
+import { QUOTE_STATUS, badgeCls, cardCls, inputCls, labelCls, money, fmtDate, suggestRate } from "@/components/audits/auditMeta";
 
 const IGV = 0.18;
 const blank = (client) => ({
@@ -21,11 +21,17 @@ const totals = (form) => {
 const QuoteDialog = ({ client, editing, open, onOpenChange, onSaved }) => {
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [tiers, setTiers] = useState([]);
+  const [calc, setCalc] = useState({ units: client.units || "", years: 1 });
+  useEffect(() => {
+    if (open) api.get("/admin/audit-tools/rates").then(({ data }) => setTiers(data.tiers)).catch(() => {});
+  }, [open]);
   useEffect(() => {
     if (open) setForm(editing ? { ...editing, items: editing.items.map((i) => ({ ...i })), discount: editing.discount || "" } : blank(client));
   }, [open, editing, client]);
   if (!form) return null;
   const t = totals(form);
+  const suggestion = suggestRate(tiers, calc.units, calc.years);
   const setItem = (idx, key, value) => setForm({ ...form, items: form.items.map((it, i) => (i === idx ? { ...it, [key]: value } : it)) });
   const save = async (e) => {
     e.preventDefault();
@@ -57,6 +63,22 @@ const QuoteDialog = ({ client, editing, open, onOpenChange, onSaved }) => {
           <DialogDescription>Los importes se ingresan en soles con IGV incluido; el desglose se calcula solo.</DialogDescription>
         </DialogHeader>
         <form onSubmit={save} className="space-y-4">
+          {!editing && tiers.length > 0 && (
+            <div className="bg-sky-50 border border-sky-200 p-3 flex items-end gap-3 flex-wrap" data-testid="quote-rate-suggest">
+              <div className="w-24">
+                <label className={labelCls}>Unidades</label>
+                <input type="number" min="1" value={calc.units} onChange={(e) => setCalc({ ...calc, units: e.target.value })} data-testid="quote-rate-units-input" className={inputCls} />
+              </div>
+              <div className="w-24">
+                <label className={labelCls}>Años a auditar</label>
+                <input type="number" min="1" value={calc.years} onChange={(e) => setCalc({ ...calc, years: e.target.value })} data-testid="quote-rate-years-input" className={inputCls} />
+              </div>
+              <p className="text-sm text-slate-700 flex-1 min-w-[140px] pb-2" data-testid="quote-rate-result">
+                {suggestion ? <>Precio sugerido: <b className="text-[#0F172A]">{money(suggestion)}</b></> : calc.units ? "Fuera del tarifario: cotiza a medida." : "Indica las unidades para sugerir un precio."}
+              </p>
+              <button type="button" disabled={!suggestion} onClick={() => setItem(0, "amount", String(suggestion))} data-testid="quote-rate-apply-btn" className="mb-1 border border-[#0284C7] text-[#0284C7] hover:bg-white disabled:opacity-40 font-semibold px-4 py-2 rounded-full text-xs transition-colors">Usar este precio</button>
+            </div>
+          )}
           <div className="space-y-2">
             <p className={labelCls}>Conceptos</p>
             {form.items.map((it, i) => (

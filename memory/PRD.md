@@ -289,3 +289,13 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Entrega del informe por el mismo enlace, sin cuenta.
 - Decisiones fijas: cotizaciones solo en soles; el precio ingresado incluye IGV.
 - No tocar: aviso de lint ephemeral-upload-storage en routes/audits.py (VPS con disco persistente). No regenerar requirements.txt con pip freeze.
+
+## 2026-12-03 — Auditorías, Fase 2 (HECHA, iteración 48: backend 28/28, interfaz sin fallos)
+- El mismo enlace /auditoria/datos/:token es el portal del cliente, sin cuenta (components/audits/portal/*): pasos Datos → Cotización → Pago → Documentos.
+- Backend routes/audit_portal.py. Público: GET /api/public/audit-intake/{token}/portal, POST .../quotes/{id}/accept (solo cotización «enviada» vigente; cliente → «aceptado»), GET .../quotes/{id}/pdf, POST .../payment-reported, POST/DELETE .../documents. Admin: GET /api/admin/audit-clients/{id}/portal, POST /{id}/payment {pendiente|aprobado} (aprobado → «en_proceso» y habilita la subida), PUT /{id}/required-docs, GET/DELETE /{id}/files/{file_id}.
+- Datos: audit_clients.payment {status pendiente|reportado|aprobado, reported_at, approved_at}, audit_clients.required_docs [{id, name, received}], colección audit_client_files {client_id, req_id, filename, stored_name, size, source}; archivos en uploads/audit_clients/{client_id}/ (20 MB por archivo, máx. 400 por cliente).
+- Cuenta bancaria y WhatsApp del voucher: Configuración (bank_account_pen, whatsapp_number), hoy FICTICIOS. La cuenta solo se muestra tras aceptar.
+- Ficha del cliente: tarjetas Pago, Documentos requeridos (lista base BASE_DOCS + personalizados, marcar recibido a mano) y Mensajes (7 plantillas en auditMeta.TEMPLATES; abren WhatsApp o correo con el texto listo, nada se envía solo).
+- Avisos por correo al admin al aceptar, al avisar pago y al completar documentos: NO verificados (sin clave de Resend en preview).
+- No hecho: pasar los archivos subidos por el cliente a la auditoría para el análisis con IA (hoy se descargan desde la ficha); al eliminar una ficha sus archivos se conservan en disco.
+- Queda un cliente de demostración «Fase Dos Demo» (se puede borrar).

@@ -97,6 +97,12 @@ export const TEMPLATES = {
   entrega: {
     label: "Entregar informe",
     subject: (c) => `Informe de auditoría de ${c.company}`,
-    body: (c) => `Hola ${c.name}, el informe de la auditoría de ${c.company} está listo. Te lo enviamos adjunto a este mensaje. Si quieres, coordinamos una reunión para revisarlo juntos.`,
+    body: (c) => `Hola ${c.name}, el informe de la auditoría de ${c.company} está listo. Puedes descargarlo desde tu enlace, sin crear una cuenta:\n${c.url}\n\nSi quieres, coordinamos una reunión para revisarlo juntos.`,
   },
+};
+
+export const CHARGE_KINDS = { adelanto: "Adelanto", saldo: "Saldo", otro: "Otro" };
+export const suggestRate = (tiers, units, years) => {
+  const tier = [...tiers].sort((a, b) => a.up_to - b.up_to).find((t) => Number(units) <= t.up_to);
+  return tier && Number(units) >= 1 ? tier.price * Math.max(1, Number(years) || 1) : null;
 };

@@ -202,8 +202,8 @@ export const ClientDetail = ({ clientId, initial, onBack, onChanged, onOpenCase 
             </ul>
           </div>
           <ClientQuotes client={detail.client} quotes={detail.quotes} onChanged={refresh} />
-          {portal && <ClientProgress clientId={id} portal={portal} onPortal={setPortal} onChanged={refresh} />}
-          {portal && <ClientMessages client={detail.client} portal={portal} links={detail.links} />}
+          {portal && <ClientProgress clientId={id} portal={portal} audits={detail.audits} onPortal={setPortal} onChanged={refresh} />}
+          {portal && <ClientMessages client={detail.client} portal={portal} links={detail.links} initialTemplate={initial.followTemplate} />}
           <ClientAudits key={detail.client.id} client={detail.client} audits={detail.audits} onChanged={refresh} />
           <div className={cardCls} data-testid="client-history">
             <h3 className="font-heading font-bold text-[#0F172A] flex items-center gap-2"><History size={17} className="text-[#0284C7]" /> Historial</h3>

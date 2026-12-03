@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Search, Link2 } from "lucide-react";
+import { Plus, Search, Link2, Calculator } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { STAGES, EMPTY_CLIENT, badgeCls } from "@/components/audits/auditMeta";
 import { ClientDetail } from "@/components/audits/ClientDetail";
 import { LinkRow, createIntakeLink } from "@/components/audits/IntakeLinks";
+import { Followups, RatesDialog } from "@/components/audits/Followups";
 
 const SEARCH_KEYS = ["full_name", "company_name", "email", "dni", "company_ruc", "phone", "district"];
 const norm = (v) => (v || "").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -15,10 +16,13 @@ export const AdminAuditClients = ({ onOpenCase }) => {
   const [open, setOpen] = useState(null);
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState("");
+  const [follow, setFollow] = useState(null);
+  const [rates, setRates] = useState(false);
 
   const load = useCallback(() => {
     api.get("/admin/audit-clients").then(({ data }) => setClients(data)).catch(() => toast.error("No se pudieron cargar los clientes"));
     api.get("/admin/audit-clients/links").then(({ data }) => setLinks(data)).catch(() => {});
+    api.get("/admin/audit-tools/followups").then(({ data }) => setFollow(data)).catch(() => {});
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -32,8 +36,12 @@ export const AdminAuditClients = ({ onOpenCase }) => {
   const newProspectLink = async () => (await createIntakeLink({})) && load();
   const chip = (active) => `px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${active ? "bg-[#0F172A] text-white border-[#0F172A]" : "bg-white text-slate-600 border-slate-200 hover:border-[#0284C7]"}`;
 
+  const openFollow = (f) => setOpen({ ...(clients || []).find((c) => c.id === f.client_id), followTemplate: f.template });
+
   return (
     <div className="space-y-6">
+      <Followups data={follow} onOpen={openFollow} />
+      <RatesDialog open={rates} onOpenChange={setRates} />
       <div className="bg-white border border-slate-200" data-testid="admin-audit-clients">
         <div className="p-4 sm:p-6 border-b border-slate-200 space-y-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -42,6 +50,9 @@ export const AdminAuditClients = ({ onOpenCase }) => {
               <p className="text-xs text-slate-500 mt-1">{clients?.length ?? 0} cliente(s) · cada uno con su ficha, cotizaciones, auditorías y expediente</p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
+              <button onClick={() => setRates(true)} data-testid="audit-rates-btn" className="inline-flex items-center gap-2 border border-slate-300 text-slate-600 hover:border-[#0284C7] hover:text-[#0284C7] font-semibold px-4 py-2.5 rounded-full text-sm transition-colors">
+                <Calculator size={15} /> Tarifario
+              </button>
               <button onClick={newProspectLink} data-testid="prospect-link-new-btn" className="inline-flex items-center gap-2 border border-[#0284C7] text-[#0284C7] hover:bg-sky-50 font-semibold px-4 py-2.5 rounded-full text-sm transition-colors">
                 <Link2 size={15} /> Enlace para prospecto
               </button>

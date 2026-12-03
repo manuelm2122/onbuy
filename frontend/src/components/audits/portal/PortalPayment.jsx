@@ -22,11 +22,19 @@ export const PortalPayment = ({ token, portal, onPortal }) => {
     }
   };
 
+  const { billing } = portal;
+  const balance = billing.paid > 0 && (
+    <p className="text-xs text-slate-600 mt-2" data-testid="portal-billing">
+      Pagos registrados: <b className="text-[#0F172A]">{money(billing.paid)}</b> · Saldo pendiente: <b className="text-[#0F172A]">{money(billing.balance)}</b>
+    </p>
+  );
   if (payment.status === "aprobado")
     return (
-      <p className="flex items-center gap-2 text-sm font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 p-4" data-testid="portal-payment-approved">
-        <CheckCircle2 size={17} className="shrink-0" /> Pago confirmado. Ya puedes subir tus documentos.
-      </p>
+      <div className="bg-emerald-50 border border-emerald-200 p-4" data-testid="portal-payment-approved">
+        <p className="flex items-center gap-2 text-sm font-semibold text-emerald-700"><CheckCircle2 size={17} className="shrink-0" /> Pago confirmado. Ya puedes subir tus documentos.</p>
+        {balance}
+        {billing.paid > 0 && billing.balance > 0 && <p className="text-xs text-slate-600 mt-1 break-words">Cuenta para el saldo: {payment.bank_account}</p>}
+      </div>
     );
 
   return (
@@ -37,6 +45,7 @@ export const PortalPayment = ({ token, portal, onPortal }) => {
         <p className="text-[10px] tracking-[0.15em] uppercase text-slate-500 font-semibold">Cuenta para el pago (soles)</p>
         <p className="text-sm text-[#0F172A] font-medium mt-1 break-words" data-testid="portal-bank-account">{payment.bank_account}</p>
         <p className="text-xs text-slate-500 mt-2">Total de la cotización: <b className="text-[#0F172A]">{money(quote.total)}</b></p>
+        {balance}
       </div>
       {payment.status === "reportado" && (
         <p className="mt-4 flex items-center gap-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 p-3" data-testid="portal-payment-reported">

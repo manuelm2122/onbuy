@@ -1,5 +1,6 @@
 import html
 import secrets
+import shutil
 import uuid
 from pathlib import Path
 from typing import List, Literal
@@ -9,8 +10,10 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPExcepti
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
+from ai_engine import classify_uploaded_documents
 from core import db, get_app_settings, EXT_MIME, MAX_FILE_SIZE, UPLOAD_DIR
 from email_service import send_email
+from pdf_report import build_audit_pdf
 from quote_pdf import build_quote_pdf
 from routes.audit_clients import _advance, _get_client, _log, _now, _oid, _open_link, _quote_out
 from security import get_current_user, rate_limit, require_admin
@@ -36,8 +39,24 @@ class RequiredDocsInput(BaseModel):
     items: List[RequiredDoc] = Field(max_length=60)
 
 
+class ChargeInput(BaseModel):
+    amount: float = Field(gt=0, le=10_000_000)
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    concept: Literal["adelanto", "saldo", "otro"] = "adelanto"
+    note: str = Field(default="", max_length=200)
+
+
+class ImportInput(BaseModel):
+    audit_id: str
+
+
+class ContactedInput(BaseModel):
+    template: str = Field(default="", max_length=80)
+
+
 def _file_out(f: dict) -> dict:
-    return {"id": str(f["_id"]), "filename": f["filename"], "size": f["size"], "created_at": f["created_at"], "source": f["source"]}
+    return {"id": str(f["_id"]), "filename": f["filename"], "size": f["size"], "created_at": f["created_at"], "source": f["source"],
+            "imported_to": f.get("imported_to", [])}
 
 
 async def _notify(background_tasks: BackgroundTasks, subject: str, text: str):
@@ -59,7 +78,11 @@ async def build_portal(client: dict) -> dict:
     quote = await _visible_quote(cid)
     accepted = bool(quote and quote["status"] == "aceptada")
     payment = client.get("payment") or {}
-    files = await db.audit_client_files.find({"client_id": cid}).sort("created_at", 1).to_list(MAX_FILES_PER_CLIENT)
+    stored = await db.audit_client_files.find({"client_id": cid}).sort("created_at", 1).to_list(MAX_FILES_PER_CLIENT + 50)
+    files = [f for f in stored if f.get("kind") != "informe"]
+    charges = client.get("charges") or []
+    total = quote["total"] if accepted else 0
+    paid = round(sum(c["amount"] for c in charges), 2)
     reqs = client.get("required_docs") or []
     ids = {r["id"] for r in reqs}
     items = []
@@ -77,6 +100,8 @@ async def build_portal(client: dict) -> dict:
             "enabled": payment.get("status") == "aprobado", "items": items,
             "others": [_file_out(f) for f in files if f["req_id"] not in ids],
         },
+        "billing": {"total": total, "paid": paid, "balance": round(max(total - paid, 0), 2), "charges": charges},
+        "reports": [_file_out(f) for f in stored if f.get("kind") == "informe"],
     }
 
 
@@ -149,6 +174,121 @@ async def delete_file(client_id: str, file_id: str, user: dict = Depends(get_cur
     require_admin(user)
     await _remove_file(await _client_file(client_id, file_id))
     return {"message": "Archivo eliminado"}
+
+
+@router.post("/{client_id}/charges")
+async def add_charge(client_id: str, data: ChargeInput, user: dict = Depends(get_current_user)):
+    require_admin(user)
+    client = await _get_client(client_id)
+    charge = {"id": secrets.token_hex(4), **data.model_dump(), "note": data.note.strip(), "created_at": _now(), "created_by": user["email"]}
+    await db.audit_clients.update_one({"_id": client["_id"]}, {"$push": {"charges": charge}, "$set": {"updated_at": _now()}})
+    await _log(client["_id"], f"Cobro registrado: {data.concept} por S/ {data.amount:.2f}")
+    return await build_portal(await _get_client(client_id))
+
+
+@router.delete("/{client_id}/charges/{charge_id}")
+async def remove_charge(client_id: str, charge_id: str, user: dict = Depends(get_current_user)):
+    require_admin(user)
+    client = await _get_client(client_id)
+    charge = next((c for c in client.get("charges") or [] if c["id"] == charge_id), None)
+    if not charge:
+        raise HTTPException(status_code=404, detail="Cobro no encontrado")
+    await db.audit_clients.update_one({"_id": client["_id"]}, {"$pull": {"charges": {"id": charge_id}}})
+    await _log(client["_id"], f"Cobro anulado: {charge['concept']} por S/ {charge['amount']:.2f}")
+    return await build_portal(await _get_client(client_id))
+
+
+@router.post("/{client_id}/contacted")
+async def mark_contacted(client_id: str, data: ContactedInput, user: dict = Depends(get_current_user)):
+    require_admin(user)
+    client = await _get_client(client_id)
+    await db.audit_clients.update_one({"_id": client["_id"]}, {"$set": {"last_contact_at": _now()}})
+    await _log(client["_id"], f"Mensaje abierto para enviar al cliente{f': {data.template}' if data.template else ''}")
+    return {"message": "Contacto registrado"}
+
+
+async def _client_audit(client_id: str, audit_id: str) -> dict:
+    audit = await db.audits.find_one({"_id": _oid(audit_id, "Auditoría"), "client_id": client_id})
+    if not audit:
+        raise HTTPException(status_code=404, detail="Auditoría no encontrada para este cliente")
+    return audit
+
+
+@router.post("/{client_id}/files/import")
+async def import_files(client_id: str, data: ImportInput, background_tasks: BackgroundTasks, user: dict = Depends(get_current_user)):
+    require_admin(user)
+    client = await _get_client(client_id)
+    audit = await _client_audit(client_id, data.audit_id)
+    files = await db.audit_client_files.find(
+        {"client_id": client_id, "kind": {"$ne": "informe"}, "imported_to": {"$ne": data.audit_id}}
+    ).to_list(MAX_FILES_PER_CLIENT)
+    audit_dir = UPLOAD_DIR / data.audit_id
+    audit_dir.mkdir(exist_ok=True)
+    created = []
+    for f in files:
+        source = FILES_DIR / client_id / f["stored_name"]
+        if not source.exists():
+            continue
+        target = audit_dir / f"{uuid.uuid4().hex}{Path(f['stored_name']).suffix}"
+        shutil.copyfile(source, target)
+        result = await db.documents.insert_one({
+            "audit_id": data.audit_id, "user_id": audit["user_id"], "filename": f["filename"], "stored_path": str(target),
+            "mime_type": f["mime_type"], "category": "clasificando", "size": f["size"], "created_at": _now(),
+        })
+        created.append(str(result.inserted_id))
+        await db.audit_client_files.update_one({"_id": f["_id"]}, {"$addToSet": {"imported_to": data.audit_id}})
+    if created:
+        background_tasks.add_task(classify_uploaded_documents, created)
+        await _log(client["_id"], f"{len(created)} documento(s) del cliente pasados a la auditoría «{audit['condominium_name']} — {audit['period']}»")
+    return {"imported": len(created), "portal": await build_portal(client)}
+
+
+@router.post("/{client_id}/report")
+async def deliver_report(client_id: str, file: UploadFile = File(None), audit_id: str = Form(""), user: dict = Depends(get_current_user)):
+    require_admin(user)
+    client = await _get_client(client_id)
+    if file is not None:
+        if Path(file.filename or "").suffix.lower() != ".pdf":
+            raise HTTPException(status_code=400, detail="El informe debe ser un archivo PDF")
+        content = await file.read(MAX_FILE_SIZE + 1)
+        if not content or len(content) > MAX_FILE_SIZE:
+            raise HTTPException(status_code=400, detail="El informe está vacío o supera los 20 MB")
+        filename = Path(file.filename).name[:200]
+    elif audit_id:
+        audit = await _client_audit(client_id, audit_id)
+        if not audit.get("analysis"):
+            raise HTTPException(status_code=400, detail="Esa auditoría aún no tiene un informe generado")
+        content = build_audit_pdf(audit, await db.documents.count_documents({"audit_id": audit_id}))
+        filename = f"Informe de auditoría — {audit['condominium_name']} ({audit['period']}).pdf".replace("/", "-")
+    else:
+        raise HTTPException(status_code=400, detail="Sube el PDF del informe o elige una auditoría con informe generado")
+    folder = FILES_DIR / client_id
+    folder.mkdir(parents=True, exist_ok=True)
+    stored_name = f"{uuid.uuid4().hex}.pdf"
+    (folder / stored_name).write_bytes(content)
+    now = _now()
+    await db.audit_client_files.insert_one({
+        "client_id": client_id, "req_id": "", "kind": "informe", "filename": filename, "stored_name": stored_name,
+        "mime_type": "application/pdf", "size": len(content), "source": "admin", "created_at": now,
+    })
+    await db.audit_clients.update_one({"_id": client["_id"]}, {"$set": {"report_delivered_at": now, "updated_at": now}})
+    await _log(client["_id"], f"Informe «{filename}» publicado en el enlace del cliente")
+    await _advance(client, "entregado", 5)
+    return await build_portal(await _get_client(client_id))
+
+
+@public_router.get("/{token}/reports/{file_id}", dependencies=[Depends(rate_limit("audit_portal_pdf", 30, 600))])
+async def portal_report(token: str, file_id: str):
+    _, client = await _portal_client(token)
+    cid = str(client["_id"])
+    f = await _client_file(cid, file_id)
+    path = FILES_DIR / cid / f["stored_name"]
+    if f.get("kind") != "informe" or not path.exists():
+        raise HTTPException(status_code=404, detail="Informe no encontrado")
+    if not client.get("report_downloaded_at"):
+        await db.audit_clients.update_one({"_id": client["_id"]}, {"$set": {"report_downloaded_at": _now()}})
+        await _log(client["_id"], "El cliente descargó su informe")
+    return FileResponse(path, media_type="application/pdf", filename=f["filename"])
 
 
 @public_router.get("/{token}/portal", dependencies=[Depends(rate_limit("audit_intake_view", 60, 600))])
