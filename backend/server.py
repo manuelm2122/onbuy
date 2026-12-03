@@ -25,6 +25,8 @@ from routes.assistant import router as assistant_router
 from routes.case_tools import router as case_tools_router, reminder_loop
 from routes.case_records import router as case_records_router
 from routes.coupons import router as coupons_router
+from routes.performance import router as performance_router
+from perf_monitor import RequestStatsMiddleware, monitor_loop
 
 app = FastAPI(title="OnBuySolutions API")
 
@@ -43,9 +45,11 @@ api_router.include_router(assistant_router)
 api_router.include_router(case_tools_router)
 api_router.include_router(case_records_router)
 api_router.include_router(coupons_router)
+api_router.include_router(performance_router)
 api_router.include_router(create_consulting_router(db, get_current_user, get_app_settings, UPLOAD_DIR))
 app.include_router(api_router)
 
+app.add_middleware(RequestStatsMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
@@ -65,6 +69,7 @@ async def startup():
     await ensure_indexes()
     await seed_blog()
     asyncio.create_task(reminder_loop())
+    asyncio.create_task(monitor_loop())
     await db.settings.update_one({"_id": "app"}, {"$unset": {"price_consulting": ""}})
     if not SAMPLES_DIR.exists() or not any(SAMPLES_DIR.iterdir()):
         from generate_samples import generate_all

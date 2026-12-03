@@ -38,6 +38,7 @@ import {
   AdminMail,
   AdminAuditClients,
   AdminCoupons,
+  AdminPerformance,
 } from "@/components/adminTabs";
 import { api, BACKEND_URL, formatApiErrorDetail } from "@/lib/api";
 
@@ -86,6 +87,7 @@ export default function Panel() {
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const [mailUnread, setMailUnread] = useState(0);
+  const [perfLevel, setPerfLevel] = useState("normal");
   const isAdmin = user?.role === "admin";
   const [tab, setTab] = useState(isAdmin ? "resumen" : "consultoria");
   const [openCaseId, setOpenCaseId] = useState(null);
@@ -141,7 +143,10 @@ export default function Panel() {
 
   useEffect(() => {
     if (user?.role !== "admin") return undefined;
-    const check = () => api.get("/admin/mail/meta").then(({ data }) => setMailUnread(data.unread)).catch(() => {});
+    const check = () => {
+      api.get("/admin/mail/meta").then(({ data }) => setMailUnread(data.unread)).catch(() => {});
+      api.get("/admin/performance/status").then(({ data }) => setPerfLevel(data.level)).catch(() => {});
+    };
     check();
     const timer = setInterval(check, 60000);
     return () => clearInterval(timer);
@@ -369,6 +374,19 @@ export default function Panel() {
               </TabsTrigger>
             )}
             {user?.role === "admin" && (
+              <TabsTrigger value="rendimiento" data-testid="tab-rendimiento-admin" className="px-6 py-2.5 text-sm data-[state=active]:bg-[#0F172A] data-[state=active]:text-white">
+                Rendimiento
+                {perfLevel !== "normal" && (
+                  <span
+                    className={`ml-2 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full ${perfLevel === "critical" ? "bg-red-600" : "bg-amber-500"}`}
+                    data-testid="tab-rendimiento-alert"
+                  >
+                    {perfLevel === "critical" ? "Crítico" : "Atención"}
+                  </span>
+                )}
+              </TabsTrigger>
+            )}
+            {user?.role === "admin" && (
               <TabsTrigger value="configuracion" data-testid="tab-configuracion-admin" className="px-6 py-2.5 text-sm data-[state=active]:bg-[#0F172A] data-[state=active]:text-white">
                 Configuración
               </TabsTrigger>
@@ -575,6 +593,11 @@ export default function Panel() {
           {user?.role === "admin" && (
             <TabsContent value="blog" className="mt-8">
               <AdminBlog />
+            </TabsContent>
+          )}
+          {user?.role === "admin" && (
+            <TabsContent value="rendimiento" className="mt-8">
+              <AdminPerformance />
             </TabsContent>
           )}
           {user?.role === "admin" && (

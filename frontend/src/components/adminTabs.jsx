@@ -28,3 +28,4 @@ export const AdminCoupons = lazyTab(() => import("@/components/AdminCoupons"), "
 export const AdminBlog = lazyTab(() => import("@/components/AdminBlog"), "AdminBlog");
 export const AdminMail = lazyTab(() => import("@/components/AdminMail"), "AdminMail");
 export const AdminAuditClients = lazyTab(() => import("@/components/AdminAuditClients"), "AdminAuditClients");
+export const AdminPerformance = lazyTab(() => import("@/components/AdminPerformance"), "AdminPerformance");
