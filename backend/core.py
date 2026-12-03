@@ -46,6 +46,7 @@ async def ensure_indexes():
     await db.audit_clients.create_index("email")
     await db.audit_links.create_index("token", unique=True)
     await db.audit_quotes.create_index("client_id")
+    await db.audit_client_files.create_index("client_id")
     await db.coupons.create_index("code", unique=True)
     await db.coupon_redemptions.create_index([("coupon_id", 1), ("user_id", 1)])
     await db.blog_posts.create_index("slug", unique=True)

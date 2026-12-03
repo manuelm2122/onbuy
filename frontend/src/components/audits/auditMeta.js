@@ -40,3 +40,63 @@ export const fmtDateTime = (iso) => new Date(iso).toLocaleString("es-PE", { day:
 export const intakeUrl = (token) => `${window.location.origin}/auditoria/datos/${token}`;
 export const intakeMessage = (token) =>
   `Hola, para preparar la cotización de tu auditoría necesitamos algunos datos. Complétalos en este enlace (toma unos 3 minutos): ${intakeUrl(token)}`;
+export const portalMessage = (token) => `Hola, este es tu enlace para seguir tu auditoría (cotización, pago y documentos): ${intakeUrl(token)}`;
+
+export const PAYMENT_STATUS = {
+  pendiente: { label: "Pendiente", cls: "bg-slate-100 text-slate-600" },
+  reportado: { label: "Por verificar", cls: "bg-amber-50 text-amber-700" },
+  aprobado: { label: "Aprobado", cls: "bg-emerald-50 text-emerald-700" },
+};
+
+export const BASE_DOCS = [
+  "Estados de cuenta bancarios del periodo",
+  "Recibos de cuotas de mantenimiento emitidos",
+  "Relación de pagos de los propietarios",
+  "Facturas y boletas de gastos",
+  "Recibos de luz, agua y gas de áreas comunes",
+  "Planilla y pagos del personal",
+  "Contratos con proveedores y administradora",
+  "Presupuesto aprobado del periodo",
+  "Actas de asamblea y de junta directiva",
+  "Balances o informes económicos presentados",
+];
+
+const bullets = (list) => list.map((d) => `• ${d}`).join("\n");
+
+export const TEMPLATES = {
+  enlace: {
+    label: "Enviar enlace para completar datos",
+    subject: (c) => `Datos para cotizar la auditoría de ${c.company}`,
+    body: (c) => `Hola ${c.name}, para preparar la cotización de la auditoría de ${c.company} necesitamos algunos datos. Complétalos en este enlace (toma unos 3 minutos, no necesitas crear una cuenta):\n${c.url}`,
+  },
+  cotizacion: {
+    label: "Enviar cotización",
+    subject: (c) => `Cotización ${c.number} — auditoría de ${c.company}`,
+    body: (c) => `Hola ${c.name}, ya está lista la cotización ${c.number} de la auditoría de ${c.company} por ${c.total} (IGV incluido), válida hasta el ${c.validUntil}.\n\nPuedes revisarla, descargarla en PDF y aceptarla en línea aquí:\n${c.url}`,
+  },
+  recordar_cotizacion: {
+    label: "Recordar cotización sin respuesta",
+    subject: (c) => `Tu cotización ${c.number} sigue disponible`,
+    body: (c) => `Hola ${c.name}, te recordamos que la cotización ${c.number} por ${c.total} vence el ${c.validUntil}. Si tienes alguna duda, con gusto la resolvemos. Puedes aceptarla aquí:\n${c.url}`,
+  },
+  pago: {
+    label: "Instrucciones de pago",
+    subject: (c) => `Instrucciones de pago — cotización ${c.number}`,
+    body: (c) => `Hola ${c.name}, gracias por aceptar la cotización ${c.number}. Para iniciar la auditoría realiza el pago en:\n${c.bank}\n\nLuego envíanos el voucher por WhatsApp y pulsa «He pagado» en tu enlace:\n${c.url}`,
+  },
+  documentos: {
+    label: "Pago confirmado: pedir documentos",
+    subject: (c) => `Pago confirmado — documentos para la auditoría de ${c.company}`,
+    body: (c) => `Hola ${c.name}, confirmamos tu pago. Para empezar la auditoría de ${c.company} necesitamos estos documentos:\n${bullets(c.required)}\n\nSúbelos desde tu enlace, sin crear una cuenta:\n${c.url}`,
+  },
+  recordar_documentos: {
+    label: "Recordar documentos pendientes",
+    subject: (c) => `Documentos pendientes — auditoría de ${c.company}`,
+    body: (c) => `Hola ${c.name}, para avanzar con la auditoría de ${c.company} aún nos falta recibir:\n${bullets(c.pending)}\n\nPuedes subirlos desde tu enlace:\n${c.url}`,
+  },
+  entrega: {
+    label: "Entregar informe",
+    subject: (c) => `Informe de auditoría de ${c.company}`,
+    body: (c) => `Hola ${c.name}, el informe de la auditoría de ${c.company} está listo. Te lo enviamos adjunto a este mensaje. Si quieres, coordinamos una reunión para revisarlo juntos.`,
+  },
+};

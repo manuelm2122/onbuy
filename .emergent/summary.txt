@@ -1,64 +1,72 @@
 <analysis>**original_problem_statement:** 
-Hola, quisiera trabajar en el proyecto adjunto para mejorarlo y modificarlo. El usuario solicitó auditar completamente el código base, categorizar los hallazgos y resolverlos divididos en 4 fases. En esta sesión, se completaron con éxito la Fase 3 (Datos y rendimiento) y la Fase 4 (Frontend). Además, el usuario solicitó implementar selectores de modelos de Gemini específicos por tarea, enfatizar los beneficios de la IA avanzada (Copywriting premium) y crear un sistema completo de Cupones de Descuento.
+El usuario solicitó continuar con la mejora de la aplicación OnBuySolutions tras completar las 4 fases de auditoría previas. En esta sesión, los requerimientos abarcaron múltiples áreas: correcciones de diseño responsive, un monitor de rendimiento en tiempo real para el servidor, mejoras en la estabilidad del chat de IA (evitar desconexiones por timeout), recolección de datos de facturación (Boleta/Factura) en el checkout, aislamiento de los chats de clientes en el panel de administrador y el inicio de un nuevo sistema CRM de Auditorías (Fase 1 completada) con generación de cotizaciones en PDF y recolección de datos mediante enlaces públicos.
 
 **PRODUCT REQUIREMENTS:**
-- Restructure website into a modern professional landing page for OnBuySolutions.
-- Implement Chat widget (AI Customer Service).
-- Differentiate paid AI consulting from free tools.
-- Audit and fix codebase in 4 systematic phases (All 4 Phases are now COMPLETED).
-- Integrate a robust Discount Coupons system (Admin & Checkout).
-- Assign specific AI models to different internal tasks to optimize costs and reasoning.
+- Corrección de interfaz responsive y errores en numeración de anexos del expediente.
+- Pestaña de rendimiento del servidor (CPU, RAM, Disco, Red) para el administrador.
+- Optimización de latencia en chat de IA (señales *keep-alive* para evitar el timeout del servidor web y reporte explícito de errores de cuota).
+- Sistema de recolección de datos de facturación (RUC, DNI, Razón Social) para transferencias y PayPal, integrados en WhatsApp y base de datos.
+- Aislamiento de chats de usuarios en el panel del administrador con un selector de clientes.
+- Sistema CRM para Auditorías dividido en fases (Fase 1 completada: unificación de pestañas, embudo de clientes, enlaces de recolección de datos iniciales y generador de cotizaciones en PDF calculando el IGV).
 
 **User's preferred language**: Spanish (ES). 
 **CRITICAL INSTRUCTION: You MUST respond in the user's preferred language (Spanish) ONLY. This includes your internal thoughts when communicating via ask_human or finish tools.**
 
 **what currently exists?** 
-A full-stack React + FastAPI + MongoDB application serving as a landing page and AI legal consulting platform. It features credit-based billing, Live Case Memory (Ficha Viva) for long conversations, task-specific Gemini models for different backend processes, a refactored and lazy-loaded frontend, and a fully functional Discount Coupons system (percentage, fixed amount, free cases, etc.).
+Una aplicación Full-Stack (React + FastAPI + MongoDB) que funciona como landing page, plataforma de consultoría legal con IA y CRM de auditorías. Incluye facturación por créditos, cupones de descuento, monitor de rendimiento del servidor (psutil), streaming de IA estabilizado con *keep-alive*, recolección de datos de comprobantes de pago y un CRM inicial para prospectos de auditoría con generación de cotizaciones automáticas.
 
 **Last working item**: 
-    - Last item agent was working: Implementation of the Discount Coupons system. This included the backend routes, Admin panel UI to create/manage coupons, a Promo Banner for visitors, checkout integration (calculating new prices, handling 100% off), and updating the AI chat's system prompt so it is aware of active public promos.
+    - Last item agent was working: Fase 1 del sistema de Auditorías. Se implementó una vista unificada con embudo de etapas para clientes, generación de un enlace público para recolectar datos iniciales (sin necesidad de cuenta) y un generador de cotizaciones en PDF que calcula el IGV automáticamente a partir de un monto total en Soles.
     - Status: USER VERIFICATION PENDING
     - Agent Testing Done: Y
-    - Which testing method agent to use? NA (Testing already done via  in )
+    - Which testing method agent to use? NA (Testing agent used up to Iteration 47)
     - User Testing Done: N
 
 **All Pending/In progress Issue list**: 
-  Issue 1: Heavy file processing (Videos / Huge PDFs > 19MB)
-     - Attempted fixes: None. Currently, large files travel inside the request payload. Proper handling requires the Google File API.
-     - Next debug checklist: Implement Google File API when the user decides to proceed.
-     - Why fix this issue and what will be achieved with the fix? Stable uploading and reading of massive files without causing timeouts.
-     - Status: BLOCKED (User explicitly deferred this in message #5 to focus on Phase 3 and 4).
+  Issue 1: Archivos pesados (Videos / PDFs > 19MB)
+     - Attempted fixes: Ninguno. Actualmente viajan en el payload de la request.
+     - Next debug checklist: Implementar Google File API cuando el usuario decida.
+     - Why fix this issue and what will be achieved with the fix? Estabilidad al subir archivos masivos sin timeout.
+     - Status: BLOCKED (El usuario lo postergó en sesiones anteriores).
      - Is recurring issue? N
      - Should Test frontend/backend/both after fix? Both
-     - Blocked on other issue: User decision and Google API Key.
+     - Blocked on other issue: Decisión del usuario.
 
-  *(CRITICAL NOTE: The lint warning  in  is INTENTIONALLY ignored. The user deploys on a VPS with persistent local storage. It blocks the  tool, but you MUST NOT attempt to migrate uploads to cloud object storage. Leave it as is).*
+  *(CRITICAL NOTE: El lint warning  en  es IGNORADO INTENCIONALMENTE. El usuario despliega en un VPS con almacenamiento local persistente. NO intentes migrar esto a object storage).*
 
 **In progress Task List**: 
-  None.
+  Ninguna. La Fase 1 de auditorías finalizó con éxito.
 
 **Upcoming and Future Tasks**
-  *P2 Enhancements (Requested/Mentioned in Audits but not yet prioritized)*:
-  - **Costo por caso (P2)**: Mostrar al administrador cuánto gasta la empresa en cada caso (ficha, lectura inicial y relecturas gratuitas).
-  - **Seguimiento por etapas (P2)**: Línea de tiempo visible del avance del caso para el cliente.
-  - **Security Findings outside phases (P2)**: Admin password stored in repo, backup restore issues (can be left half-finished), unencrypted keys in DB.
+  Task 1: Fase 2 del Sistema de Auditorías (P0)
+  - Aceptación de la cotización en línea (el cliente pulsa Aceptar en su enlace).
+  - Al aceptar, mostrar instrucciones de pago bancario y un botón He pagado (que permite enviar el voucher por WhatsApp).
+  - Subida de documentos requeridos por el enlace (sin crear cuenta).
+  - Mostrar lista de documentos requeridos (recibidos y pendientes).
+  - Plantillas de mensajes de WhatsApp y correo para distintas etapas.
+  
+  Task 2: Fase 3 del Sistema de Auditorías (P1)
+  - Tarifario base para cotizaciones.
+  - Recordatorios de seguimiento automáticos.
+  - Control de cobros (adelanto / saldo).
+  - Entrega del informe final mediante el mismo enlace.
+
+  Task 3: Enhancements del Panel Admin (P2)
+  - Costo por caso (mostrar al admin el gasto real de uso de IA por cliente).
+  - Seguimiento por etapas visible en el frontend del cliente.
 
 **Completed work in this session**
-- Phase 3 (Data & Performance): Cascade deletion for users (deletes cases, files, facts, payments, audits). Fixed N+1 queries in admin lists. Added DB indices (cases, payments, messages). Auto-reread costs are now absorbed by the company. (DONE)
-- Phase 4 (Frontend): Refactored the massive  into smaller modular subcomponents and hooks. Added . Implemented  for pages and admin tabs. Updated  (1.21.1) and  (7.18.7) to resolve vulnerabilities. (DONE)
-- Deployment Script Fix: Updated  to gracefully fallback to standard install if yarn install v1.22.22
-info No lockfile found.
-[1/4] Resolving packages...
-[2/4] Fetching packages...
-[3/4] Linking dependencies...
-[4/4] Building fresh packages...
-Done in 0.02s. fails due to library updates, fixing deployment blockers on the user's VPS. (DONE)
-- Task-specific Gemini Models: Added Admin settings to select models for Consulting (), Context Reading (), and Audits (). Dynamically recalculated token/credit rates based on Neon pricing. (DONE)
-- Premium AI Copywriting: Updated the Landing page, features list, chat widget, and admin panel to strongly emphasize the usage of premium, advanced AI models and cross-referencing capabilities vs free tools. (DONE)
-- Discount Coupons: Full system implemented including Admin CRUD, Promo Banners, Checkout redemption, 100% off logic (Free cases), and AI Chat awareness. (DONE)
+- Corrección de bugs en expedientes: numeración de anexos (AA, AB, etc.) y checkbox Seleccionar todos. (DONE)
+- Responsive: Corrección completa de desbordamientos en tablas, modales y vista móvil del chat. (DONE)
+- Monitor de Rendimiento: Pestaña Rendimiento para el administrador, midiendo CPU, RAM, Disco, Red y aplicación en tiempo real e históricos de 7 días. (DONE)
+- Fix de Dependencias: Solución al error de  en el VPS modificando la forma en que se actualiza  (sin usar pip freeze). (DONE)
+- Estabilidad de IA: Implementación de *keep-alive* (envío de espacios en blanco durante la generación) para evitar desconexiones por timeout de Nginx; reporte claro de errores de cuota/429. (DONE)
+- Datos de Facturación: Recolección de Boleta/Factura, DNI/RUC al pagar por Transferencia o PayPal. Los datos se autocompletan en el siguiente pago, se integran al mensaje de WhatsApp y muestran notificaciones de Comprobante pendiente de emitir en el panel. (DONE)
+- Aislamiento de Chats: Implementación de  para que el admin solo vea los chats de un usuario específico al seleccionarlo, asegurando privacidad. (DONE)
+- Auditorías Fase 1: CRM de clientes, embudo de etapas, enlaces de recolección de prospectos y generador de cotizaciones PDF. (DONE)
 
 **Earlier issues found/mentioned but not fixed**
-   - None (Aside from the deferred Heavy Files issue mentioned above).
+   - None (Aparte del manejo de archivos pesados ya mencionado).
 
 **Known issue recurrence from previous fork**
   - Issue recurrence in previous fork: 0
@@ -69,69 +77,69 @@ Done in 0.02s. fails due to library updates, fixing deployment blockers on the u
 
 
 **Key Technical Concepts**
-React, FastAPI, MongoDB, Resend API, PayPal, Emergent Universal Key (Gemini models), Credit-based billing, Discount Coupons logic, Lazy loading (), React Hooks.
+React, FastAPI, MongoDB,  (Rendimiento),  (PDFs), SSE (Streaming de IA con keep-alive), Emergent Universal Key (Gemini).
 
 **key DB schema**
-  - users: {email, name, role, password_hash, token_version}
-  - cases: {..., chat_credits, upload_cap_mb}
-  - coupons (NEW): {code, type, value, conditions, limits, active, public_promo}
-  - redemptions (NEW): {coupon_code, user_id, order_id, discount_usd, used_at}
+  - : {full_name, dni, email, stage, quotes: [], intake_links: []}
+  - : {..., billing_info: {doc_type, dni, ruc, business_name}, invoice_status}
+  - : {..., billing_prefill: {}}
 
 **changes in tech stack**
-  - Updated  to 1.21.1
-  - Updated  to 7.18.7
+  - Adición de librería  en el backend para monitoreo del servidor.
 
 **All files of reference** 
-  -  (New: Coupon endpoints)
-  -  (New: Modularized case management)
-  -  (New: Coupon Admin UI)
-  -  (Updated: Deployment script)
+  - 
+  - 
+  - 
+  - 
 
 **Areas that need refactoring**: 
-  - None currently. The massive  was successfully refactored into smaller components in this session.
+  - None.
 
 **key api endpoints**
+  -  (Actualizado con Keep-alive)
   - 
-  -  &  (New)
-  -  (Updated with AI model selectors)
+  - 
 
 **Critical Info for New Agent** 
-- **COMMUNICATION:** YOU MUST COMMUNICATE WITH THE USER IN SPANISH (ES).
-- **LINT WARNING TO IGNORE:** The error  in  **MUST NOT BE MIGRATED**. The user deploys on a VPS with persistent local storage. Ignore this warning entirely, even though it blocks the  tool.
-- The  script has been modified to handle strict  failures. If the user reports deployment issues, investigate the  sync state.
+- **COMMUNICATION:** DEBES COMUNICARTE CON EL USUARIO EN ESPAÑOL (ES).
+- **LINT WARNING:** IGNORA el error  en . No intentes migrar los archivos a object storage.
+- **REQUIREMENTS.TXT:** NO uses . Si necesitas añadir una dependencia, edita el archivo manualmente. Un error previo por uso de freeze rompió las integraciones en el VPS del usuario.
 
 **documents and test reports created in this job** 
-  -  (Phase 4 frontend refactor)
-  -  (Deployment script fix)
-  -  (Task-specific models)
-  -  (Premium Copywriting)
-  -  (Discount Coupons)
+  -  (Monitor de rendimiento)
+  -  (Streaming IA fix)
+  -  (Facturación checkout)
+  -  (Aislamiento chats clientes)
+  -  (Fase 1 Auditorías)
 
 **Last 10 User Messages and any pending HUMAN messages** 
- 1. User deferred heavy files, confirmed company pays auto-rereads, and approved starting Phase 3.
- 2. User approved moving to Phase 4.
- 3. User reported deployment script failing at step 4/6 ().
- 4. User provided  output again. Agent fixed .
- 5. User confirmed the script ran with warnings (no hay problema?). Agent assured it was normal fallback behavior.
- 6. User requested adding specific Gemini model selectors for quick-read (), audits (), and consulting (), adjusting credits based on Neon's price.
- 7. User asked to emphasize premium AI tools across the app to differentiate from free tools.
- 8. User requested a Discount Coupons system for the admin panel and visitor checkout.
- - **PENDING HUMAN MESSAGE:** None. Agent just summarized the successful implementation of the Discount Coupons system and is awaiting the user's verification or next request.
+ 1. User asked to investigate API timeout errors causing Reintentando loops in the AI Chat.
+ 2. Agent investigated and proposed 4 solutions (including keep-alive and strict error handling).
+ 3. User approved points 1 to 3.
+ 4. User requested adding billing data collection to Checkout (Transfer and PayPal) and prefilling it in WhatsApp messages.
+ 5. User clarified that data should be stored in DB and pre-filled for future checkouts.
+ 6. User requested isolating client chats in the Admin panel via a Client Picker selector.
+ 7. User requested a plan to improve the Audits section with a CRM, quote generator, and data collection link.
+ 8. Agent provided a 3-phase plan for the Audits section.
+ 9. User confirmed config details (Soles, IGV included, no account needed for uploads) and asked to start Phase 1.
+ 10. Agent implemented Phase 1, tested it, and handed off the task for Phase 2.
+ - **PENDING HUMAN MESSAGE:** Ninguno. El usuario debe iniciar solicitando la Fase 2 de las Auditorías.
 
 **Project Health Check:**
-- Frontend: Healthy (Refactored & Lazy loaded)
-- Backend: Healthy (Intentionally ignoring lint warning )
-- Database: Healthy (Indices added, Cascade deletions implemented)
+- Frontend: Healthy
+- Backend: Healthy
+- Database: Healthy
 
 **3rd Party Integrations** 
- - OpenAI / Claude / Gemini via **Emergent LLM Key** — Used for AI Consulting, Case Summarization, and Audits.
- - Resend (Emails) — Requires User API Key.
- - PayPal (Payments) — Requires User API Key.
+ - OpenAI / Claude / Gemini via **Emergent LLM Key**
+ - Resend (Emails) — Requires User API Key
+ - PayPal (Payments) — Requires User API Key
 
 **Testing status**
-  - Testing agent used after significant changes: YES (Iterations 34 through 38).
-  - Troubleshoot agent used after agent stuck in loop: NO.
-  - Test files created: N/A (E2E testing handled fully by ).
+  - Testing agent used after significant changes: YES
+  - Troubleshoot agent used after agent stuck in loop: NO
+  - Test files created: , 
   - Known regressions: None.
 
 **Credentials to test flow:**
@@ -139,4 +147,4 @@ React, FastAPI, MongoDB, Resend API, PayPal, Emergent Universal Key (Gemini mode
   - Customer:  / 
 
 **What agent forgot to execute**
-Nothing. All tasks requested by the user, including the 4 original audit phases, deployment fixes, Gemini model configurations, copywriting updates, and the complex coupon system were implemented and heavily tested via .</analysis>
+Nada. Todas las solicitudes del usuario fueron ejecutadas e implementadas con éxito a través de múltiples iteraciones.</analysis>

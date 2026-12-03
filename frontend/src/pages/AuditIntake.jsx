@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ClipboardList, FileText, Upload, FileCheck2, CheckCircle2, Loader2, AlertTriangle, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiErrorDetail } from "@/lib/api";
+import { AuditPortal } from "@/components/audits/portal/AuditPortal";
 
 const EMPTY = {
   full_name: "", dni: "", position: "", phone: "", email: "", company_name: "", company_ruc: "", company_address: "",
@@ -68,10 +69,16 @@ export default function AuditIntake() {
   const [form, setForm] = useState(EMPTY);
   const [showErrors, setShowErrors] = useState(false);
   const [sending, setSending] = useState(false);
+  const [portal, setPortal] = useState(null);
 
-  useEffect(() => {
-    api.get(`/public/audit-intake/${token}`)
-      .then(({ data }) => {
+  const load = useCallback(() => {
+    const base = `/public/audit-intake/${token}`;
+    return Promise.all([api.get(base), api.get(`${base}/portal`)])
+      .then(([{ data }, { data: p }]) => {
+        if (p.portal) {
+          setPortal(p.portal);
+          return setState("portal");
+        }
         if (data.submitted) return setState("done");
         const prefill = Object.fromEntries(Object.entries(data.prefill).filter(([, v]) => v));
         setForm((f) => ({ ...f, ...prefill, billing_doc: prefill.billing_doc || "boleta" }));
@@ -82,6 +89,7 @@ export default function AuditIntake() {
         setState("invalid");
       });
   }, [token]);
+  useEffect(() => { load(); }, [load]);
 
   const errors = showErrors ? validate(form) : {};
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -97,10 +105,10 @@ export default function AuditIntake() {
     setSending(true);
     try {
       await api.post(`/public/audit-intake/${token}`, { ...form, units: Number(form.units), email: form.email.trim() });
-      setState("done");
+      await load();
       window.scrollTo({ top: 0 });
     } catch (err) {
-      if (err.response?.status === 409) setState("done");
+      if (err.response?.status === 409) load();
       else toast.error(formatApiErrorDetail(err.response?.data?.detail) || "No se pudieron enviar los datos");
     } finally {
       setSending(false);
@@ -109,6 +117,7 @@ export default function AuditIntake() {
 
   if (state === "loading") return <Shell><div className="py-24 flex justify-center" data-testid="intake-loading"><Loader2 className="animate-spin text-[#0284C7]" size={26} /></div></Shell>;
   if (state === "invalid") return <Shell><Notice icon={AlertTriangle} tone="text-amber-500" title="Enlace no disponible" text={error} testid="intake-invalid" /></Shell>;
+  if (state === "portal") return <Shell><AuditPortal token={token} portal={portal} onPortal={setPortal} /></Shell>;
   if (state === "done")
     return (
       <Shell>

@@ -10,7 +10,7 @@ import uuid
 import pytest
 import requests
 
-BASE_URL = (os.environ.get("REACT_APP_BACKEND_URL") or "https://onbuy-consulting--9nuxfq4a.preview.emergentagent.com").rstrip("/")
+BASE_URL = (os.environ.get("REACT_APP_BACKEND_URL") or "https://onbuy-crm--1ar7zu5g.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
 INTERNAL = "http://localhost:8001/api"  # ingress blocks python-requests on webhook path for some flows
 

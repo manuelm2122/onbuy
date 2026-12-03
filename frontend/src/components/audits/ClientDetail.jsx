@@ -6,6 +6,8 @@ import { api, formatApiErrorDetail } from "@/lib/api";
 import { STAGES, cardCls, inputCls, labelCls, fmtDateTime } from "@/components/audits/auditMeta";
 import { LinkRow, createIntakeLink } from "@/components/audits/IntakeLinks";
 import { ClientQuotes } from "@/components/audits/ClientQuotes";
+import { ClientProgress } from "@/components/audits/ClientProgress";
+import { ClientMessages } from "@/components/audits/ClientMessages";
 
 const FIELDS = [
   ["full_name", "Nombres y apellidos", true],
@@ -152,12 +154,14 @@ export const ClientDetail = ({ clientId, initial, onBack, onChanged, onOpenCase 
   const [form, setForm] = useState(initial);
   const [detail, setDetail] = useState(null);
   const [id, setId] = useState(clientId);
+  const [portal, setPortal] = useState(null);
 
   const load = useCallback(async (cid) => {
     try {
-      const { data } = await api.get(`/admin/audit-clients/${cid}`);
+      const [{ data }, { data: p }] = await Promise.all([api.get(`/admin/audit-clients/${cid}`), api.get(`/admin/audit-clients/${cid}/portal`)]);
       setForm(data.client);
       setDetail(data);
+      setPortal(p);
     } catch {
       toast.error("No se pudo cargar la ficha");
     }
@@ -185,8 +189,8 @@ export const ClientDetail = ({ clientId, initial, onBack, onChanged, onOpenCase 
           <div className={cardCls} data-testid="client-links">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div>
-                <h3 className="font-heading font-bold text-[#0F172A] flex items-center gap-2"><Link2 size={17} className="text-[#0284C7]" /> Enlace para recolectar datos</h3>
-                <p className="text-xs text-slate-500 mt-1">El cliente completa sus datos para cotizar sin crear una cuenta. El enlace vence a los 30 días.</p>
+                <h3 className="font-heading font-bold text-[#0F172A] flex items-center gap-2"><Link2 size={17} className="text-[#0284C7]" /> Enlace del cliente</h3>
+                <p className="text-xs text-slate-500 mt-1">Con este enlace el cliente completa sus datos y luego ve su cotización, paga y sube documentos, sin crear una cuenta. Vence a los 30 días si no lo usa.</p>
               </div>
               <button type="button" onClick={newLink} data-testid="client-link-new-btn" className="inline-flex items-center gap-2 border border-[#0284C7] text-[#0284C7] hover:bg-sky-50 font-semibold px-4 py-2 rounded-full text-xs transition-colors">
                 <Link2 size={14} /> Generar enlace
@@ -198,6 +202,8 @@ export const ClientDetail = ({ clientId, initial, onBack, onChanged, onOpenCase 
             </ul>
           </div>
           <ClientQuotes client={detail.client} quotes={detail.quotes} onChanged={refresh} />
+          {portal && <ClientProgress clientId={id} portal={portal} onPortal={setPortal} onChanged={refresh} />}
+          {portal && <ClientMessages client={detail.client} portal={portal} links={detail.links} />}
           <ClientAudits key={detail.client.id} client={detail.client} audits={detail.audits} onChanged={refresh} />
           <div className={cardCls} data-testid="client-history">
             <h3 className="font-heading font-bold text-[#0F172A] flex items-center gap-2"><History size={17} className="text-[#0284C7]" /> Historial</h3>
