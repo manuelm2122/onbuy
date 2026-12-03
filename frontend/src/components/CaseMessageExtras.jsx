@@ -9,13 +9,13 @@ export const DeliveryStatus = ({ m, onRetry, onReport }) => {
   if (d.state === "retrying")
     return (
       <p className="mt-1.5 text-[11px] text-amber-600 flex items-center gap-1.5" data-testid={`delivery-retrying-${m.id}`}>
-        <Loader2 className="animate-spin" size={11} /> No se pudo enviar. Reintentando ({d.attempt}/{d.max})…
+        <Loader2 className="animate-spin" size={11} /> La respuesta tardó o se interrumpió. Reintentando ({d.attempt}/{d.max})…
       </p>
     );
   return (
     <div className="mt-1.5 flex flex-col items-end gap-1.5" data-testid={`delivery-failed-${m.id}`}>
       <p className="text-[11px] text-red-600 flex items-center gap-1.5 text-right">
-        <AlertCircle size={11} className="shrink-0" /> {d.canRetry ? "No se pudo enviar el mensaje." : d.error}
+        <AlertCircle size={11} className="shrink-0" /> <span data-testid={`delivery-error-${m.id}`}>{d.error}</span>
       </p>
       {d.canRetry && (
         <div className="flex flex-wrap justify-end gap-2">

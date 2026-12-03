@@ -32,6 +32,32 @@ logger = logging.getLogger(__name__)
 
 MAX_CASE_FILE_SIZE = 50 * 1024 * 1024
 AI_ERROR = "El servicio de IA no pudo completar la respuesta. Inténtalo de nuevo en unos segundos."
+KEEPALIVE = "\u200b"
+KEEPALIVE_SECONDS = 10
+STREAM_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+AI_FAILURES = (
+    (("429", "resource_exhausted", "ratelimit", "rate limit", "quota"),
+     "La IA rechazó la consulta por límite de uso o cuota agotada (error 429). Revisa el saldo o la cuota de la clave de IA.",
+     "El servicio de IA está saturado en este momento. Inténtalo de nuevo en unos minutos."),
+    (("401", "403", "api key", "api_key", "permission_denied", "unauthenticated", "authentication"),
+     "La IA rechazó la clave configurada (error de autenticación). Revisa la clave de IA en Configuración.",
+     "El servicio de IA no está disponible en este momento. Inténtalo más tarde."),
+    (("404", "not_found", "not found", "is not supported"),
+     "El modelo de IA configurado no está disponible (error 404). Revisa el modelo en Configuración.",
+     "El servicio de IA no está disponible en este momento. Inténtalo más tarde."),
+)
+
+
+def _ai_failure(error: Exception, is_admin: bool) -> str:
+    """Devuelve el aviso de error del chat; '[ERROR!]' marca fallos que no se arreglan reintentando."""
+    detail = str(error)
+    low = detail.lower()
+    for needles, admin_msg, client_msg in AI_FAILURES:
+        if any(n in low for n in needles):
+            return f"\n\n[ERROR!] {admin_msg if is_admin else client_msg}"
+    if is_admin:
+        return f"\n\n[ERROR] {AI_ERROR} Detalle: {' '.join(detail.split())[:200]}"
+    return f"\n\n[ERROR] {AI_ERROR}"
 IMAGE_MODEL = "gemini-3.1-flash-image-preview"
 HISTORY_MESSAGES = 24
 HISTORY_CHARS = 12000
@@ -259,14 +285,17 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
     cases_dir.mkdir(exist_ok=True)
     _inflight = {}
     _busy = set()
+    _failures = {}
 
     async def _wait_reply(task, case_id: str, client_msg_id: str):
-        await asyncio.wait({task})
+        yield KEEPALIVE
+        while not (await asyncio.wait({task}, timeout=KEEPALIVE_SECONDS))[0]:
+            yield KEEPALIVE
         reply = await db.case_messages.find_one({"case_id": case_id, "role": "assistant", "reply_to": client_msg_id})
         if reply and not reply.get("partial"):
             yield reply["content"]
         else:
-            yield f"\n\n[ERROR] {AI_ERROR}"
+            yield _failures.pop(client_msg_id, None) or f"\n\n[ERROR] {AI_ERROR}"
 
     def _is_admin(user: dict) -> bool:
         return user.get("role") == "admin"
@@ -524,10 +553,10 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             if reply and not reply.get("partial"):
                 async def replay():
                     yield reply["content"]
-                return StreamingResponse(replay(), media_type="text/plain; charset=utf-8")
+                return StreamingResponse(replay(), media_type="text/plain; charset=utf-8", headers=STREAM_HEADERS)
             running = _inflight.get(existing["_id"])
             if running and not reply:
-                return StreamingResponse(_wait_reply(running, case_id, client_msg_id), media_type="text/plain; charset=utf-8")
+                return StreamingResponse(_wait_reply(running, case_id, client_msg_id), media_type="text/plain; charset=utf-8", headers=STREAM_HEADERS)
             if reply:
                 await db.case_messages.delete_one({"_id": reply["_id"]})
         _require_usable(case_doc, user)
@@ -601,6 +630,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             chunks = []
             used = None
             failed = False
+            failure = f"\n\n[ERROR] {AI_ERROR}"
             try:
                 msg = UserMessage(text=prompt_text, file_contents=file_contents or None)
                 async for ev in chat.stream_message(msg):
@@ -613,6 +643,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             except Exception as e:
                 logger.error(f"Error en chat de consultoría: {e}")
                 failed = True
+                failure = _ai_failure(e, _is_admin(user))
             answer = "".join(chunks)
             try:
                 if answer.strip():
@@ -654,7 +685,11 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                 _inflight.pop(user_msg["_id"], None)
                 _busy.discard(case_id)
                 if failed:
-                    queue.put_nowait(f"\n\n[ERROR] {AI_ERROR}")
+                    if client_msg_id:
+                        if len(_failures) > 200:
+                            _failures.clear()
+                        _failures[client_msg_id] = failure
+                    queue.put_nowait(failure)
                 queue.put_nowait(None)
             if answer.strip() and not failed:
                 await case_memory.update_ficha(case_id, text.strip(), answer, [a["filename"] for a in attachments])
@@ -663,14 +698,18 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         _inflight[user_msg["_id"]] = asyncio.create_task(run())
 
         async def generate():
-            while (chunk := await queue.get()) is not None:
+            yield KEEPALIVE
+            while True:
+                try:
+                    chunk = await asyncio.wait_for(queue.get(), KEEPALIVE_SECONDS)
+                except asyncio.TimeoutError:
+                    yield KEEPALIVE
+                    continue
+                if chunk is None:
+                    break
                 yield chunk
 
-        return StreamingResponse(
-            generate(),
-            media_type="text/plain; charset=utf-8",
-            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-        )
+        return StreamingResponse(generate(), media_type="text/plain; charset=utf-8", headers=STREAM_HEADERS)
 
     @router.post("/{case_id}/generate-image")
     async def generate_case_image(case_id: str, data: ImageGenInput, user: dict = Depends(get_current_user)):

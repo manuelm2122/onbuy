@@ -49,7 +49,7 @@ export const useCaseChat = ({ selected, setSelected, setMessages, openCase, load
         return;
       } catch (err) {
         lastErr = err;
-        if (!err.retryable) break;
+        if (!err.auto) break;
         if (attempt < maxAttempts) await sleep(1500 * attempt);
       }
     }

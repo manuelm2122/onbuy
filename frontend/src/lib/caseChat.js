@@ -1,6 +1,8 @@
 import { BACKEND_URL, formatApiErrorDetail } from "@/lib/api";
 
-const chatError = (message, retryable, status) => Object.assign(new Error(message), { retryable, status });
+const chatError = (message, retryable, status, auto = retryable) => Object.assign(new Error(message), { retryable, status, auto });
+const ERROR_MARK = /\[ERROR(!?)\]/;
+const KEEPALIVE = /\u200b/g;
 
 export const newClientMsgId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
@@ -29,13 +31,17 @@ export async function postCaseChat({ caseId, text, files, clientMsgId, onChunk }
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      acc += decoder.decode(value, { stream: true });
-      onChunk(acc.split("[ERROR]")[0]);
+      acc += decoder.decode(value, { stream: true }).replace(KEEPALIVE, "");
+      onChunk(acc.split(ERROR_MARK)[0]);
     }
   } catch {
     throw chatError("La conexión se cortó mientras llegaba la respuesta", true);
   }
-  if (acc.includes("[ERROR]")) throw chatError(acc.split("[ERROR]")[1].trim() || "La respuesta se interrumpió", true);
+  const failure = acc.match(ERROR_MARK);
+  if (failure) {
+    const message = acc.slice(failure.index + failure[0].length).trim() || "La respuesta se interrumpió";
+    throw chatError(message, true, undefined, !failure[1]);
+  }
   if (!acc.trim()) throw chatError("El agente no devolvió respuesta", true);
   return acc;
 }
