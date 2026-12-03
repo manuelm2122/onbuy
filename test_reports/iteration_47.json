@@ -1,0 +1,27 @@
+{
+  "summary": "Tested audit-clients module end-to-end (backend + frontend). Backend: 19/19 pytest cases PASS covering permissions (401/403), CRUD + stage history, link creation/revocation with prior-link auto-revoke, public intake GET/POST (prospect create, existing-client prefill + update w/o status regression, validations 422 for bad DNI/email/units/billing/RUC, 404 unknown/revoked token, 409 double-submit), quote totals breakdown exact and rounded (1180+118-118 -> base 1000 / IGV 180 / total 1180; 1500 -> 1271.19/228.81/1500), discount >= total rejected 400, quote status flow (borrador->enviada->aceptada; invalid transitions 400; sent quotes cannot be edited; client stage advances to cotizado/aceptado), PDF download returns valid %PDF with COT number/IGV/TOTAL and client data, cross-client isolation (A's quote not accessible via B's client_id -> 404 on PUT/status/pdf). Frontend: admin main nav shows unified 'Auditorías' (tab-auditorias-grupo) that reveals audit-subnav with all 5 sub-tabs (clientes/auditorias/autorizaciones-admin/documentos-admin/ejemplos). Client list: search by name and DNI works, stage filter chips work, empty state shows when no matches, TEST Juan Soto detail opens with client-links, client-quotes, client-history sections. Quote dialog totals live-update correctly (1180+118-118 -> S/ 1,180.00 / 1,000.00 / 180.00). Public intake flow (mobile 375x812, incognito): intake-welcome + 4 steps + form visible, empty submit shows intake-dni-error, selecting Factura without RUC shows intake-ruc-hint, valid submit shows intake-done, reload still shows intake-done (no re-submit), admin sees new client with status 'datos_recibidos', client-message echoed, history mentions 'enlace'. No defects found.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_audit_clients.py",
+    "/app/test_reports/pytest/audit_clients.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "audit_clients.py:_quote_fields correctly rejects discount>=total (400). Totals use banker-safe rounding via quote_totals; base+IGV == total holds for non-exact amounts (verified with 1500).",
+    "intake_submit uses update_one({submitted_at: None}) as a claim-check, so the double-submit race is handled atomically (returns 409) — good.",
+    "_advance only forwards stage (STATUSES[:rank]); verified existing cotizado client is NOT regressed by public intake. Also means a prospect correctly moves to 'datos_recibidos' on prefill submit.",
+    "list_clients excludes history projection — fine. get_client aggregates audits/quotes/links in parallel-like awaits; could be gathered with asyncio.gather for marginal speed gains but not required.",
+    "quote_pdf.build_quote_pdf prints base + IGV + TOTAL + 'Son: <letras>' as expected.",
+    "Public GET on submitted link returns empty prefill (not leaking other-client data). Good.",
+    "Email notification is fire-and-forget via BackgroundTasks; Resend not configured, so delivery not verified (per briefing)."
+  ],
+  "updated_files": ["/app/backend/tests/test_audit_clients.py"],
+  "success_rate": {"backend": "100% (19/19)", "frontend": "100% (all assertions passed)"},
+  "test_credentials": "Admin admin@onbuysolutions.com/OnBuy2026!; Cliente cliente.prueba@ejemplo.com/Cliente2026!",
+  "seed_data_creation": "Created and then deleted several TEST_* audit clients and audit_links and quotes during tests. 'TEST Juan Soto' preserved as instructed. 'TEST Publico' created via public intake and deleted after UI run. Test-created quotes and links on TEST_* clients were removed together with their client (via DELETE endpoint); residual rows on quotes/links collections may remain but orphaned (acceptable per briefing).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Regression file /app/backend/tests/test_audit_clients.py (run with: pytest backend/tests/test_audit_clients.py -n 0) covers permissions, CRUD+history, link revoke, public intake (both prospect & existing-client paths, validations, 409 double-submit, 404/410), quote totals/status flow/isolation, PDF. Rate-limit on POST /api/public/audit-intake is 10/10min per IP — keep test POSTs ≤8. Public rate-limit view is 60/10min. Do NOT delete 'TEST Juan Soto'.",
+  "rca of the issue": "N/A - no defects."
+}

@@ -271,3 +271,21 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 ## 2026-12-03 — Aislamiento de chats y selector de cliente (iteración 46)
 - Auditoría: todas las rutas con case_id pasan por _get_case/_own_case; 36 pruebas cruzadas entre dos clientes sin fugas (tests/test_consulting_isolation.py).
 - Admin en Consultoría: GET /api/cases devuelve solo sus casos; ?owner_id= para ver los de un cliente; GET /api/cases/clients?q= busca clientes. ClientPicker.jsx arriba de la sección; «Nuevo caso» oculto al ver un cliente.
+
+## 2026-12-03 — Auditorías, Fase 1 (iteración 47, 19 pruebas backend + UI sin fallos)
+- Panel: una sola pestaña «Auditorías» (tab-auditorias-grupo) con sub-navegación (Panel.jsx AUDIT_TABS/AuditSubNav): Clientes, Auditorías, Autorizaciones, Documentos, Archivos de ejemplo.
+- Clientes (AdminAuditClients.jsx + components/audits/*): buscador por nombre, DNI, RUC, condominio, correo, teléfono; filtros por etapa (prospecto, datos_recibidos, cotizado, aceptado, en_proceso, entregado, cerrado); ficha con datos, enlaces, cotizaciones, auditorías e historial.
+- Enlaces públicos sin cuenta: colección audit_links (token, client_id opcional, vence 30 días, anulable). Página /auditoria/datos/:token (pages/AuditIntake.jsx) con bienvenida, 4 pasos y formulario. API /api/public/audit-intake/{token}. Al enviar crea o actualiza la ficha → etapa «datos recibidos» y correo al admin.
+- Cotizaciones: colección audit_quotes, número COT-AAAA-NNN (counters), importes en soles con IGV incluido y desglose automático (quote_pdf.py quote_totals), PDF, estados borrador/enviada/aceptada/rechazada/vencida/anulada; enviada → cliente «cotizado», aceptada → «aceptado».
+- Backend: routes/audit_clients.py (router admin + public_router). Tests: tests/test_audit_clients.py.
+
+### Auditorías — Fase 2 (APROBADA por el usuario, pendiente)
+- Aceptación en línea: el cliente ve la cotización en su mismo enlace y pulsa «Aceptar» (queda la fecha). Al aceptar ve las instrucciones de pago con la cuenta bancaria de Configuración (bank_account_pen), botón para enviar el voucher por WhatsApp y botón «He pagado»; el admin revisa, aprueba y se procede.
+- Tras aprobar el pago: subida de documentos por el mismo enlace SIN cuenta (decisión del usuario), con lista de documentos requeridos por auditoría (recibido / pendiente) y botón para pedir lo que falta por WhatsApp.
+- Plantillas de mensajes de WhatsApp y correo por etapa (enviar enlace, enviar cotización, recordar documentos, entregar informe).
+### Auditorías — Fase 3 (APROBADA, pendiente)
+- Tarifario base que proponga precio según n.º de unidades y periodo.
+- Recordatorios de seguimiento: cotizaciones sin respuesta y documentos pendientes.
+- Entrega del informe por el mismo enlace, sin cuenta.
+- Decisiones fijas: cotizaciones solo en soles; el precio ingresado incluye IGV.
+- No tocar: aviso de lint ephemeral-upload-storage en routes/audits.py (VPS con disco persistente). No regenerar requirements.txt con pip freeze.
