@@ -18,6 +18,7 @@ const Panel = lazy(() => import("@/pages/Panel"));
 const AuditDetail = lazy(() => import("@/pages/AuditDetail"));
 const LegalPage = lazy(() => import("@/pages/LegalPage"));
 const ComplaintsPage = lazy(() => import("@/pages/ComplaintsPage"));
+const AuditIntake = lazy(() => import("@/pages/AuditIntake"));
 
 const PageLoader = () => (
   <div className="themeable min-h-screen flex items-center justify-center bg-[#F8FAFC]">
@@ -60,6 +61,7 @@ function App() {
           <Route path="/privacidad" element={<LegalPage />} />
           <Route path="/uso-ia" element={<LegalPage />} />
           <Route path="/libro-de-reclamaciones" element={<ComplaintsPage />} />
+          <Route path="/auditoria/datos/:token" element={<AuditIntake />} />
           <Route
             path="/panel"
             element={

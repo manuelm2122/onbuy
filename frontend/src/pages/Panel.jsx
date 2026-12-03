@@ -82,6 +82,32 @@ export const PaymentBadge = ({ paymentStatus }) => {
 
 const emptyForm = { condominium_name: "", address: "", district: "", period: "", purpose: "", notes: "" };
 
+const AUDIT_TABS = [
+  ["clientes-auditoria", "Clientes", "tab-clientes-auditoria-admin"],
+  ["auditorias", "Auditorías", "tab-auditorias"],
+  ["autorizaciones", "Autorizaciones", "tab-autorizaciones-admin"],
+  ["documentos", "Documentos", "tab-documentos-admin"],
+  ["ejemplos", "Archivos de ejemplo", "tab-ejemplos"],
+];
+
+const AuditSubNav = ({ tab, onChange }) => (
+  <div className="flex gap-2 flex-wrap mb-6" role="tablist" data-testid="audit-subnav">
+    {AUDIT_TABS.map(([value, text, testid]) => (
+      <button
+        key={value}
+        type="button"
+        role="tab"
+        aria-selected={tab === value}
+        onClick={() => onChange(value)}
+        data-testid={testid}
+        className={`px-4 py-2 rounded-full text-xs font-semibold border transition-colors ${tab === value ? "bg-[#0284C7] text-white border-[#0284C7]" : "bg-white text-slate-600 border-slate-200 hover:border-[#0284C7] hover:text-[#0284C7]"}`}
+      >
+        {text}
+      </button>
+    ))}
+  </div>
+);
+
 export default function Panel() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -316,33 +342,17 @@ export default function Panel() {
             </TabsTrigger>
             )}
             {isAdmin && (
-            <TabsTrigger value="auditorias" data-testid="tab-auditorias" className="px-6 py-2.5 text-sm data-[state=active]:bg-[#0F172A] data-[state=active]:text-white">
-              Auditorías
-            </TabsTrigger>
-            )}
-            {isAdmin && (
-            <TabsTrigger value="ejemplos" data-testid="tab-ejemplos" className="px-6 py-2.5 text-sm data-[state=active]:bg-[#0F172A] data-[state=active]:text-white">
-              Archivos de ejemplo
-            </TabsTrigger>
-            )}
-            {user?.role === "admin" && (
-              <TabsTrigger value="autorizaciones" data-testid="tab-autorizaciones-admin" className="px-6 py-2.5 text-sm data-[state=active]:bg-[#0F172A] data-[state=active]:text-white">
-                Autorizaciones
-              </TabsTrigger>
-            )}
-            {user?.role === "admin" && (
-              <TabsTrigger value="documentos" data-testid="tab-documentos-admin" className="px-6 py-2.5 text-sm data-[state=active]:bg-[#0F172A] data-[state=active]:text-white">
-                Documentos
+              <TabsTrigger
+                value="clientes-auditoria"
+                data-testid="tab-auditorias-grupo"
+                className={`px-6 py-2.5 text-sm data-[state=active]:bg-[#0F172A] data-[state=active]:text-white ${AUDIT_TABS.some(([v]) => v === tab) ? "bg-[#0F172A] text-white" : ""}`}
+              >
+                Auditorías
               </TabsTrigger>
             )}
             <TabsTrigger value="consultoria" data-testid="tab-consultoria" className="px-6 py-2.5 text-sm data-[state=active]:bg-[#0F172A] data-[state=active]:text-white">
               Consultoría
             </TabsTrigger>
-            {isAdmin && (
-              <TabsTrigger value="clientes-auditoria" data-testid="tab-clientes-auditoria-admin" className="px-6 py-2.5 text-sm data-[state=active]:bg-[#0F172A] data-[state=active]:text-white">
-                Clientes auditoría
-              </TabsTrigger>
-            )}
             {user?.role === "admin" && (
               <TabsTrigger value="clientes" data-testid="tab-clientes-admin" className="px-6 py-2.5 text-sm data-[state=active]:bg-[#0F172A] data-[state=active]:text-white">
                 Usuarios
@@ -450,6 +460,7 @@ export default function Panel() {
           </TabsContent>
 
           <TabsContent value="auditorias" className="mt-8">
+              <AuditSubNav tab={tab} onChange={setTab} />
             {audits.length === 0 ? (
               <div className="bg-white border border-dashed border-slate-300 p-12 text-center">
                 <Building2 className="mx-auto text-slate-300" size={40} strokeWidth={1.2} />
@@ -507,6 +518,7 @@ export default function Panel() {
           </TabsContent>
 
           <TabsContent value="ejemplos" className="mt-8">
+              <AuditSubNav tab={tab} onChange={setTab} />
             <div className="bg-sky-50 border border-sky-200 p-6 flex items-start gap-4 mb-6" data-testid="samples-info-banner">
               <FlaskConical className="text-[#0284C7] shrink-0 mt-0.5" size={22} strokeWidth={1.5} />
               <div>
@@ -555,11 +567,13 @@ export default function Panel() {
 
           {user?.role === "admin" && (
             <TabsContent value="autorizaciones" className="mt-8">
+              <AuditSubNav tab={tab} onChange={setTab} />
               <AdminAuthorizations />
             </TabsContent>
           )}
           {user?.role === "admin" && (
             <TabsContent value="documentos" className="mt-8">
+              <AuditSubNav tab={tab} onChange={setTab} />
               <AdminDocGenerator />
             </TabsContent>
           )}
@@ -568,6 +582,7 @@ export default function Panel() {
           </TabsContent>
           {isAdmin && (
             <TabsContent value="clientes-auditoria" className="mt-8">
+              <AuditSubNav tab={tab} onChange={setTab} />
               <AdminAuditClients onOpenCase={(id) => { setOpenCaseId(id); setTab("consultoria"); }} />
             </TabsContent>
           )}
