@@ -4,7 +4,7 @@ import { api, formatApiErrorDetail } from "@/lib/api";
 
 const apiError = (err) => toast.error(formatApiErrorDetail(err.response?.data?.detail));
 
-export const useCases = (openCaseId) => {
+export const useCases = (openCaseId, ownerId = null) => {
   const [cases, setCases] = useState(null);
   const [selected, setSelected] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -14,12 +14,12 @@ export const useCases = (openCaseId) => {
 
   const loadCases = useCallback(async () => {
     try {
-      const { data } = await api.get("/cases");
+      const { data } = await api.get("/cases", { params: ownerId ? { owner_id: ownerId } : {} });
       setCases(data);
     } catch {
       toast.error("No se pudieron cargar los casos");
     }
-  }, []);
+  }, [ownerId]);
 
   const openCase = useCallback(async (id) => {
     try {
@@ -33,6 +33,9 @@ export const useCases = (openCaseId) => {
   }, []);
 
   useEffect(() => {
+    setCases(null);
+    setSelected(null);
+    setMessages([]);
     loadCases();
   }, [loadCases]);
 

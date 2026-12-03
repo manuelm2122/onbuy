@@ -450,9 +450,40 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         doc["_id"] = result.inserted_id
         return await _serialize_case(doc)
 
+    @router.get("/clients")
+    async def search_clients(q: str = "", user: dict = Depends(get_current_user)):
+        if not _is_admin(user):
+            raise HTTPException(status_code=403, detail="Solo el administrador puede buscar clientes")
+        activity = {}
+        async for row in db.cases.aggregate([
+            {"$match": {"user_id": {"$ne": None}}},
+            {"$group": {"_id": "$user_id", "n": {"$sum": 1}, "last": {"$max": "$updated_at"}}},
+        ]):
+            activity[row["_id"]] = row
+        query = {"role": {"$ne": "admin"}}
+        term = q.strip()[:80]
+        if term:
+            rx = {"$regex": re.escape(term), "$options": "i"}
+            query["$or"] = [{"name": rx}, {"email": rx}]
+        else:
+            query["_id"] = {"$in": [ObjectId(i) for i in activity if ObjectId.is_valid(i)]}
+        users = await db.users.find(query, {"name": 1, "email": 1}).to_list(2000)
+        out = [{
+            "id": str(u["_id"]), "name": u.get("name") or u["email"], "email": u["email"],
+            "case_count": activity.get(str(u["_id"]), {}).get("n", 0),
+            "last_activity": activity.get(str(u["_id"]), {}).get("last"),
+        } for u in users]
+        out.sort(key=lambda c: c["last_activity"] or "", reverse=True)
+        return out[:20]
+
     @router.get("")
-    async def list_cases(user: dict = Depends(get_current_user)):
-        query = {} if _is_admin(user) else {"user_id": user["_id"]}
+    async def list_cases(owner_id: Optional[str] = None, user: dict = Depends(get_current_user)):
+        if not _is_admin(user):
+            query = {"user_id": user["_id"]}
+        elif owner_id:
+            query = {"user_id": owner_id}
+        else:
+            query = {"$or": [{"user_id": user["_id"]}, {"user_id": None}]}
         docs = await db.cases.find(query, {"ficha": 0, "memoria": 0, "checklist": 0}).sort("updated_at", -1).to_list(500)
         stats = await _case_stats([str(c["_id"]) for c in docs])
         return [await _serialize_case(c, stats) for c in docs]

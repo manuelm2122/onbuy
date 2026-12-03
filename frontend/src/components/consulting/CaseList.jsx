@@ -44,19 +44,19 @@ const CaseItem = ({ c, active, isAdmin, onOpen, onDelete }) => (
   </div>
 );
 
-export const CaseList = ({ cases, selectedId, isAdmin, onOpen, onDelete, onNew }) => (
+export const CaseList = ({ cases, selectedId, isAdmin, onOpen, onDelete, onNew, client }) => (
   <div className="bg-white border border-slate-200 flex flex-col max-h-[45dvh] lg:max-h-none lg:h-[72vh] lg:min-h-[600px]">
     <div className="p-4 border-b border-slate-100 flex items-center justify-between">
       <h3 className="font-heading font-bold text-[#0F172A] text-sm flex items-center gap-2">
-        <Scale size={16} className="text-[#0284C7]" /> Casos
+        <Scale size={16} className="text-[#0284C7]" /> {client ? "Casos del cliente" : isAdmin ? "Mis casos" : "Casos"}
       </h3>
-      <button
+      {onNew && <button
         onClick={onNew}
         data-testid="new-case-btn"
         className="inline-flex items-center gap-1.5 bg-[#0284C7] hover:bg-[#0EA5E9] text-white font-semibold px-3.5 py-2 rounded-full text-xs transition-colors"
       >
         <Plus size={14} /> Nuevo caso
-      </button>
+      </button>}
     </div>
     <div className="flex-1 overflow-y-auto" data-testid="cases-list">
       {!cases ? (
@@ -67,7 +67,7 @@ export const CaseList = ({ cases, selectedId, isAdmin, onOpen, onDelete, onNew }
         <div className="p-8 text-center" data-testid="empty-cases">
           <FolderOpen className="mx-auto text-slate-300" size={32} strokeWidth={1.2} />
           <p className="text-xs text-slate-500 mt-3">
-            Crea tu primer caso para conversar con el consultor IA (abogado civil, penal y contador).
+            {client ? "Este cliente todavía no tiene casos." : "Crea tu primer caso para conversar con el consultor IA (abogado civil, penal y contador)."}
           </p>
         </div>
       ) : (

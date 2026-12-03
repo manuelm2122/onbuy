@@ -14,11 +14,13 @@ import { CaseFormDialog } from "@/components/consulting/CaseFormDialog";
 import { CaseLibraryDialog } from "@/components/consulting/CaseLibraryDialog";
 import { CaseImageDialog } from "@/components/consulting/CaseImageDialog";
 import { PromoBanner } from "@/components/PromoBanner";
+import { ClientPicker } from "@/components/consulting/ClientPicker";
 
 export const AdminConsulting = ({ openCaseId }) => {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
-  const store = useCases(openCaseId);
+  const [client, setClient] = useState(null);
+  const store = useCases(openCaseId, client?.id);
   const { selected } = store;
   const chat = useCaseChat(store);
   const report = useCaseReport({ ...store, isAdmin });
@@ -30,13 +32,15 @@ export const AdminConsulting = ({ openCaseId }) => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-6" data-testid="consulting-panel">
       {!isAdmin && <PromoBanner cta={false} className="lg:col-span-2" />}
+      {isAdmin && <ClientPicker client={client} onSelect={setClient} />}
       <CaseList
+        client={client}
         cases={store.cases}
         selectedId={selected?.id}
         isAdmin={isAdmin}
         onOpen={store.openCase}
         onDelete={store.deleteCase}
-        onNew={() => setDialog("new")}
+        onNew={client ? null : () => setDialog("new")}
       />
 
       {!selected ? (
