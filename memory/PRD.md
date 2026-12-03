@@ -253,3 +253,10 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Avisos: 80 % Atención / 90 % Crítico; CPU y memoria sostenidos 10 min, disco inmediato; correo a ADMIN_EMAIL y recordatorio cada 6 h.
 - Respaldos: se mide la carpeta BACKUP_DIR (por defecto /var/backups/auditoria).
 - Pendiente Fase 2: niveles editables, estimación de llenado de disco, recomendación de upgrade. Fase 3: resumen semanal, exportación, vigilancia externa.
+
+## 2026-12-03 — Chat de consultoría: esperas y reintentos (iteración 44)
+- Señal de espera (U+200B cada 10 s) en el stream de /api/cases/{id}/chat y cabeceras anti-buffer, para que el proxy no corte la conexión mientras el modelo piensa.
+- Fallos de IA que no se arreglan reintentando (cuota 429, clave, modelo) se marcan «[ERROR!]»: sin reintento automático y con el motivo real (detallado para admin, genérico para cliente).
+- Aviso nuevo: «La respuesta tardó o se interrumpió. Reintentando (n/3)…».
+- Pendiente (decisión del usuario): limitar el nivel de razonamiento y/o usar búsqueda de Google solo cuando haga falta. Falta el registro del VPS para confirmar la causa original.
+- Aprendizaje: NO regenerar requirements.txt con pip freeze; añadir solo la línea nueva.
