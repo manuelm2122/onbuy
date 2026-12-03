@@ -29,11 +29,11 @@ const Chart = ({ chart, history, range }) => {
         </p>
       </div>
       <div className="h-44 mt-3 -ml-2">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 320, height: 176 }}>
           <LineChart data={history.points} margin={{ top: 4, right: 6, bottom: 0, left: 0 }}>
             <CartesianGrid stroke="#94A3B8" strokeOpacity={0.18} vertical={false} />
             <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} tickFormatter={tickTime(range)} tick={{ fontSize: 10, fill: "#94A3B8" }} tickLine={false} axisLine={false} minTickGap={36} />
-            <YAxis domain={chart.percent ? [0, 100] : [0, "auto"]} tickFormatter={chart.fmt} tick={{ fontSize: 10, fill: "#94A3B8" }} tickLine={false} axisLine={false} width={chart.percent ? 44 : 62} />
+            <YAxis domain={chart.percent ? [0, 100] : [0, "auto"]} tickFormatter={(v) => chart.fmt(v).replace(" ", "\u00A0")} tick={{ fontSize: 10, fill: "#94A3B8" }} tickLine={false} axisLine={false} width={chart.percent ? 48 : 68} />
             {chart.percent && <ReferenceLine y={80} stroke="#F59E0B" strokeDasharray="4 4" strokeOpacity={0.7} />}
             {chart.percent && <ReferenceLine y={90} stroke="#DC2626" strokeDasharray="4 4" strokeOpacity={0.7} />}
             <Tooltip

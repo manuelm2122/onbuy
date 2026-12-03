@@ -246,3 +246,10 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Diálogo base (ui/dialog.jsx): ancho calc(100vw-1.5rem), max-h 92dvh, sin desborde horizontal, título sin solaparse con la X.
 - Registro de pagos: resumen apilado en móvil. Archivos de ejemplo: filas apiladas en móvil. Stats del hero de auditorías sin recorte.
 - Chat del caso en móvil: cabecera compacta (botones solo icono <640px), lista de casos max 45dvh, panel de chat 88dvh/min 600px.
+
+## 2026-12-03 — Pestaña «Rendimiento» (Fase 1, iteración 42)
+- Backend: perf_monitor.py (muestreo cada 5 s, una medición por minuto en perf_samples con TTL 7 días, avisos en perf_alerts, middleware de actividad) y routes/performance.py (/api/admin/performance/live, /status, /history, /alerts). Dependencia nueva: psutil.
+- Frontend: AdminPerformance.jsx + components/performance/* + hooks/usePerformance.js; marca de aviso en la pestaña.
+- Avisos: 80 % Atención / 90 % Crítico; CPU y memoria sostenidos 10 min, disco inmediato; correo a ADMIN_EMAIL y recordatorio cada 6 h.
+- Respaldos: se mide la carpeta BACKUP_DIR (por defecto /var/backups/auditoria).
+- Pendiente Fase 2: niveles editables, estimación de llenado de disco, recomendación de upgrade. Fase 3: resumen semanal, exportación, vigilancia externa.

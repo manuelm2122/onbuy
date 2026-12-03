@@ -1,0 +1,36 @@
+{
+  "summary": "End-to-end testing of the new admin 'Rendimiento' tab (backend endpoints, alert rules, FE UI, live refresh, responsive and alert mark). All backend tests (12 API + 5 alert-rules) pass; all required frontend testids are present; live refresh works at ~5s and stops when leaving the tab; mocked critical scenario renders banner, red disk card, 'en curso' entry in alerts table and tab-rendimiento-alert='Crítico' (visible even while on another tab); warning level shows 'Atención'. No horizontal overflow at any viewport. No backend errors in supervisor log.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "AdminPerformance charts", "issues": ["Recharts ResponsiveContainer logs 'width(-1) and height(-1)' warnings on initial mount (charts still render correctly). Cosmetic only; can be silenced by setting a minHeight on the chart wrapper or wrapping in an isomorphic size hook."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_performance_api.py",
+    "/app/backend/tests/test_perf_monitor.py",
+    "/app/test_reports/pytest/perf_api.xml"
+  ],
+  "action_items": [
+    "Optional: silence recharts ResponsiveContainer width/height(-1) warnings (minHeight on wrapper or defer render until measured). Not functional, only noise in console."
+  ],
+  "critical_code_review_comments": [
+    "perf_monitor.evaluate_alerts: uses min(values) of last 10 samples to determine sustained level and max(values) < WARN as clear condition — matches the 10-minute sustained rule and ensures escalation to critical only when ALL 10 last samples are >=90.",
+    "_apply_alert: reminder cadence (>=6 h) and escalation to critical both re-send email; recovery closes alert without email. Matches plan.",
+    "/live correctly excludes /api/admin/performance via RequestStatsMiddleware prefix check; verified empirically (0 contribution to rpm from /live polling).",
+    "Mongo TTL indices verified on perf_samples.ts (604800) and perf_alerts.ended_at (604800).",
+    "performance.py uses local variable name 'range' that shadows the builtin; harmless here but could be renamed to 'range_key' for clarity.",
+    "Storage.backups returns available=false when BACKUP_DIR missing and NO fabricated bytes — correct per spec.",
+    "Front hook usePerformance correctly stops /live polling when tab not active (observed 0 /live calls for 15 s on Resumen) while keeping /status polling (every 60 s) for the pestaña's alert badge."
+  ],
+  "updated_files": ["/app/backend/tests/test_performance_api.py"],
+  "success_rate": {"backend": "100% (17/17: 12 API + 5 alert-rules)", "frontend": "100% on all required flows"},
+  "test_credentials": "Admin: admin@onbuysolutions.com / OnBuy2026! · Cliente: cliente.prueba@ejemplo.com / Cliente2026! (de /app/memory/test_credentials.md)",
+  "seed_data_creation": "Ninguna. No se insertó ni modificó nada en perf_samples/perf_alerts; el escenario de aviso se simuló solo con page.route. Se hicieron 20 GETs a /api/ y 5 GETs a /api/admin/performance/live para medir rpm (cuentan solo los normales).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Medidas reales: /live cada 5s (2 llamadas en 12s mientras la pestaña está abierta, 0 en 15s tras cambiar a otra pestaña). CPU 15.1%→22.3% sin recargar. perf-status-level='Estado general: Normal'. perf-email-warning visible (Resend no configurado). perf-storage-backups='No disponible'. perf-alerts-empty presente con datos reales. Mock crítico: banner 'Estado general: Crítico', causes 'Disco al 93.4 % (Crítico, límite 90 %) desde hace 1 h 30 min.', disk level 'Crítico', tabla con 'Disco · Crítico · 93.4 % · 1 h 30 min · en curso' y 'CPU · Atención · 84.0 % · 1 h 0 min'. tab-rendimiento-alert='Crítico' en pestaña 'Rendimiento' con fondo rojo (bg-red-600) y 'Atención' con bg-amber-500 cuando status='warning'. Para que la marca aparezca hay que recargar tras instalar la ruta (el poll a /status es cada 60 s). Historia /history?range=1h/24h/7d devuelve pasos 60/600/3600 s y ~60/144/168 puntos. Mongo tiene 1 doc/min sin duplicados e índices TTL confirmados. Sin overflow horizontal en 320/375/768/1024/1366/1920. No hay errores de perf_monitor en /var/log/supervisor/backend.err.log.",
+  "rca of the issue": "N/A - no issues found"
+}
