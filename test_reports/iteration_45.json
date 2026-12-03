@@ -1,0 +1,25 @@
+{
+  "summary": "End-to-end tested the new billing/comprobante flow (BillingForm + manual payment + PayPal validation + Admin Payments/Users/Pending-invoice). 16/16 backend tests PASS and full UI flow (client manual pay with billing → admin approve → pending-invoice badge → mark issued) works correctly. WhatsApp pre-filled message is correct for both Boleta (no RUC/razón social) and Factura (with RUC and razón social) and persists after closing+reopening the dialog. Responsive at 320 and 375 shows no horizontal overflow inside the payment dialog.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_billing_payments.py",
+    "/app/test_reports/pytest/billing_payments.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "payments.py _billing_prefill uses user.get('name','') which may be empty for most users; UI mitigates via required min-length validation.",
+    "billingHTML in backend uses html.escape(v) correctly; frontend BillingSummary does NOT escape (React handles it).",
+    "ManualPaymentInput currency defaults to 'PEN' but only validated inside the endpoint (400); fine since it's post-validated."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_billing_payments.py (new)"
+  ],
+  "success_rate": {"backend": "100% (16/16)", "frontend": "100% (all UI assertions passed)"},
+  "test_credentials": "Admin admin@onbuysolutions.com/OnBuy2026!, Cliente cliente.prueba@ejemplo.com/Cliente2026!",
+  "seed_data_creation": "Created and deleted TEST_Billing UI Case and TEST_Factura Case; payment records are retained by design. Cliente Prueba's stored billing was updated from (Ana Perez/Factura/RUC 20123456789/Empresa Prueba SAC) to (TEST Ana Perez/Boleta) because last manual save was boleta. If main agent wants the original factura prefill restored, re-run a factura manual payment from that user.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend regression file /app/backend/tests/test_billing_payments.py covers: billing validation (missing / bad DNI / bad email / bad doc_type / factura without RUC / factura without business_name / boleta nulls ruc+business_name), create-order billing validation (422), admin endpoints auth (401/403/200), full approve → pending_invoice → mark issued → 404 second time flow. Run with: REACT_APP_BACKEND_URL=... pytest backend/tests/test_billing_payments.py -n 0 -v. PayPal is not configured in this env (offer.paypal_client_id is null), so PayPal checkout buttons could not be tested in UI; the paypal-billing-required banner and PayPal buttons appear conditionally and the backend validates billing in create-order (confirmed via 422 tests). Email delivery (Resend) was not verified — only that the code path triggers send_email in background tasks.",
+  "rca of the issue": "N/A — no defects found."
+}

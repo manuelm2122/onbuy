@@ -260,3 +260,10 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Aviso nuevo: «La respuesta tardó o se interrumpió. Reintentando (n/3)…».
 - Pendiente (decisión del usuario): limitar el nivel de razonamiento y/o usar búsqueda de Google solo cuando haga falta. Falta el registro del VPS para confirmar la causa original.
 - Aprendizaje: NO regenerar requirements.txt con pip freeze; añadir solo la línea nueva.
+
+## 2026-12-03 — Datos para boleta o factura en el checkout (iteración 45)
+- PaymentDialog pide nombres y apellidos, DNI, correo y Boleta/Factura (RUC y razón social con Factura), para transferencia y PayPal. Componente BillingForm.jsx; modelo BillingInput.
+- Se guardan en el pago (billing) y en el usuario (billing = últimos datos, para rellenar el siguiente pago).
+- Transferencia: mensaje de WhatsApp pre-llenado con monto, referencia y datos; datos en pestaña Pagos y en el correo «pago por aprobar».
+- Usuarios: datos de facturación por usuario y aviso «Boleta/Factura pendiente de emitir» (invoice_status=pending al aprobar transferencia o capturar PayPal) con botón «Marcar como emitida» y marca en la pestaña. Correo al admin al capturar PayPal.
+- No verificado: flujo PayPal en pantalla (PayPal sin configurar en la vista previa) ni entrega de correos.
