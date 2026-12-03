@@ -1,0 +1,28 @@
+{
+  "summary": "Verified client-vs-client isolation across ALL case endpoints (36/36 backend tests PASS) and admin ClientPicker UI flow. No data leaks were found between clients A and B (direct case_id access AND cross-resource ids returned 404/403 consistently, A's data unchanged). Admin GET /api/cases without owner_id returns only admin cases; owner_id=<A> returns only A's cases; /cases/clients is admin-only, regex-safe, case-insensitive, excludes admins, respects 20-item cap and ordering by recent activity. Admin UI: client-picker visible with all required testids; selecting a client shows banner + 'Casos del cliente' + hides 'Nuevo caso'; clearing restores own list; switching clients closes opened case; client role does NOT see client-picker. Responsive at 320/375/768/1366 no horizontal overflow; search results and banner remain visible/usable.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_consulting_isolation.py",
+    "/app/test_reports/pytest/consulting_isolation.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "consulting.py _get_case and payments.py _own_case correctly scope by user_id for non-admins; admins bypass scoping for GET /cases/{id}, which is intended (admin may open client cases).",
+    "search_clients uses re.escape(term) — regex-injection safe; verified with q='.*','(','[a-z]' not matching cliente.prueba.",
+    "list_cases: client ?owner_id=<otro> is silently ignored (good); not reported as 403 (fine, just scoped). Consider explicitly ignoring/erroring for clarity, but not a defect.",
+    "ClientPicker: dropdown closes on outside mousedown; results container has z-30; works inside admin tab grid. OK.",
+    "useCases: when ownerId changes, cases/selected/messages are reset — opened case is cleared when switching client. Verified in UI.",
+    "No image generation, chat or PDF export was invoked with cross-user ids (all rejected at _get_case before AI/IO), so no AI cost was incurred during cross-access tests."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_consulting_isolation.py (new)"
+  ],
+  "success_rate": {"backend": "100% (36/36)", "frontend": "100% (all UI assertions passed)"},
+  "test_credentials": "Admin admin@onbuysolutions.com/OnBuy2026!; Cliente A cliente.prueba@ejemplo.com/Cliente2026!; Cliente B dynamically created as test_isolation_b_<hex>@ejemplo.com/TestB2026! (inserted directly in DB with email_verified=true, deleted after tests).",
+  "seed_data_creation": "Created TEST_Case_A_Isolation (A) and TEST_Case_B_Isolation (B) plus one case_event, one case_fact, one case_ledger and one case_message under A for cross-id tests. All cleaned up in fixture teardown. Also ran a manual cleanup of 3 orphaned TEST_ cases on cliente.prueba from an earlier aborted run.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Regression file /app/backend/tests/test_consulting_isolation.py (36 parametrized tests) covers: cross-case GET/PUT/DELETE/chat/files/download/export-pdf/generate-image/final-report/payments(manual|create-order|free|case-offer) → 403/404; cross-resource delete of A's event/fact/ledger via B's own case_id → A's data untouched; verify-citations with A's message_id via B's case → rejected; unauth → 401; listing scoped per user (owner_id ignored for clients, admin receives only its own cases w/o owner_id, scoped to A with owner_id); /cases/clients admin-only, regex-safe, case-insensitive, ≤20 results, excludes admins. Run with: pytest backend/tests/test_consulting_isolation.py -n 0. Requires MongoDB locally to insert test user B directly.",
+  "rca of the issue": "N/A — no defects. Implementation of _get_case (consulting.py line 303), _get_case (case_tools.py line 51) and _own_case (payments.py line 96) all correctly compare case_doc['user_id'] == user['_id'] for non-admins and raise 404; sub-resource endpoints (events/ledger/facts delete, verify-citations, file download) always query with both the entry id AND case_id filter, so A's resource cannot be reached via B's case."
+}

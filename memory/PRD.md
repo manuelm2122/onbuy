@@ -267,3 +267,7 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Transferencia: mensaje de WhatsApp pre-llenado con monto, referencia y datos; datos en pestaña Pagos y en el correo «pago por aprobar».
 - Usuarios: datos de facturación por usuario y aviso «Boleta/Factura pendiente de emitir» (invoice_status=pending al aprobar transferencia o capturar PayPal) con botón «Marcar como emitida» y marca en la pestaña. Correo al admin al capturar PayPal.
 - No verificado: flujo PayPal en pantalla (PayPal sin configurar en la vista previa) ni entrega de correos.
+
+## 2026-12-03 — Aislamiento de chats y selector de cliente (iteración 46)
+- Auditoría: todas las rutas con case_id pasan por _get_case/_own_case; 36 pruebas cruzadas entre dos clientes sin fugas (tests/test_consulting_isolation.py).
+- Admin en Consultoría: GET /api/cases devuelve solo sus casos; ?owner_id= para ver los de un cliente; GET /api/cases/clients?q= busca clientes. ClientPicker.jsx arriba de la sección; «Nuevo caso» oculto al ver un cliente.
