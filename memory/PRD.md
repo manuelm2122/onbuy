@@ -299,3 +299,12 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Avisos por correo al admin al aceptar, al avisar pago y al completar documentos: NO verificados (sin clave de Resend en preview).
 - No hecho: pasar los archivos subidos por el cliente a la auditoría para el análisis con IA (hoy se descargan desde la ficha); al eliminar una ficha sus archivos se conservan en disco.
 - Queda un cliente de demostración «Fase Dos Demo» (se puede borrar).
+
+## 2026-12-03 — Auditorías, Fase 3 + pasar documentos a la auditoría (HECHA, iteración 49: backend 28/28; interfaz verificada por el agente y con captura propia)
+- Tarifario: routes/audit_followup.py, GET/PUT /api/admin/audit-tools/rates (db.settings _id "audit_rates": tiers [{up_to, price}], precio por año con IGV; por defecto 49→price_small, 150→price_medium). Botón «Tarifario» en Clientes; en «Nueva cotización» sugiere precio = tramo × años y lo copia al primer concepto.
+- Seguimientos: GET /api/admin/audit-tools/followups (calculado al abrir Clientes, umbral 3 días desde el evento o desde el último mensaje abierto, POST /api/admin/audit-clients/{id}/contacted). Tipos: pago_por_verificar, preparar_cotizacion, definir_documentos, cotizacion_sin_respuesta, cotizacion_vencida, pago_pendiente, documentos_pendientes, datos_pendientes. Solo se muestran en el panel: NO se envía correo ni WhatsApp automático.
+- Cobros: audit_clients.charges [{id, amount, date, concept adelanto|saldo|otro, note}], POST/DELETE /api/admin/audit-clients/{id}/charges; portal.billing {total, paid, balance}; el cliente ve pagos registrados y saldo en su enlace. Aprobar el pago sigue siendo un paso aparte.
+- Informe: POST /api/admin/audit-clients/{id}/report (PDF subido o audit_id de una auditoría con análisis) → audit_client_files kind "informe", cliente → «entregado»; descarga pública GET /api/public/audit-intake/{token}/reports/{file_id}. Paso 5 «Informe» en el portal.
+- Pasar documentos: POST /api/admin/audit-clients/{id}/files/import {audit_id} copia los archivos del cliente a la auditoría (db.documents, clasificación con IA en segundo plano), sin duplicar (imported_to).
+- No probado en pantalla: fila de seguimientos con datos reales en la UI (el backend sí), guardar el tarifario desde el diálogo, publicar el informe desde una auditoría analizada (solo las validaciones).
+- Pendiente menor: aviso de consola «span dentro de option» (no localizado; no afecta).

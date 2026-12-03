@@ -1,0 +1,35 @@
+{
+  "summary": "Phase 3 (Auditorías CRM) backend+frontend tested. Created /app/backend/tests/test_audit_phase3.py — 28/28 pytest cases pass covering: (a) GET/PUT /api/admin/audit-tools/rates (defaults 49→1100/150→2100, sort by up_to, 422 on empty list/zero price, 401 anon/403 non-admin); (b) POST/DELETE /api/admin/audit-clients/{id}/charges + billing in portal (total=accepted quote total, paid=sum, balance; 422 on amount<=0 and malformed date; DELETE 404 on unknown id; public portal.billing exposed); (c) POST /api/admin/audit-clients/{id}/files/import copies client-uploaded files to audit documents, dedup repeat → imported 0, 404 for cross-client audit and unknown audit_id, imported_to array updated; (d) POST /api/admin/audit-clients/{id}/report: PDF upload sets stage=entregado and appears in portal.reports but NOT in documents.items/others, non-PDF→400, missing file+audit_id→400, audit without analysis→400, public DELETE forbidden (403), admin DELETE removes, public GET /reports/{file_id} returns application/pdf and 404 for normal doc id; (e) GET /api/admin/audit-tools/followups returns {days:3, items:[...]} with kinds pago_por_verificar (always on reportado), preparar_cotizacion (always on datos_recibidos), definir_documentos (always when approved without required_docs), cotizacion_sin_respuesta (template recordar_cotizacion when sent_at rewound -4d in Mongo), POST /contacted hides the 3-day reminder, clientes en etapa entregado NO aparecen, 401 anon. Restored default rates after run; TEST_P3 clients+audits cleaned up. Frontend (admin panel): logged in via /acceso, abrí Auditorías → Clientes: audit-rates-btn abre rates-dialog con rate-add-btn/rates-save-btn (los inputs rate-up-to-0/rate-price-0 cargan de forma asíncrona), audit-followups solo aparece si hay items (vacío en demo = correcto). En ficha Fase Dos Demo (solo lectura) verifiqué TODOS los data-testids requeridos: audit-client-detail, client-charges, client-billing-total/paid/balance, client-charge-amount/date/concept/note-input, client-charge-add-btn, client-report-upload-btn, client-report-file-input, client-files-import, client-required-docs, client-payment, client-messages, quote-new-btn. Nueva cotización: quote-rate-suggest con quote-rate-units-input (prellenado), quote-rate-years-input, quote-rate-result muestra correctamente 'Precio sugerido: S/ 2,200.00' para 30u×2y y 'Fuera del tarifario: cotiza a medida.' para 200u; quote-rate-apply-btn copia 2200 a quote-item-amount-0, totales se recalculan (Valor sin IGV 1,864.41 + IGV 335.59 = 2,200 — consistente con la convención 'IGV incluido'). API público /portal del demo muestra stage=entregado, reports: 1, billing total=2360 paid=1180 balance=1180 (integración backend↔frontend OK).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Nueva cotización → client-charge-concept-select (y posiblemente otros <select> con iconos)", "issues": ["React hydration warning en consola: 'In HTML, <span> cannot be a child of <option>.' Es una advertencia de accesibilidad/HTML inválido pero no rompe el flujo. Revisar si algún SelectItem/option envuelve un <span> (ícono) dentro de un <option> nativo."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_audit_phase3.py",
+    "/app/test_reports/pytest/audit_phase3.xml"
+  ],
+  "action_items": [
+    "Opcional: eliminar <span> dentro de <option> nativos para silenciar la advertencia de hidratación de React (no bloquea)."
+  ],
+  "critical_code_review_comments": [
+    "audit_followup.py: lógica de recordatorios es clara y correcta. Usa last_contact_at como tope para la ventana de 3 días (max(since, contact)) — esto hace que marcar contacted haga desaparecer el aviso de >=3d tal como esperado.",
+    "build_portal: total se calcula solo cuando hay cotización aceptada (0 en caso contrario), balance limitado con max(0, …); charges se devuelven tal cual (incluye created_by email del admin — podría filtrarse, pero es endpoint público del cliente, revisar si se quiere ocultar).",
+    "import_files usa $addToSet sobre imported_to y filtra con $ne para evitar duplicados; crea documents con category='clasificando' y lanza classify_uploaded_documents en background — correcto.",
+    "deliver_report acepta file O audit_id (Form); build_audit_pdf requiere analysis presente, lanza 400 si no. Público /reports/{file_id} valida kind=='informe' además de la pertenencia al cliente — cross-client y file normal → 404 correctamente.",
+    "charges: amount gt=0, date pattern AAAA-MM-DD estricto; DELETE busca en la lista en memoria antes de $pull — devuelve 404 si no existe.",
+    "Rates: validación Pydantic (min_length=1, price gt=0) → 422 automático. Sort server-side por up_to antes de guardar; default usa price_small/price_medium de settings cuando no hay doc 'audit_rates'.",
+    "Minor: el portal público (GET /portal) incluye billing.charges con created_by (email admin) — si se quiere ocultar al cliente, filtrar ese campo en build_portal."
+  ],
+  "updated_files": ["/app/backend/tests/test_audit_phase3.py"],
+  "success_rate": {"backend": "100% (28/28)", "frontend": "100% (todos los data-testids de Fase 3 verificados y la sugerencia de tarifario calcula+aplica correctamente)"},
+  "test_credentials": "Admin admin@onbuysolutions.com/OnBuy2026!; Cliente cliente.prueba@ejemplo.com/Cliente2026!",
+  "seed_data_creation": "Clientes TEST_P3_* creados y limpiados por fixture cleanup. Auditorías TEST_P3 asociadas también limpiadas. Tarifas restauradas al default [{up_to:49,price:1100},{up_to:150,price:2100}]. Cliente 'Fase Dos Demo' NO modificado (solo lectura).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Suite de regresión Fase 3: /app/backend/tests/test_audit_phase3.py (run: pytest backend/tests/test_audit_phase3.py -n 0). Junto con test_audit_portal.py (Fase 2, iteration_48) y test_audit_clients.py (Fase 1, iteration_47) cubre el CRM de Auditorías de extremo a extremo. Rutas frontend: /acceso para login, panel en /panel (sub-pestaña 'Auditorías → Clientes' vía data-testid=tab-auditorias-grupo + tab-clientes-auditoria-admin). Para recordatorios de >=3 días es necesario retroceder fechas en Mongo (audit_quotes.sent_at/created_at, audit_clients.payment.approved_at, audit_links.created_at) — hacerlo SOLO en clientes TEST_. Rate limits públicos vigentes.",
+  "rca of the issue": "N/A — sin defectos. Advertencia menor de hidratación (<span> dentro de <option>) reportada en design_issues."
+}

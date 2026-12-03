@@ -44,7 +44,7 @@ export const PortalQuote = ({ token, portal, onPortal }) => {
           </li>
         ))}
       </ul>
-      <dl className="mt-4 text-sm space-y-1 sm:max-w-xs sm:ml-auto">
+      <dl className="mt-4 text-sm space-y-1 sm:max-w-xs sm:ml-auto text-slate-700">
         {q.discount > 0 && <div className="flex justify-between gap-3"><dt className="text-slate-500">Descuento</dt><dd className="tabular-nums">− {money(q.discount)}</dd></div>}
         <div className="flex justify-between gap-3"><dt className="text-slate-500">Valor de venta</dt><dd className="tabular-nums">{money(q.base)}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-slate-500">IGV (18 %)</dt><dd className="tabular-nums">{money(q.igv)}</dd></div>
