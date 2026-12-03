@@ -1,7 +1,30 @@
 import { useEffect, useState, useCallback } from "react";
-import { Users, Trash2, ShieldCheck } from "lucide-react";
+import { Users, Trash2, ShieldCheck, ReceiptText, Check } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiErrorDetail } from "@/lib/api";
+import { BillingSummary } from "@/components/BillingForm";
+
+const money = (currency, v) => `${currency === "PEN" ? "S/" : "US$"} ${Number(v).toFixed(2)}`;
+
+const PendingInvoice = ({ inv, onIssued }) => (
+  <div className="mt-2 bg-amber-50 border border-amber-200 p-3 max-w-md" data-testid={`pending-invoice-${inv.id}`}>
+    <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-800">
+      <ReceiptText size={13} className="shrink-0" /> {inv.billing.doc_type === "factura" ? "Factura" : "Boleta"} pendiente de emitir
+    </p>
+    <p className="text-[11px] text-amber-800 mt-1 break-words">
+      {money(inv.currency, inv.amount)} · {inv.method === "manual" ? "Transferencia" : "PayPal"} · {inv.order_id}
+      {inv.concept ? ` · ${inv.concept}` : ""}
+    </p>
+    <div className="mt-1.5"><BillingSummary billing={inv.billing} /></div>
+    <button
+      onClick={() => onIssued(inv)}
+      data-testid={`invoice-issued-btn-${inv.id}`}
+      className="mt-2 inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-1.5 rounded-full text-[11px] transition-colors"
+    >
+      <Check size={12} /> Marcar como emitida
+    </button>
+  </div>
+);
 
 export const AdminUsers = () => {
   const [users, setUsers] = useState(null);
@@ -31,6 +54,17 @@ export const AdminUsers = () => {
       toast.error(formatApiErrorDetail(err.response?.data?.detail));
     } finally {
       setActing(null);
+    }
+  };
+
+  const markIssued = async (inv) => {
+    try {
+      const { data } = await api.post(`/admin/payments/${inv.id}/invoice-issued`);
+      toast.success(data.message);
+      load();
+      window.dispatchEvent(new Event("invoices-changed"));
+    } catch (err) {
+      toast.error(formatApiErrorDetail(err.response?.data?.detail));
     }
   };
 
@@ -74,6 +108,13 @@ export const AdminUsers = () => {
                   <td className="px-5 py-4">
                     <p className="font-semibold text-[#0F172A]">{u.name}</p>
                     <p className="text-xs text-slate-400">{u.email}</p>
+                    {u.billing && (
+                      <div className="mt-2" data-testid={`user-billing-${u.id}`}>
+                        <p className="text-[10px] tracking-[0.12em] uppercase text-slate-400 font-semibold">Datos de facturación</p>
+                        <BillingSummary billing={u.billing} />
+                      </div>
+                    )}
+                    {u.pending_invoices.map((inv) => <PendingInvoice key={inv.id} inv={inv} onIssued={markIssued} />)}
                   </td>
                   <td className="px-5 py-4">
                     {u.role === "admin" ? (

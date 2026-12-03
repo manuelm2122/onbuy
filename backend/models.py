@@ -1,6 +1,7 @@
-from typing import List, Optional, Annotated
+import re
+from typing import List, Optional, Annotated, Literal
 
-from pydantic import BaseModel, Field, ConfigDict, BeforeValidator, EmailStr
+from pydantic import BaseModel, Field, ConfigDict, BeforeValidator, EmailStr, model_validator
 
 PyObjectId = Annotated[str, BeforeValidator(str)]
 
@@ -162,10 +163,33 @@ class SettingsInput(BaseModel):
     whatsapp_message: Optional[str] = None
 
 
+class BillingInput(BaseModel):
+    full_name: str = Field(min_length=3, max_length=120)
+    dni: str = Field(pattern=r"^\d{8}$")
+    email: EmailStr
+    doc_type: Literal["boleta", "factura"]
+    ruc: Optional[str] = None
+    business_name: Optional[str] = None
+
+    @model_validator(mode="after")
+    def _check_invoice(self):
+        self.full_name = " ".join(self.full_name.split())
+        if self.doc_type == "factura":
+            self.business_name = " ".join((self.business_name or "").split())[:160]
+            if not re.fullmatch(r"\d{11}", self.ruc or ""):
+                raise ValueError("El RUC debe tener 11 dígitos")
+            if len(self.business_name) < 3:
+                raise ValueError("Indica la razón social para la factura")
+        else:
+            self.ruc = self.business_name = None
+        return self
+
+
 class ManualPaymentInput(BaseModel):
     item_id: str
     currency: str = "PEN"
     coupon: Optional[str] = None
+    billing: BillingInput
 
 
 class FreeActivationInput(BaseModel):
@@ -178,6 +202,7 @@ class CreateOrderInput(BaseModel):
     item_id: str
     plan: Optional[str] = None
     coupon: Optional[str] = None
+    billing: BillingInput
 
 
 class ComplaintInput(BaseModel):

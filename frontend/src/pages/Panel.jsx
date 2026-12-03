@@ -88,6 +88,7 @@ export default function Panel() {
   const [stats, setStats] = useState(null);
   const [mailUnread, setMailUnread] = useState(0);
   const [perfLevel, setPerfLevel] = useState("normal");
+  const [pendingInvoices, setPendingInvoices] = useState(0);
   const isAdmin = user?.role === "admin";
   const [tab, setTab] = useState(isAdmin ? "resumen" : "consultoria");
   const [openCaseId, setOpenCaseId] = useState(null);
@@ -146,10 +147,15 @@ export default function Panel() {
     const check = () => {
       api.get("/admin/mail/meta").then(({ data }) => setMailUnread(data.unread)).catch(() => {});
       api.get("/admin/performance/status").then(({ data }) => setPerfLevel(data.level)).catch(() => {});
+      api.get("/admin/invoices/pending-count").then(({ data }) => setPendingInvoices(data.count)).catch(() => {});
     };
     check();
     const timer = setInterval(check, 60000);
-    return () => clearInterval(timer);
+    window.addEventListener("invoices-changed", check);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("invoices-changed", check);
+    };
   }, [user?.role]);
 
   const createAudit = async (e) => {
@@ -340,6 +346,11 @@ export default function Panel() {
             {user?.role === "admin" && (
               <TabsTrigger value="clientes" data-testid="tab-clientes-admin" className="px-6 py-2.5 text-sm data-[state=active]:bg-[#0F172A] data-[state=active]:text-white">
                 Usuarios
+                {pendingInvoices > 0 && (
+                  <span className="ml-2 bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full" title="Boletas o facturas pendientes de emitir" data-testid="tab-clientes-invoices-badge">
+                    {pendingInvoices}
+                  </span>
+                )}
               </TabsTrigger>
             )}
             {user?.role === "admin" && (

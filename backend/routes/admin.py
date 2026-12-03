@@ -85,6 +85,13 @@ async def admin_list_users(user: dict = Depends(get_current_user)):
     audit_counts = await count_by(db.audits, "user_id", ids)
     doc_counts = await count_by(db.documents, "user_id", ids)
     case_counts = await count_by(db.cases, "user_id", ids)
+    pending = {}
+    async for p in db.payments.find({"invoice_status": "pending", "billing": {"$ne": None}}).sort("captured_at", 1):
+        pending.setdefault(p["user_id"], []).append({
+            "id": str(p["_id"]), "order_id": p["order_id"], "method": p.get("method"), "concept": p.get("concept"),
+            "currency": p.get("currency"), "amount": p.get("amount", p.get("amount_usd")),
+            "captured_at": p.get("captured_at"), "billing": p["billing"],
+        })
     out = []
     for d in docs:
         uid = str(d["_id"])
@@ -97,8 +104,28 @@ async def admin_list_users(user: dict = Depends(get_current_user)):
             "audit_count": audit_counts.get(uid, 0),
             "document_count": doc_counts.get(uid, 0),
             "case_count": case_counts.get(uid, 0),
+            "billing": d.get("billing"),
+            "pending_invoices": pending.get(uid, []),
         })
     return out
+
+
+@router.get("/invoices/pending-count")
+async def admin_pending_invoices(user: dict = Depends(get_current_user)):
+    require_admin(user)
+    return {"count": await db.payments.count_documents({"invoice_status": "pending", "billing": {"$ne": None}})}
+
+
+@router.post("/payments/{payment_id}/invoice-issued")
+async def admin_mark_invoice_issued(payment_id: str, user: dict = Depends(get_current_user)):
+    require_admin(user)
+    result = await db.payments.update_one(
+        {"_id": ObjectId(payment_id), "invoice_status": "pending"},
+        {"$set": {"invoice_status": "issued", "invoice_issued_at": datetime.now(timezone.utc).isoformat(), "invoice_issued_by": user["email"]}},
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Comprobante no encontrado o ya emitido")
+    return {"message": "Comprobante marcado como emitido"}
 
 
 @router.delete("/users/{user_id}")
@@ -250,6 +277,8 @@ async def admin_list_payments(user: dict = Depends(get_current_user)):
             "payer_email": d.get("payer_email"),
             "created_at": d.get("created_at"),
             "captured_at": d.get("captured_at"),
+            "billing": d.get("billing"),
+            "invoice_status": d.get("invoice_status"),
             "method": d.get("method", "paypal"),
             "currency": d.get("currency", "USD"),
             "amount": d.get("amount"),

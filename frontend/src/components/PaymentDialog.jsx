@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 import { toast } from "sonner";
 import { Scale, Landmark, CreditCard, MessageCircle, Clock, Gift } from "lucide-react";
@@ -7,6 +7,7 @@ import { api, formatApiErrorDetail } from "@/lib/api";
 import { CreditsGuide } from "@/components/CreditsGuide";
 import { CouponBox } from "@/components/CouponBox";
 import { usePromo, COUPON_KEY } from "@/components/PromoBanner";
+import { BillingForm, billingErrors, billingLines, cleanBilling } from "@/components/BillingForm";
 
 const money = (currency, v) => `${currency === "PEN" ? "S/" : "US$"} ${Number(v).toFixed(2)}`;
 
@@ -17,6 +18,10 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
   const [currency, setCurrency] = useState("PEN");
   const [requesting, setRequesting] = useState(false);
   const [couponError, setCouponError] = useState(null);
+  const [billing, setBilling] = useState(null);
+  const [showBillingErrors, setShowBillingErrors] = useState(false);
+  const billingRef = useRef(null);
+  billingRef.current = billing;
   const promo = usePromo();
 
   const load = useCallback(async (code = "", silent = false) => {
@@ -25,6 +30,7 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
     try {
       const { data } = await api.get(`/payments/case-offer/${item.id}`, { params: code ? { coupon: code } : {} });
       setOffer(data);
+      setBilling((prev) => prev || data.billing);
       if (data.coupon) localStorage.setItem(COUPON_KEY, data.coupon.code);
       if (!data.paypal_client_id || data.pending_manual) setMethod("manual");
       return true;
@@ -74,7 +80,7 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
   };
 
   const createOrder = useCallback(async () => {
-    const { data } = await api.post("/payments/create-order", { item_type: "case", item_id: item.id, coupon: coupon || null });
+    const { data } = await api.post("/payments/create-order", { item_type: "case", item_id: item.id, coupon: coupon || null, billing: cleanBilling(billingRef.current) });
     return data.order_id;
   }, [item.id, coupon]);
 
@@ -94,9 +100,14 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
   );
 
   const requestManual = async () => {
+    if (!billingOk) {
+      setShowBillingErrors(true);
+      toast.error("Completa tus datos para el comprobante");
+      return;
+    }
     setRequesting(true);
     try {
-      const { data } = await api.post("/payments/manual", { item_id: item.id, currency, coupon: coupon || null });
+      const { data } = await api.post("/payments/manual", { item_id: item.id, currency, coupon: coupon || null, billing: cleanBilling(billing) });
       localStorage.removeItem(COUPON_KEY);
       toast.success(data.message);
       load();
@@ -112,9 +123,14 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
   const pending = offer?.pending_manual;
   const free = !!offer?.coupon && offer.amount_usd <= 0;
   const manualAmount = offer ? (currency === "PEN" ? offer.amount_pen : offer.amount_usd) : 0;
-  const waText = pending
-    ? `Hola, realicé el pago de ${money(pending.currency, pending.amount)} para mi chat de asesoría. Referencia: ${pending.reference}`
-    : "Hola, quiero pagar mi chat de asesoría legal y contable por depósito o transferencia.";
+  const billingOk = !!billing && Object.keys(billingErrors(billing)).length === 0;
+  const waBilling = pending ? pending.billing : billingOk ? cleanBilling(billing) : null;
+  const waText = [
+    pending
+      ? `Hola, realicé el pago de ${money(pending.currency, pending.amount)} para mi chat de asesoría «${item.title}». Referencia: ${pending.reference}.\nAdjunto la constancia de pago y solicito la activación de mi pedido.`
+      : "Hola, quiero pagar mi chat de asesoría legal y contable por depósito o transferencia.",
+    waBilling && `Datos para el comprobante:\n${billingLines(waBilling).map(([k, v]) => `• ${k}: ${v}`).join("\n")}`,
+  ].filter(Boolean).join("\n\n");
   const methodBtn = (key, Icon, text) => (
     <button
       type="button"
@@ -206,11 +222,21 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
               </div>
             )}
 
+            {!pending && !free && billing && (
+              <BillingForm value={billing} onChange={setBilling} showErrors={showBillingErrors} />
+            )}
+
             {!pending && !free && method === "paypal" && offer.paypal_client_id && (
               <div data-testid="paypal-buttons-container">
+                {!billingOk && (
+                  <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 p-3 mb-3" data-testid="paypal-billing-required">
+                    Completa tus datos para el comprobante y se habilitará el pago con PayPal.
+                  </p>
+                )}
                 <PayPalScriptProvider options={{ clientId: offer.paypal_client_id, currency: "USD", intent: "capture", locale: "es_ES" }}>
                   <PayPalButtons
-                    forceReRender={[offer.amount_usd, coupon]}
+                    forceReRender={[offer.amount_usd, coupon, billingOk]}
+                    disabled={!billingOk}
                     style={{ layout: "vertical", shape: "pill", label: "pay" }}
                     createOrder={createOrder}
                     onApprove={onApprove}
@@ -265,7 +291,7 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
                 data-testid="manual-whatsapp-link"
                 className="w-full inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1EBE5A] text-white font-semibold py-3 rounded-full text-sm transition-colors"
               >
-                <MessageCircle size={16} /> Coordinar o enviar comprobante por WhatsApp
+                <MessageCircle size={16} /> {pending ? "Enviar constancia y pedir activación por WhatsApp" : "Coordinar el pago por WhatsApp"}
               </a>
             )}
           </div>

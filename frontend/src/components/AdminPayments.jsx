@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CreditCard, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { BillingSummary } from "@/components/BillingForm";
 
 const fmtDate = (iso) =>
   iso ? new Date(iso).toLocaleString("es-PE", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
@@ -26,6 +27,7 @@ export const AdminPayments = () => {
       const { data } = await api.post(`/payments/manual/${p.id}/${action}`);
       toast.success(data.message);
       load();
+      window.dispatchEvent(new Event("invoices-changed"));
     } catch (err) {
       toast.error(err.response?.data?.detail || "No se pudo procesar");
     }
@@ -122,6 +124,7 @@ export const AdminPayments = () => {
                         {p.payer_email && p.payer_email !== p.user_email && (
                           <p className="text-[10px] text-slate-400">PayPal: {p.payer_email}</p>
                         )}
+                        {p.billing && <div className="mt-1.5" data-testid={`payment-billing-${p.id}`}><BillingSummary billing={p.billing} /></div>}
                       </td>
                       <td className="px-4 py-3.5 text-slate-600 hidden md:table-cell text-xs">{p.condominium_name}</td>
                       <td className="px-4 py-3.5 text-slate-600 hidden sm:table-cell text-xs">{PLAN_LABELS[p.plan] || p.plan}</td>

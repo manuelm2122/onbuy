@@ -26,6 +26,24 @@ PLAN_LABELS = {
 }
 
 
+def billing_html(b: dict) -> str:
+    rows = [("Nombres y apellidos", b["full_name"]), ("DNI", b["dni"]), ("Correo", b["email"]),
+            ("Comprobante", "Factura" if b["doc_type"] == "factura" else "Boleta")]
+    if b["doc_type"] == "factura":
+        rows += [("RUC", b["ruc"]), ("Razón social", b["business_name"])]
+    return "<p><b>Datos para el comprobante</b><br>" + "<br>".join(f"{k}: {html.escape(v)}" for k, v in rows) + "</p>"
+
+
+async def _save_billing(user: dict, data) -> dict:
+    billing = data.billing.model_dump()
+    await db.users.update_one({"_id": ObjectId(user["_id"])}, {"$set": {"billing": billing}})
+    return billing
+
+
+def _billing_prefill(user: dict) -> dict:
+    return user.get("billing") or {"full_name": user.get("name", ""), "dni": "", "email": user["email"], "doc_type": "boleta", "ruc": "", "business_name": ""}
+
+
 def _paypal_base(mode: str) -> str:
     return "https://api-m.sandbox.paypal.com" if mode == "sandbox" else "https://api-m.paypal.com"
 
@@ -130,7 +148,8 @@ async def get_case_offer(case_id: str, coupon: Optional[str] = None, user: dict 
         "bank_account_pen": cfg["bank_account_pen"],
         "bank_account_usd": cfg["bank_account_usd"],
         "whatsapp_number": cfg["whatsapp_number"],
-        "pending_manual": {"currency": pending["currency"], "amount": pending["amount"], "reference": pending["order_id"]} if pending else None,
+        "pending_manual": {"currency": pending["currency"], "amount": pending["amount"], "reference": pending["order_id"], "billing": pending.get("billing")} if pending else None,
+        "billing": _billing_prefill(user),
     }
 
 
@@ -145,6 +164,7 @@ async def request_manual_payment(data: ManualPaymentInput, background_tasks: Bac
     offer = await priced_offer(cfg, case, user, data.coupon)
     if offer["amount_usd"] <= 0:
         raise HTTPException(status_code=400, detail="Tu cupón cubre el total: usa el botón de activación gratuita.")
+    billing = await _save_billing(user, data)
     reference = f"MAN-{uuid.uuid4().hex[:8].upper()}"
     amount = offer["amount_pen"] if data.currency == "PEN" else offer["amount_usd"]
     await db.payments.insert_one({
@@ -163,6 +183,7 @@ async def request_manual_payment(data: ManualPaymentInput, background_tasks: Bac
         "exchange_rate_usd_per_pen": round(1 / offer["rate_pen_per_usd"], 6),
         "currency": data.currency,
         "amount": amount,
+        "billing": billing,
         **coupon_fields(offer),
         "status": "pending_manual",
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -174,6 +195,7 @@ async def request_manual_payment(data: ManualPaymentInput, background_tasks: Bac
         f"[onbuysolutions.com] Pago manual por aprobar — {reference}",
         f"<p>El usuario <b>{html.escape(user['email'])}</b> solicitó pagar por depósito o transferencia.</p>"
         f"<p>Chat: {html.escape(case['title'])}<br>Monto: {symbol} {amount:.2f}<br>Referencia: {reference}</p>"
+        f"{billing_html(billing)}"
         "<p>Cuando verifiques el abono, apruébalo en el panel → Pagos.</p>",
     )
     return {"reference": reference, "currency": data.currency, "amount": amount, "message": "Solicitud registrada. Habilitaremos tu chat cuando confirmemos el abono."}
@@ -188,7 +210,8 @@ async def resolve_manual_payment(payment_id: str, action: str, background_tasks:
     try:
         pay = await db.payments.find_one_and_update(
             {"_id": ObjectId(payment_id), "status": "pending_manual"},
-            {"$set": {"status": "completed" if action == "approve" else "rejected", "captured_at": now, "resolved_by": user["email"]}},
+            {"$set": {"status": "completed" if action == "approve" else "rejected", "captured_at": now, "resolved_by": user["email"],
+                      **({"invoice_status": "pending"} if action == "approve" else {})}},
         )
     except Exception:
         pay = None
@@ -244,6 +267,7 @@ async def create_order(data: CreateOrderInput, user: dict = Depends(get_current_
         logger.error(f"PayPal create order error {r.status_code}: {r.text[:300]}")
         raise HTTPException(status_code=502, detail="PayPal no pudo crear la orden de pago. Intenta nuevamente.")
     order = r.json()
+    billing = await _save_billing(user, data)
 
     await db.payments.insert_one({
         "order_id": order["id"],
@@ -260,6 +284,7 @@ async def create_order(data: CreateOrderInput, user: dict = Depends(get_current_
         "exchange_rate_usd_per_pen": rate,
         "amount_usd": amount_usd,
         "currency": "USD",
+        "billing": billing,
         **coupon_fields(offer),
         "status": "created",
         "paypal_mode": cfg["paypal_mode"],
@@ -352,7 +377,8 @@ async def capture_order(order_id: str, background_tasks: BackgroundTasks, user: 
 
     claimed = await db.payments.find_one_and_update(
         {"_id": pay["_id"], "status": {"$ne": "completed"}},
-        {"$set": {"status": "completed", "capture_id": capture_id, "payer_email": payer_email, "captured_at": now}},
+        {"$set": {"status": "completed", "capture_id": capture_id, "payer_email": payer_email, "captured_at": now,
+                  **({"invoice_status": "pending"} if pay.get("billing") else {})}},
     )
     if not claimed:
         return {"message": "El pago ya fue procesado.", "already_captured": True}
@@ -364,6 +390,17 @@ async def capture_order(order_id: str, background_tasks: BackgroundTasks, user: 
         await grant_case_purchase(pay, cfg)
         logger.info(f"Pago PayPal completado: {capture_id} — consulta {item_id} {'recargada' if pay.get('is_recharge') else 'activada'}")
         case = await db.cases.find_one({"_id": ObjectId(item_id)})
+        if case and pay.get("billing"):
+            doc = "Factura" if pay["billing"]["doc_type"] == "factura" else "Boleta"
+            background_tasks.add_task(
+                send_email,
+                cfg["forward_email"] or cfg["complaints_notify_email"],
+                f"[onbuysolutions.com] {doc} pendiente de emitir — pago PayPal {capture_id}",
+                f"<p>El usuario <b>{html.escape(user['email'])}</b> pagó con PayPal y su chat ya está habilitado.</p>"
+                f"<p>Chat: {html.escape(case['title'])}<br>Monto: US$ {pay['amount_usd']:.2f} (S/ {pay['amount_pen']:.2f})<br>Transacción: {capture_id}</p>"
+                f"{billing_html(pay['billing'])}"
+                "<p>Cuando emitas el comprobante, márcalo como emitido en el panel → Usuarios.</p>",
+            )
         if case:
             intro = (
                 "recibimos tu pago vía PayPal y tu consulta fue <b>recargada</b>: ya puedes seguir trabajando en el mismo caso."
