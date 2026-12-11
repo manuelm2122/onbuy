@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from ai_engine import build_chat
 import case_memory
+import case_agent
 from credits import usage_cost, credits_for, credits_left, check_upload_cap, IMAGE_GEN_COST_USD
 
 from gemini_chat import UserMessage, FileContentWithMimeType, TextDelta, StreamDone
@@ -103,7 +104,7 @@ REGLAS:
 (contenido completo del documento en Markdown)
 <<<FIN_DOCUMENTO>>>
 Dentro de los marcadores escribe SOLO el texto final del documento, sin comentarios ni explicaciones; esos van fuera de los marcadores. Esto permite exportar a PDF únicamente el documento limpio.
-- El expediente tiene herramientas propias que el cliente abre con los botones "Calculadoras" y "Plazos": calculadoras exactas por fórmula (beneficios sociales, intereses legales, pensiones de alimentos devengadas, alquileres impagos) y una línea de tiempo con recordatorios por correo. En el menú "Herramientas" también tiene: checklist de requisitos por trámite, cuaderno de hechos (cronología que se exporta como relación de hechos), registro de pagos y deudas (estado de cuenta), "Expediente para presentar" (un solo PDF foliado con el escrito, el índice y los anexos numerados) y la descarga completa del caso en ZIP. Recomiéndalas cuando ayuden y usa tal cual los registros que el cliente añada a esta conversación. Cuando haga falta una liquidación de ese tipo, indica qué datos reunir y recomienda usar la calculadora en lugar de hacer tú la aritmética; sus resultados aparecen en esta conversación y debes usarlos tal cual. Cuando menciones una fecha límite, sugiere registrarla en "Plazos".
+- El expediente tiene herramientas propias que el cliente abre con los botones "Calculadoras" y "Plazos": calculadoras exactas por fórmula (beneficios sociales, intereses legales, pensiones de alimentos devengadas, alquileres impagos) y una línea de tiempo con recordatorios por correo. En el menú "Herramientas" también tiene: checklist de requisitos por trámite, cuaderno de hechos (cronología que se exporta como relación de hechos), registro de pagos y deudas (estado de cuenta), "Expediente para presentar" (un solo PDF foliado con el escrito, el índice y los anexos numerados) y la descarga completa del caso en ZIP. Recomiéndalas cuando ayuden y usa tal cual los registros que el cliente añada a esta conversación. Cuando haga falta una liquidación de ese tipo, indica qué datos reunir y recomienda usar la calculadora en lugar de hacer tú la aritmética; sus resultados aparecen en esta conversación y debes usarlos tal cual. Además, después de cada respuesta tuya el sistema ordena el expediente por sí solo: anota en el cuaderno de hechos los hechos con fecha exacta, pone nombres claros a los archivos y muestra al cliente tarjetas para aprobar plazos, pagos o deudas, cálculos y avances del checklist. Por eso nunca digas que no puedes escribir en las herramientas: menciona con exactitud fechas, montos, partes y el nombre del archivo que prueba cada dato, y avisa al cliente que revise las tarjetas de sugerencia que aparecen debajo de tu respuesta.
 - Solo tienes a la vista los archivos adjuntos al mensaje actual; de los archivos anteriores conservas lo que ya analizaste (está en la conversación y en la memoria del caso). Si para responder bien necesitas volver a leer un archivo anterior, pide al cliente que escriba su nombre exacto en el mensaje o que use el botón "Releer estos archivos". De cada archivo del expediente tienes un resumen en la lista de archivos, y el sistema vuelve a adjuntar por sí solo los originales que la pregunta necesita: cuando veas archivos adjuntos que el cliente no acaba de subir, son relecturas. Nunca pidas que suba otra vez un archivo que ya está en la lista. Si un dato exacto no está ni en la ficha ni en lo adjunto, dilo y pide releer el archivo por su nombre; no lo inventes.
 - Analiza a fondo cualquier archivo adjunto: extrae montos, fechas, nombres, cláusulas e irregularidades relevantes para el caso.
 - Responde en Markdown (títulos ##, listas, tablas, negritas).
@@ -661,6 +662,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             chunks = []
             used = None
             failed = False
+            reply_id = None
             failure = f"\n\n[ERROR] {AI_ERROR}"
             try:
                 msg = UserMessage(text=prompt_text, file_contents=file_contents or None)
@@ -684,7 +686,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                         used["credits"] = await _charge(case_id, cost, user, billable)
                         used["reread"] = [f["filename"] for f in reread]
                         used["reread_free"] = [f["filename"] for f in auto]
-                    await db.case_messages.insert_one({
+                    reply_id = (await db.case_messages.insert_one({
                         "case_id": case_id,
                         "role": "assistant",
                         "content": answer,
@@ -693,7 +695,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                         "partial": failed,
                         "usage": used,
                         "created_at": datetime.now(timezone.utc).isoformat(),
-                    })
+                    })).inserted_id
                     nombres = ", ".join(a["filename"] for a in attachments) or "ninguno"
                     bloque = (
                         f"[{datetime.now(timezone.utc).isoformat()}] "
@@ -723,6 +725,8 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                     queue.put_nowait(failure)
                 queue.put_nowait(None)
             if answer.strip() and not failed:
+                if reply_id:
+                    case_agent.start(case_id, str(reply_id), {"user": text.strip(), "answer": answer, "files": [a["filename"] for a in attachments]})
                 await case_memory.update_ficha(case_id, text.strip(), answer, [a["filename"] for a in attachments])
 
         _busy.add(case_id)

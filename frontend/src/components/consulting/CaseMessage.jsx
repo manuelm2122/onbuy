@@ -3,6 +3,7 @@ import remarkGfm from "remark-gfm";
 import { FileText, Download, RotateCcw } from "lucide-react";
 import { BACKEND_URL } from "@/lib/api";
 import { DeliveryStatus, CitationCheck } from "@/components/CaseMessageExtras";
+import { ProposalCards } from "@/components/consulting/ProposalCards";
 
 const AttachmentChip = ({ att, caseId }) => {
   const url = `${BACKEND_URL}/api/cases/${caseId}/files/${att.stored_name}`;
@@ -70,7 +71,7 @@ const usageText = (u) => {
   return parts.join(" · ");
 };
 
-export const CaseMessage = ({ m, caseId, onExport, exporting, onRetry, onReport, onReread }) => {
+export const CaseMessage = ({ m, caseId, onExport, exporting, onRetry, onReport, onReread, proposals }) => {
   const isUser = m.role === "user";
   const saved = m.id && !String(m.id).startsWith("local-");
   const uploads = (m.attachments || []).filter((a) => a.kind === "upload");
@@ -111,6 +112,7 @@ export const CaseMessage = ({ m, caseId, onExport, exporting, onRetry, onReport,
           {usageText(m.usage)}
         </p>
       )}
+      {!isUser && saved && <ProposalCards items={proposals.items.filter((p) => p.message_id === m.id)} actions={proposals} />}
     </div>
   );
 };

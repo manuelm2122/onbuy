@@ -4,8 +4,9 @@ import { toast } from "sonner";
 import { downloadFromApi } from "@/lib/download";
 import { CaseAgentStatus } from "@/components/CaseAgentStatus";
 import { CaseMessage } from "@/components/consulting/CaseMessage";
+import { ProposalCards } from "@/components/consulting/ProposalCards";
 
-export const CaseMessages = ({ store, chat }) => {
+export const CaseMessages = ({ store, chat, proposals }) => {
   const { selected, messages, hasMore, loadingOlder, loadOlder, keepScrollRef } = store;
   const [exporting, setExporting] = useState(null);
   const bottomRef = useRef(null);
@@ -20,6 +21,9 @@ export const CaseMessages = ({ store, chat }) => {
     if (answer) answer.scrollIntoView({ behavior: "smooth", block: "start" });
     else bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, chat.sending, keepScrollRef]);
+
+  const ids = new Set(messages.map((m) => m.id));
+  const loose = proposals.items.filter((p) => !ids.has(p.message_id) && (!p.message_id || !hasMore));
 
   const exportPdf = async (messageId, onlyDocument = false) => {
     setExporting(messageId);
@@ -66,8 +70,10 @@ export const CaseMessages = ({ store, chat }) => {
           onRetry={chat.retryMessage}
           onReport={chat.reportFailure}
           onReread={chat.rereadFiles}
+          proposals={proposals}
         />
       ))}
+      <ProposalCards items={loose} actions={proposals} title="El agente ordenó tu expediente" />
       {chat.sending && messages[messages.length - 1]?.role !== "assistant" && <CaseAgentStatus writing={chat.writing} />}
       <div ref={bottomRef} />
     </div>

@@ -40,6 +40,7 @@ async def ensure_indexes():
     await db.case_events.create_index([("kind", 1), ("date", 1)])
     await db.case_ledger.create_index([("case_id", 1), ("date", 1)])
     await db.case_facts.create_index([("case_id", 1), ("date", 1)])
+    await db.case_proposals.create_index([("case_id", 1), ("created_at", 1)])
     await db.payments.create_index("order_id")
     await db.payments.create_index([("item_id", 1), ("status", 1)])
     await db.payments.create_index([("created_at", -1)])

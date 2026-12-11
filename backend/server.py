@@ -26,6 +26,7 @@ from routes.audit_portal import router as audit_portal_router, public_router as 
 from routes.assistant import router as assistant_router
 from routes.case_tools import router as case_tools_router, reminder_loop
 from routes.case_records import router as case_records_router
+from routes.case_proposals import router as case_proposals_router
 from routes.coupons import router as coupons_router
 from routes.performance import router as performance_router
 from perf_monitor import RequestStatsMiddleware, monitor_loop
@@ -50,6 +51,7 @@ api_router.include_router(audit_intake_router)
 api_router.include_router(assistant_router)
 api_router.include_router(case_tools_router)
 api_router.include_router(case_records_router)
+api_router.include_router(case_proposals_router)
 api_router.include_router(coupons_router)
 api_router.include_router(performance_router)
 api_router.include_router(create_consulting_router(db, get_current_user, get_app_settings, UPLOAD_DIR))

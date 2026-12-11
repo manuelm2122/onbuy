@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, BookOpenText, FolderUp, Calculator, CalendarClock, ChevronDown, FileStack, ListChecks, Loader2, Wallet, Wrench } from "lucide-react";
+import { Archive, BookOpenText, FolderUp, Calculator, CalendarClock, ChevronDown, FileStack, ListChecks, Loader2, Sparkles, Wallet, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { downloadFromApi } from "@/lib/download";
@@ -21,7 +21,7 @@ const TOOLS = [
   { key: "bundle", testId: "bundle-btn", icon: FileStack, label: "Expediente para presentar", hint: "Un PDF foliado con anexos" },
 ];
 
-export const CaseTools = ({ caseId, onChanged }) => {
+export const CaseTools = ({ caseId, onChanged, onOrganize }) => {
   const [active, setActive] = useState(null);
   const [zipping, setZipping] = useState(false);
   const dialog = (key) => ({ caseId, open: active === key, onOpenChange: (v) => setActive(v ? key : null) });
@@ -48,6 +48,14 @@ export const CaseTools = ({ caseId, onChanged }) => {
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-72 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto" data-testid="case-tools-menu">
+          <DropdownMenuItem onSelect={onOrganize} data-testid="organize-btn" className="gap-3 py-2 cursor-pointer">
+            <Sparkles size={16} className="text-[#0284C7] shrink-0" />
+            <span className="flex flex-col">
+              <span className="text-sm font-semibold">Ordenar mi expediente</span>
+              <span className="text-[11px] text-slate-500">El agente revisa todo y propone qué registrar</span>
+            </span>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           {TOOLS.map((t) => (
             <DropdownMenuItem key={t.key} onSelect={() => setTimeout(() => setActive(t.key), 0)} data-testid={t.testId} className="gap-3 py-2 cursor-pointer">
               <t.icon size={16} className="text-[#0284C7] shrink-0" />

@@ -19,7 +19,7 @@ INDEX_MAX_BYTES = 19 * 1024 * 1024
 REREAD_MAX_BYTES = 15 * 1024 * 1024
 AUTO_REREAD_FILES = 3
 FICHA_MAX_CHARS = 30000
-INDEX_PROMPT_TOKENS = 150
+INDEX_PROMPT_TOKENS = 230
 
 _sem = asyncio.Semaphore(3)
 _locks = {}
@@ -45,7 +45,7 @@ SECCIONES (omite las vacías):
 
 INDEX_SYSTEM = "Eres un asistente que cataloga los archivos de un expediente legal y contable en el Perú. Respondes únicamente JSON válido."
 INDEX_PROMPT = """Lee el archivo adjunto "{name}" y responde SOLO un objeto JSON con este formato:
-{{"tipo": "tipo de documento en 2 a 4 palabras", "resumen": "qué es y de quién, en máximo 30 palabras", "ficha": "máximo 250 palabras con partes, fechas, montos, números de documento y puntos clave, con los datos exactos"}}"""
+{{"tipo": "tipo de documento en 2 a 4 palabras", "resumen": "qué es y de quién, en máximo 30 palabras", "ficha": "máximo 250 palabras con partes, fechas, montos, números de documento y puntos clave, con los datos exactos", "nombre": "si el nombre actual del archivo no deja claro qué es (IMG_1234, scan, WhatsApp Image, documento(1)), un nombre claro con el formato AAAA-MM-DD Tipo de documento - detalle breve, sin extensión y sin la fecha si no consta; si el nombre actual ya se entiende, cadena vacía"}}"""
 
 PICK_SYSTEM = "Decides qué archivos de un expediente debe volver a leer un abogado para responder. Respondes únicamente JSON válido."
 PICK_PROMPT = """PREGUNTA DEL CLIENTE:
@@ -150,6 +150,10 @@ async def _index_file(case_id: str, att: dict):
                 "ficha": str(data.get("ficha", ""))[:3000],
                 "tokens": max(0, stats.get("input_tokens", 0) - INDEX_PROMPT_TOKENS),
             }})
+            if data.get("nombre"):
+                import case_agent
+                await case_agent.create(case_id, [{"kind": "renombrar", "stored_name": att["stored_name"], "new_name": data["nombre"],
+                                                   "reason": "Nombre poco claro al subirlo"}], None, "subida")
         except Exception as e:
             logger.error(f"No se pudo catalogar {att.get('filename')} del caso {case_id}: {e}")
             await db.case_files.update_one(key, {"$set": {"status": "error", "resumen": "No se pudo leer automáticamente."}})
@@ -236,7 +240,7 @@ def reread_tokens(case_id: str, files: List[dict]) -> int:
 
 
 async def purge_case(case_id: str) -> int:
-    for collection in (db.case_events, db.case_ledger, db.case_facts, db.case_files):
+    for collection in (db.case_events, db.case_ledger, db.case_facts, db.case_files, db.case_proposals):
         await collection.delete_many({"case_id": case_id})
     await db.payments.update_many(
         {"item_id": case_id, "status": "pending_manual"},

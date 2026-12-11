@@ -3,6 +3,8 @@ import { useAuth } from "@/context/AuthContext";
 import { useCases } from "@/hooks/useCases";
 import { useCaseChat } from "@/hooks/useCaseChat";
 import { useCaseReport } from "@/hooks/useCaseReport";
+import { useCaseProposals } from "@/hooks/useCaseProposals";
+import { ProposalsBar } from "@/components/consulting/ProposalCards";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { CaseCreditsBar } from "@/components/CaseCreditsBar";
 import { CaseList } from "@/components/consulting/CaseList";
@@ -24,6 +26,7 @@ export const AdminConsulting = ({ openCaseId }) => {
   const { selected } = store;
   const chat = useCaseChat(store);
   const report = useCaseReport({ ...store, isAdmin });
+  const proposals = useCaseProposals(selected?.id, `${store.messages.length}-${chat.sending}`, store.refresh);
   const [dialog, setDialog] = useState(null);
   const close = (open) => !open && setDialog(null);
   const clientCase = !isAdmin && !!selected && !selected.is_admin_case;
@@ -54,9 +57,11 @@ export const AdminConsulting = ({ openCaseId }) => {
             onLibrary={() => setDialog("library")}
             onImage={() => setDialog("image")}
             onChanged={store.refresh}
+            onOrganize={proposals.organize}
           />
           {clientCase && <CaseCreditsBar selected={selected} onPay={() => setDialog("pay")} />}
-          <CaseMessages store={store} chat={chat} />
+          <CaseMessages store={store} chat={chat} proposals={proposals} />
+          <ProposalsBar proposals={proposals} />
           <CaseComposer chat={chat} locked={locked} />
         </div>
       )}
