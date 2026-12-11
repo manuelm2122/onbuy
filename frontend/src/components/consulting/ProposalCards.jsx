@@ -120,7 +120,7 @@ export const ProposalsBar = ({ proposals }) => {
     setBusy(false);
   };
   return (
-    <div className="bg-sky-50 border-t border-sky-200 px-3 sm:px-5 py-2 flex items-center justify-between gap-3 text-xs text-sky-900" data-testid="proposals-bar">
+    <div className="bg-sky-50 border-t border-sky-200 px-3 sm:px-5 py-2 flex items-center justify-between gap-3 text-xs font-semibold text-[#0284C7]" data-testid="proposals-bar">
       <span className="flex items-center gap-1.5 min-w-0">
         {proposals.working ? <Loader2 size={13} className="animate-spin shrink-0" /> : <Sparkles size={13} className="shrink-0" />}
         <span className="truncate" data-testid="proposals-bar-text">{proposals.working ? "El agente está ordenando tu expediente…" : `${proposals.pending} sugerencias por revisar`}</span>

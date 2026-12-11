@@ -151,7 +151,7 @@ async def get_app_settings() -> dict:
     merged["paypal_secret"] = doc.get("paypal_secret") or os.environ.get("PAYPAL_SECRET", "")
     if not doc.get("paypal_mode"):
         merged["paypal_mode"] = os.environ.get("PAYPAL_MODE", SETTINGS_DEFAULTS["paypal_mode"])
-    merged["google_api_key"] = doc.get("google_api_key") or os.environ.get("GOOGLE_API_KEY", "")
+    merged["google_api_key"] = doc.get("google_api_key") or os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_API_KEY", "")
     merged.setdefault("vertex_service_account_json", "")
     merged.setdefault("mail_addresses", "")
     merged.setdefault("forward_email", "")

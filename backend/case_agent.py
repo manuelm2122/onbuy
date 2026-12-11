@@ -42,7 +42,7 @@ REGLAS:
 - Montos que se repiten cada mes (rentas, pensiones, cuotas): UNA sola acción "pago" con repeat_until, nunca una por mes.
 - Hechos: solo con fecha exacta conocida. Plazos: solo fechas iguales o posteriores a hoy.
 - Renombrar: solo archivos con nombre poco claro (IMG_1234, scan, WhatsApp Image, documento(1)…). No toques los que ya se entienden.
-- Checklist: solo si el caso corresponde claramente a uno de los trámites.
+- Checklist: solo si el caso corresponde claramente a uno de los trámites. Marca como cumplido un requisito únicamente si el documento mismo está entre los archivos del expediente; que se mencione un dato (por ejemplo un número de DNI) no basta.
 - Avisos: máximo 3 y solo si son importantes para el caso."""
 
 
