@@ -3,7 +3,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CaseTools } from "@/components/CaseTools";
 import { pillBtn } from "@/components/consulting/caseMeta";
 
-export const CaseHeader = ({ selected, report, onEdit, onLibrary, onImage, onChanged, onOrganize }) => (
+export const CaseHeader = ({ selected, report, onEdit, onLibrary, onImage, onChanged, onOrganize, tool, setTool }) => (
   <div className="bg-white border-b border-slate-200 px-3 py-2.5 sm:px-5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
     <div className="min-w-0">
       <p className="font-heading font-bold text-[#0F172A] text-sm truncate" data-testid="case-title">
@@ -44,7 +44,7 @@ export const CaseHeader = ({ selected, report, onEdit, onLibrary, onImage, onCha
         {report.generating ? <Loader2 className="animate-spin" size={13} /> : <FileBadge size={13} />}
         <span className="hidden sm:inline">{report.generating ? "Generando…" : "Informe final"}</span>
       </button>
-      <CaseTools caseId={selected.id} onChanged={onChanged} onOrganize={onOrganize} />
+      <CaseTools caseId={selected.id} onChanged={onChanged} onOrganize={onOrganize} active={tool} setActive={setTool} />
       <button onClick={onLibrary} data-testid="library-btn" title="Documentos" aria-label="Documentos" className={pillBtn}>
         <FolderOpen size={13} /> <span className="hidden sm:inline">Documentos</span>
       </button>

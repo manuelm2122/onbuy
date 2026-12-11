@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useCases } from "@/hooks/useCases";
 import { useCaseChat } from "@/hooks/useCaseChat";
 import { useCaseReport } from "@/hooks/useCaseReport";
 import { useCaseProposals } from "@/hooks/useCaseProposals";
 import { ProposalsBar } from "@/components/consulting/ProposalCards";
+import { CaseSummary } from "@/components/consulting/CaseSummary";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { CaseCreditsBar } from "@/components/CaseCreditsBar";
 import { CaseList } from "@/components/consulting/CaseList";
@@ -28,6 +29,12 @@ export const AdminConsulting = ({ openCaseId }) => {
   const report = useCaseReport({ ...store, isAdmin });
   const proposals = useCaseProposals(selected?.id, `${store.messages.length}-${chat.sending}`, store.refresh);
   const [dialog, setDialog] = useState(null);
+  const [tool, setTool] = useState(null);
+  const { reload } = proposals;
+  useEffect(() => {
+    if (!tool) reload();
+  }, [tool, reload]);
+  const cards = { ...proposals, openTool: setTool, symbol: proposals.summary?.currency === "USD" ? "US$" : "S/" };
   const close = (open) => !open && setDialog(null);
   const clientCase = !isAdmin && !!selected && !selected.is_admin_case;
   const locked = clientCase && (selected.credits_left ?? 0) <= 0;
@@ -58,9 +65,12 @@ export const AdminConsulting = ({ openCaseId }) => {
             onImage={() => setDialog("image")}
             onChanged={store.refresh}
             onOrganize={proposals.organize}
+            tool={tool}
+            setTool={setTool}
           />
+          <CaseSummary summary={proposals.summary} symbol={cards.symbol} onOpen={setTool} />
           {clientCase && <CaseCreditsBar selected={selected} onPay={() => setDialog("pay")} />}
-          <CaseMessages store={store} chat={chat} proposals={proposals} />
+          <CaseMessages store={store} chat={chat} proposals={cards} />
           <ProposalsBar proposals={proposals} />
           <CaseComposer chat={chat} locked={locked} />
         </div>

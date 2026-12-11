@@ -1,3 +1,5 @@
+from datetime import datetime, timezone, timedelta
+
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -14,6 +16,26 @@ class ProposalEdit(BaseModel):
     data: dict
 
 
+async def _summary(case_id: str) -> dict:
+    from routes.case_records import CHECKLISTS
+    case_doc = await db.cases.find_one({"_id": ObjectId(case_id)}, {"checklist": 1, "ledger_currency": 1}) or {}
+    today = (datetime.now(timezone.utc) - timedelta(hours=5)).date().isoformat()
+    events = await db.case_events.find({"case_id": case_id, "done": {"$ne": True}}).sort("date", 1).to_list(200)
+    nxt = events[0] if events else None
+    ledger = await db.case_ledger.find({"case_id": case_id}, {"type": 1, "amount": 1}).to_list(2000)
+    saldo = sum(e["amount"] if e["type"] == "cargo" else -e["amount"] for e in ledger)
+    checklist = case_doc.get("checklist") or {}
+    items = checklist.get("items") or []
+    return {
+        "next_event": {"title": nxt["title"], "date": nxt["date"], "overdue": nxt["date"] < today} if nxt else None,
+        "events_pending": len(events),
+        "ledger": {"count": len(ledger), "saldo": round(saldo, 2)},
+        "currency": case_doc.get("ledger_currency") or "PEN",
+        "checklist": {"label": CHECKLISTS.get(checklist.get("tramite"), ("",))[0], "done": sum(1 for i in items if i["done"]), "total": len(items)},
+        "facts": await db.case_facts.count_documents({"case_id": case_id}),
+    }
+
+
 async def _list(case_id: str) -> dict:
     ctx = await case_agent._ctx(case_id)
     docs = await db.case_proposals.find({"case_id": case_id, "status": {"$ne": "descartada"}}).sort("created_at", 1).to_list(500)
@@ -25,7 +47,7 @@ async def _list(case_id: str) -> dict:
             "status": p["status"], "auto": bool(p.get("auto")), "source": p.get("source"), "file_name": f["filename"] if f else "",
             "created_at": p["created_at"],
         })
-    return {"working": case_id in case_agent.working, "items": items}
+    return {"working": case_id in case_agent.working, "items": items, "summary": await _summary(case_id)}
 
 
 async def _proposal(case_id: str, proposal_id: str, status: str) -> dict:

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, formatApiErrorDetail } from "@/lib/api";
 
-const EMPTY = { working: false, items: [] };
+const EMPTY = { working: false, items: [], summary: null };
 const renamed = (items) => items.filter((p) => p.kind === "renombrar" && p.status === "aplicada").length;
 
 export const useCaseProposals = (caseId, activity, onRefresh) => {
@@ -53,6 +53,7 @@ export const useCaseProposals = (caseId, activity, onRefresh) => {
 
   return {
     ...state,
+    reload: load,
     pending: state.items.filter((p) => p.status === "pendiente" && p.kind !== "aviso").length,
     approve: (p) => call("post", `/${p.id}/apply`, undefined, heavy(p), "Registrado en el expediente"),
     dismiss: (p) => call("post", `/${p.id}/dismiss`),

@@ -326,3 +326,17 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Verificado en vivo el 2026-12-11 con la clave GEMINI_API_KEY del usuario (core.py la acepta como alternativa a GOOGLE_API_KEY, solo en preview): chat real → hecho y renombrado automáticos, tarjetas de plazo, checklist y cálculo; plazo aprobado desde la interfaz. EMERGENT_LLM_KEY (gestionada) sigue sin llegar al backend de preview.
 - Casos de demostración del admin: «DEMO agente: desalojo por falta de pago» y «DEMO agente 2: pensión de alimentos» (se pueden borrar).
 - Pendiente/ideas: renombrado manual de archivos desde «Archivos del expediente»; edición de tarjetas ya aplicadas.
+
+## 2026-12-11 — Consultoría: resumen del caso y tarjetas más claras (verificado con captura propia en 1920 y 390 px; sin agente de pruebas)
+- GET /api/cases/{id}/proposals ahora incluye summary {next_event, events_pending, ledger {count, saldo}, currency, checklist {label, done, total}, facts}.
+- components/consulting/CaseSummary.jsx: franja bajo el encabezado del caso (próximo plazo o plazo vencido, saldo, requisitos, cronología); cada dato abre su herramienta. El estado de la herramienta abierta se subió a AdminConsulting (tool/setTool → CaseHeader → CaseTools).
+- ProposalCards.jsx: datos de cálculo con etiquetas en español, fechas dd/mm/aaaa y moneda; montos con S/ o US$; tarjetas atendidas en una sola línea con enlace «Ver en cronología / plazos / pagos y deudas / checklist / archivos» y «Deshacer».
+
+## BACKLOG PRIORITARIO PARA EL SIGUIENTE FORK (Consultoría, orden acordado con el usuario)
+1. Inicio guiado: al crear el caso se elige el tipo (desalojo, alimentos, laboral, deuda, Indecopi) y el agente abre con preguntas clave y checklist cargado. Ruta del caso: etapas del trámite con «estás aquí».
+2. Calculadora de plazos en días hábiles (feriados peruanos) y calculadora de tasas judiciales.
+3. Importar chat de WhatsApp (extraer hechos y pruebas) y transcripción de audios/videos con minuto y segundo.
+4. Documentos en Word además de PDF.
+5. Enlace de solo lectura del caso que el cliente envía al abogado DE SU PREFERENCIA (igual que el enlace de auditorías). Decisión del usuario: por ahora NO se ofrece servicio de abogado aliado ni revisión de pago.
+6. Otras mejoras de experiencia: respuestas sugeridas bajo cada respuesta, botón «Explícamelo simple», chat a pantalla completa en celular con dictado y foto, quitar la jerga de tokens bajo cada respuesta, recordatorios de plazos por WhatsApp, renombrado manual de archivos.
+- Limpieza pendiente: casos «DEMO agente» (3) y «Expediente — TEST_P3 Condo» del admin.

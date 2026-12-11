@@ -21,8 +21,7 @@ const TOOLS = [
   { key: "bundle", testId: "bundle-btn", icon: FileStack, label: "Expediente para presentar", hint: "Un PDF foliado con anexos" },
 ];
 
-export const CaseTools = ({ caseId, onChanged, onOrganize }) => {
-  const [active, setActive] = useState(null);
+export const CaseTools = ({ caseId, onChanged, onOrganize, active, setActive }) => {
   const [zipping, setZipping] = useState(false);
   const dialog = (key) => ({ caseId, open: active === key, onOpenChange: (v) => setActive(v ? key : null) });
 

@@ -2,6 +2,24 @@ import { useState } from "react";
 import { AlertTriangle, BookOpenText, Calculator, CalendarClock, Check, FileSignature, ListChecks, Loader2, Pencil, Sparkles, Undo2, Wallet, X } from "lucide-react";
 
 const fmt = (d) => (d || "").split("-").reverse().join("/");
+const INPUT_LABELS = {
+  fecha_ingreso: "Fecha de ingreso", fecha_cese: "Fecha de cese", sueldo: "Remuneración mensual", asignacion_familiar: "Asignación familiar",
+  vacaciones_pendientes_dias: "Días de vacaciones no gozadas", despido_arbitrario: "Indemnización por despido arbitrario", rmv: "Remuneración mínima",
+  capital: "Capital adeudado", fecha_inicio: "Desde", fecha_fin: "Hasta", tipo: "Tipo de interés", tasa_anual: "Tasa anual (%)",
+  factor_inicio: "Factor SBS inicial", factor_fin: "Factor SBS final", monto_mensual: "Pensión mensual", mes_inicio: "Primer mes",
+  mes_fin: "Último mes", pagos: "Pagos realizados", renta_mensual: "Renta mensual", moneda: "Moneda", penalidad_mensual: "Penalidad mensual", garantia: "Garantía",
+};
+const MONEY_INPUTS = ["sueldo", "rmv", "capital", "monto_mensual", "renta_mensual", "penalidad_mensual", "garantia"];
+const TOOL = { hecho: ["facts", "Ver en la cronología"], plazo: ["timeline", "Ver en plazos"], pago: ["ledger", "Ver en pagos y deudas"], checklist: ["checklist", "Ver el checklist"], renombrar: ["uploads", "Ver los archivos"] };
+const inputLabel = (k) => INPUT_LABELS[k] || k.replace(/_/g, " ");
+const inputValue = (k, v, symbol) => {
+  if (v === true) return "sí";
+  if (v === false) return "no";
+  if (MONEY_INPUTS.includes(k)) return `${symbol} ${money(v)}`;
+  if (k === "moneda") return v === "USD" ? "dólares" : "soles";
+  if (k === "tipo") return v === "laboral" ? "legal laboral" : "legal efectiva";
+  return /^\d{4}-\d{2}(-\d{2})?$/.test(String(v)) ? fmt(String(v)) : String(v).replace(/\n/g, ", ");
+};
 const money = (v) => Number(v).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const btn = "inline-flex items-center gap-1 font-semibold px-3 py-1.5 rounded-full text-[11px] transition-colors disabled:opacity-50";
 const field = "w-full border border-slate-300 focus:border-[#0284C7] outline-none px-2.5 py-1.5 text-xs bg-white text-slate-800 transition-colors";
@@ -16,21 +34,21 @@ const KINDS = {
   aviso: { icon: AlertTriangle, label: () => "Aviso del agente", fields: [] },
 };
 
-const Body = ({ p }) => {
+const Body = ({ p, symbol }) => {
   const d = p.data;
   const proof = p.file_name && <span className="block text-[11px] text-slate-500 mt-0.5">Prueba: {p.file_name}</span>;
   if (p.kind === "hecho") return <><b>{fmt(d.date)}</b> · {d.text}{proof}</>;
   if (p.kind === "plazo") return <><b>{fmt(d.date)}</b> · {d.title}{d.note && <span className="block text-[11px] text-slate-500 mt-0.5">{d.note}</span>}</>;
-  if (p.kind === "pago") return <><b>{fmt(d.date)}</b> · {d.concept} · <b>{money(d.amount)}</b>{d.repeat_until && <> cada mes hasta {d.repeat_until.split("-").reverse().join("/")}</>}{proof}</>;
+  if (p.kind === "pago") return <><b>{fmt(d.date)}</b> · {d.concept} · <b>{symbol} {money(d.amount)}</b>{d.repeat_until && <> cada mes hasta {d.repeat_until.split("-").reverse().join("/")}</>}{proof}</>;
   if (p.kind === "renombrar") return <><span className="line-through text-slate-400 break-all">{d.old_name}</span> → <b className="break-all">{d.new_name}</b></>;
   if (p.kind === "checklist") return <>{d.label}{d.done.length > 0 && <span className="block text-[11px] text-slate-500 mt-0.5">Marca como cumplidos: {d.done.join("; ")}</span>}</>;
-  if (p.kind === "calculo") return <>{d.title}<span className="block text-[11px] text-slate-500 mt-0.5">{Object.entries(d.inputs).map(([k, v]) => `${k.replace(/_/g, " ")}: ${v === true ? "sí" : v === false ? "no" : v}`).join(" · ")}</span></>;
+  if (p.kind === "calculo") return <>{d.title}<span className="block text-[11px] text-slate-500 mt-0.5">{Object.entries(d.inputs).map(([k, v]) => `${inputLabel(k)}: ${inputValue(k, v, d.inputs.moneda === "USD" ? "US$" : "S/")}`).join(" · ")}</span></>;
   return d.text;
 };
 
 const Editor = ({ p, onSave, onCancel }) => {
   const isCalc = p.kind === "calculo";
-  const fields = isCalc ? Object.keys(p.data.inputs).map((k) => [k, k.replace(/_/g, " "), "text"]) : KINDS[p.kind].fields;
+  const fields = isCalc ? Object.keys(p.data.inputs).map((k) => [k, inputLabel(k), "text"]) : KINDS[p.kind].fields;
   const [form, setForm] = useState(() => (isCalc ? { ...p.data.inputs } : Object.fromEntries(fields.map(([k]) => [k, p.kind === "renombrar" ? p.data[k].replace(/\.[^.]+$/, "") : p.data[k]]))));
   const [saving, setSaving] = useState(false);
   const save = async (e) => {
@@ -69,6 +87,23 @@ const Card = ({ p, actions }) => {
     setBusy(false);
   };
   const canEdit = meta.fields.length > 0 || p.kind === "calculo";
+  const tool = TOOL[p.kind];
+  if (p.status !== "pendiente")
+    return (
+      <div className={`border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 flex items-center gap-2 ${p.status === "deshecha" ? "opacity-60" : ""}`} data-testid={`proposal-${p.id}`} data-kind={p.kind} data-status={p.status}>
+        <meta.icon size={13} className="text-[#0284C7] shrink-0" />
+        <span className="min-w-0 flex-1 truncate [&_span]:!inline [&_span]:before:content-['_·_']" data-testid={`proposal-text-${p.id}`} title={meta.label(p.data)}><Body p={p} symbol={actions.symbol} /></span>
+        <span className={`shrink-0 text-[11px] ${p.status === "aplicada" ? "text-emerald-700" : ""}`} data-testid={`proposal-state-${p.id}`}>
+          {p.status === "deshecha" ? "deshecho" : p.auto ? "registrado solo" : "registrado"}
+        </span>
+        {p.status === "aplicada" && tool && (
+          <button type="button" onClick={() => actions.openTool(tool[0])} data-testid={`proposal-open-${p.id}`} className="shrink-0 text-[11px] font-semibold text-[#0284C7] hover:underline">{tool[1]}</button>
+        )}
+        {p.status === "aplicada" && (
+          <button type="button" disabled={busy} onClick={() => run(actions.undo)} data-testid={`proposal-undo-${p.id}`} title="Deshacer" className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-red-600 disabled:opacity-50 transition-colors"><Undo2 size={11} /> Deshacer</button>
+        )}
+      </div>
+    );
   const tone = p.kind === "aviso" ? "border-amber-300 bg-amber-50" : p.status === "pendiente" ? "border-sky-300 bg-sky-50" : "border-slate-200 bg-white";
   return (
     <div className={`border ${tone} px-3.5 py-3 text-xs text-slate-700 ${p.status === "deshecha" ? "opacity-60" : ""}`} data-testid={`proposal-${p.id}`} data-kind={p.kind} data-status={p.status}>
@@ -79,7 +114,7 @@ const Card = ({ p, actions }) => {
       </p>
       {editing ? <Editor p={p} onSave={(data) => actions.edit(p, data)} onCancel={() => setEditing(false)} /> : (
         <>
-          <p className="mt-1.5 leading-relaxed break-words" data-testid={`proposal-text-${p.id}`}><Body p={p} /></p>
+          <p className="mt-1.5 leading-relaxed break-words" data-testid={`proposal-text-${p.id}`}><Body p={p} symbol={actions.symbol} /></p>
           {p.reason && p.status === "pendiente" && <p className="text-[11px] text-slate-400 mt-1">{p.reason}</p>}
           <div className="mt-2 flex gap-1.5 flex-wrap">
             {p.status === "pendiente" && p.kind !== "aviso" && (
