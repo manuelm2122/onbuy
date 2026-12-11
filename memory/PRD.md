@@ -315,3 +315,14 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Imágenes en frontend/public/social/: perfil.jpg (1080×1080, el logo OB existente ampliado) y banners facebook 1640×624, x 1500×500, linkedin 1128×191, youtube 2560×1440. TikTok, Instagram y WhatsApp Business no llevan banner.
 - Para regenerar los banners (otro lema o medidas): python3 scripts/make_social_kit.py (fondo generado con IA en scripts/fonts/bg.jpeg, tipografía Outfit).
 - Límites de caracteres y medidas tomados de conocimiento general de cada red, no verificados contra su documentación actual.
+
+## 2026-12-11 — Consultoría: el agente escribe en las herramientas del expediente (iteración 50: backend 14/14, interfaz sin fallos)
+- Decisiones del usuario: hechos y nombres de archivo se aplican solos con «Deshacer»; pagos/deudas, plazos, cálculos y checklist piden aprobación; propone tras cada respuesta y con «Ordenar mi expediente»; el análisis no se cobra al cliente (usa memory_model y se cuenta en overhead_*); incluye avisos de vacíos/contradicciones y renombrado al subir.
+- backend/case_agent.py: propose() (prompt + JSON), validate(), create() (dedupe, límites por tipo, auto-aplica AUTO_KINDS), apply()/undo(), rename_file() (case_files, attachments de mensajes, facts y ledger). Colección case_proposals {case_id, message_id, kind hecho|plazo|pago|renombrar|checklist|calculo|aviso, data, reason, status pendiente|aplicada|descartada|deshecha, auto, undo, source chat|ordenar|subida}.
+- routes/case_proposals.py: GET /api/cases/{id}/proposals, POST .../organize (6 cada 10 min), POST .../apply-all, PUT/POST apply|dismiss|undo por propuesta.
+- Disparadores: consulting.py run() llama case_agent.start() tras guardar la respuesta; case_memory._index_file pide "nombre" en el mismo JSON de catalogación y crea la propuesta de renombrado (sin llamada extra a la IA).
+- pago admite repeat_until (AAAA-MM): una tarjeta crea un movimiento por mes. calculo: el agente entrega los datos y CALCULATORS da el resultado.
+- Frontend: hooks/useCaseProposals.js (sondeo cada 4 s mientras trabaja o 45 s tras actividad), components/consulting/ProposalCards.jsx (tarjetas bajo cada respuesta, grupo suelto al final, barra «Aprobar todas»), «Ordenar mi expediente» en Herramientas.
+- NO verificado en vivo en preview: el disparo desde el chat real, porque la clave de IA (EMERGENT_LLM_KEY, gestionada) no llega al backend de preview y el chat responde error de autenticación. La generación se probó ejecutando propose() e _index_file() con la IA real desde un script.
+- Casos de demostración del admin: «DEMO agente: desalojo por falta de pago» y «DEMO agente 2: pensión de alimentos» (se pueden borrar).
+- Pendiente/ideas: renombrado manual de archivos desde «Archivos del expediente»; edición de tarjetas ya aplicadas.
