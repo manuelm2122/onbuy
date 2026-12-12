@@ -1,0 +1,27 @@
+{
+  "summary": "Iteration 52 – Validated expanded features of Consultoría. Backend (test_iteration52_cases.py, 23/23 pass): calc_tasas verified in 6 scenarios: cuantia 60000 + ofrecimiento_pruebas + queja + 4 cédulas → S/ 82.50 + 206.20 + 22.80 = S/ 311.50 (tramo 'Hasta 250 URP'); cuantia 3,000,000 + casación + apelación sentencia + medida cautelar (monto 500k) → S/ 19,250.00 + 4,950.00 + 2,750.00 = S/ 26,950.00 (tramo 'Más de 4,500 URP'); cuantia 60000 + beneficio 'laboral' + apelacion_sentencia → S/ 165.00 (50%); cuantia 9000 + beneficio 'alimentos' + ofrecimiento + 2 cédulas → arancel exonerado + 11.40 = S/ 11.40; indeterminable + medida cautelar → S/ 550.00; sin actos ni cédulas → 400. Rename: PUT /cases/{id}/files/{stored_name}/name cambia filename conservando extensión; <4 chars → 400; stored inexistente → 404; sin sesión → 401; otro tenant → 403/404. Chunked upload: subida de 12 MB en 3 partes de 5MB (uuid4 hex) → 200, file-index refleja size exacto, GET /files/{stored} devuelve bytes idénticos; ext .exe → 400, upload_id no hex → 400, complete con partes faltantes → 400, chunk >8MB → 400, sin sesión → 401, cross-tenant → 403/404, total_size >500MB → 400. Dictation: POST /dictation con /tmp/dict.webm (12s español) → 200 con texto; vacío → 400; basura → 400. Transcripción heavy: caso 6b1c97cd7883994dce2ef441 contiene WAV y PDF >20MB listos. Frontend (admin, desktop 1920x1080 y mobile 390x844): composer muestra attach-file-btn (siempre), camera-btn (solo visible <lg), dictation-btn. En desktop camera-btn exists pero invisible (lg:hidden), en mobile visible=True. case-camera-input tiene accept='image/*' capture='environment'. Click en dictation-btn muestra data-testid='dictation-status' sin crash (headless ya pide/abre getUserMedia pero el fake-ui responde). Calculadora tasas: campos calc-field-casacion/queja/nulidad_acto/medida_cautelar/monto_cautelar/beneficio presentes; cuantía 3,000,000 + casación → mensaje de cálculo con 'S/ 19,250.00' insertado en el chat. Archivos del expediente: subida simultánea de PDF 10MB (va por chunks) y PDF pequeño (<1MB), ambos aparecen en case-uploads-list. Renombrado: rename-btn-{stored} abre input; con 'ab' (<4 chars) rename-save queda disabled; rename-cancel cierra sin cambios; guardar con 'contrato_test_renombrado_iter52' actualiza la lista (toast 'Nombre actualizado'). Archivo pesado desde chat: PDF de 16 MB puesto en case-file-input NO aparece en pending-files, aparece heavy-upload-progress, al completar se ve toast indicando que se guardó en Archivos del expediente, y luego aparece en uploads list.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_iteration52_cases.py",
+    "/app/test_reports/pytest/iter52.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "calculators.py:_tramo_label usa TRAMOS directo de módulo; `calc_tasas` recorre bien los 10 tramos hasta 'Más de 4,500 URP' – los coeficientes del cuadro 2026 verificados numéricamente.",
+    "routes/case_extras.py:upload_chunk valida CHUNK_MAX=8MB, BIG_FILE_MAX=500MB y UPLOAD_ID_RE(32 hex) antes de escribir disco – buena defensa. Las partes se guardan en tempfile y se limpian con shutil.rmtree en finally.",
+    "routes/case_extras.py:rename_case_file delega en case_agent.clean_name/rename_file; rechazo de nombre igual o <4 chars con 400 claro.",
+    "CaseUploads.jsx:FileName componente UX correcto; input ext se preserva al editar; save deshabilitado cuando value.trim().length<4 – consistente con backend.",
+    "CaseComposer.jsx:pick separa pendingFiles (<=15MB) y uploadHeavy (>15MB); muestra heavy-upload-progress y toast al completar – flujo claro.",
+    "consulting.py:usa storage local de disco por decisión del usuario; ignore linter 'ephemeral-upload-storage'. Sin issue aquí.",
+    "Nit: /api/cases/{id}/uploads/chunk no valida la extensión del archivo reportado por filename en cada chunk – pero en chunk 0 ya pasa por _big_upload(filename,ext) y rechaza .exe. Suficiente."
+  ],
+  "updated_files": ["/app/backend/tests/test_iteration52_cases.py"],
+  "success_rate": {"backend": "100% (23/23)", "frontend": "100% de los flujos pedidos"},
+  "test_credentials": "Admin admin@onbuysolutions.com/OnBuy2026!; Cliente cliente.prueba@ejemplo.com/Cliente2026!",
+  "seed_data_creation": "Caso 'TEST_iter52_backend' creado y borrado por fixture. En el caso 6b1c97cd7883994dce2ef441 quedaron archivos de prueba del flujo UI: 'small_test_iter52.pdf', 'big_test_iter52.pdf', 'contrato_test_renombrado_iter52.pdf', 'heavy_chat_iter52.pdf' y un .mp3 de 12MB 'grabacion_test.mp3' dejado por el backend test (fixture autouse borró el caso pero este caso heredado no fue borrado por preservarlo). Main agent puede limpiar estos archivos de prueba desde Archivos del expediente si molesta.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Ejecutar: cd /app/backend && python -m pytest tests/test_iteration52_cases.py -v --tb=short. Requiere /tmp/dict.webm (ya presente). Caso intacto para pruebas pesadas: 6b1c97cd7883994dce2ef441. URL preview en /app/frontend/.env. Para probar UI: /acceso → login admin → /panel → tab-consultoria → case-item-{id} → case-tools-btn → uploads-btn/calculators-btn.",
+  "rca of the issue": "N/A — no se detectaron defectos."
+}
