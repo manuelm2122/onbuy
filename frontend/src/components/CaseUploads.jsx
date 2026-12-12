@@ -1,15 +1,61 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, AudioLines, CheckCircle2, FileText, Loader2, UploadCloud } from "lucide-react";
+import { AlertCircle, AudioLines, Check, CheckCircle2, FileText, Loader2, Pencil, UploadCloud, X } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { api, formatApiErrorDetail } from "@/lib/api";
+import { uploadCaseFile, MAX_UPLOAD } from "@/lib/caseUpload";
 
 const ACCEPT = ".pdf,.png,.jpg,.jpeg,.webp,.csv,.txt,.xlsx,.xls,.mp4,.mov,.webm,.avi,.mp3,.wav,.m4a,.ogg";
 const STATUS = {
   listo: { label: "Leído", cls: "text-emerald-600", Icon: CheckCircle2 },
   pendiente: { label: "Leyendo…", cls: "text-amber-600", Icon: Loader2 },
-  grande: { label: "Se lee al pedirlo", cls: "text-slate-500", Icon: FileText },
+  grande: { label: "Archivo pesado", cls: "text-slate-500", Icon: FileText },
   error: { label: "No se pudo leer", cls: "text-red-600", Icon: AlertCircle },
+};
+
+const FileName = ({ caseId, file, onRenamed }) => {
+  const [value, setValue] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const ext = file.filename.includes(".") ? file.filename.slice(file.filename.lastIndexOf(".")) : "";
+
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await api.put(`/cases/${caseId}/files/${file.stored_name}/name`, { name: value });
+      toast.success("Nombre actualizado");
+      setValue(null);
+      await onRenamed();
+    } catch (err) {
+      toast.error(formatApiErrorDetail(err.response?.data?.detail));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (value === null)
+    return (
+      <div className="flex items-center gap-1.5 min-w-0">
+        <p className="text-xs font-semibold text-[#0F172A] truncate" data-testid={`case-upload-name-${file.stored_name}`}>{file.filename}</p>
+        <button type="button" onClick={() => setValue(file.filename.slice(0, file.filename.length - ext.length))} title="Cambiar nombre" aria-label="Cambiar nombre"
+          data-testid={`rename-btn-${file.stored_name}`} className="shrink-0 text-slate-400 hover:text-[#0284C7] transition-colors p-1">
+          <Pencil size={11} />
+        </button>
+      </div>
+    );
+  return (
+    <form onSubmit={save} className="flex items-center gap-1 min-w-0 flex-1">
+      <input autoFocus value={value} maxLength={110} onChange={(e) => setValue(e.target.value)} data-testid={`rename-input-${file.stored_name}`}
+        className="flex-1 min-w-0 border border-slate-300 focus:border-[#0284C7] outline-none px-2 py-1 text-xs bg-white" />
+      <span className="text-[11px] text-slate-400">{ext}</span>
+      <button type="submit" disabled={busy || value.trim().length < 4} title="Guardar" aria-label="Guardar nombre" data-testid={`rename-save-${file.stored_name}`} className="text-emerald-600 disabled:opacity-40 p-1">
+        {busy ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
+      </button>
+      <button type="button" onClick={() => setValue(null)} title="Cancelar" aria-label="Cancelar" data-testid={`rename-cancel-${file.stored_name}`} className="text-slate-400 hover:text-red-600 p-1">
+        <X size={13} />
+      </button>
+    </form>
+  );
 };
 
 export const CaseUploads = ({ caseId, open, onOpenChange, onChanged }) => {
@@ -58,12 +104,14 @@ export const CaseUploads = ({ caseId, open, onOpenChange, onChanged }) => {
     const batchId = `lote-${Date.now().toString(36)}`;
     const errors = [];
     for (let i = 0; i < picked.length; i++) {
-      setProgress({ done: i, total: picked.length, name: picked[i].name });
-      const fd = new FormData();
-      fd.append("file", picked[i]);
-      fd.append("batch_id", batchId);
+      const step = (part) => setProgress({ done: i, total: picked.length, name: picked[i].name, part });
+      step(0);
+      if (picked[i].size > MAX_UPLOAD) {
+        errors.push({ name: picked[i].name, error: "Supera los 500 MB" });
+        continue;
+      }
       try {
-        await api.post(`/cases/${caseId}/files`, fd);
+        await uploadCaseFile(caseId, picked[i], batchId, step);
       } catch (err) {
         errors.push({ name: picked[i].name, error: formatApiErrorDetail(err.response?.data?.detail) });
         if (err.response?.status === 413 || err.response?.status === 402) break;
@@ -86,7 +134,8 @@ export const CaseUploads = ({ caseId, open, onOpenChange, onChanged }) => {
           <DialogTitle className="font-heading text-xl">Archivos del expediente</DialogTitle>
           <DialogDescription>
             Sube todo tu expediente de una vez. El agente lee cada archivo, guarda su resumen y lo vuelve a consultar cuando tu pregunta lo
-            necesita. Subirlos y su lectura inicial no consumen créditos.
+            necesita. Subirlos y su lectura inicial no consumen créditos. Los archivos pesados (hasta 500 MB) se suben por partes, y puedes cambiar
+            el nombre de cualquier archivo con el lápiz.
           </DialogDescription>
         </DialogHeader>
 
@@ -116,9 +165,9 @@ export const CaseUploads = ({ caseId, open, onOpenChange, onChanged }) => {
         {progress && (
           <div data-testid="case-uploads-progress">
             <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
-              <div className="h-full bg-[#0284C7] transition-[width]" style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }} />
+              <div className="h-full bg-[#0284C7] transition-[width]" style={{ width: `${Math.round(((progress.done + progress.part) / progress.total) * 100)}%` }} />
             </div>
-            <p className="text-[11px] text-slate-500 mt-1.5 truncate">{progress.name}</p>
+            <p className="text-[11px] text-slate-500 mt-1.5 truncate">{progress.name}{progress.part > 0 && progress.part < 1 ? ` · subiendo por partes ${Math.round(progress.part * 100)}%` : ""}</p>
           </div>
         )}
         {failed.length > 0 && (
@@ -145,7 +194,7 @@ export const CaseUploads = ({ caseId, open, onOpenChange, onChanged }) => {
                 return (
                   <li key={f.stored_name} className="py-2.5" data-testid={`case-upload-${f.stored_name}`}>
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-xs font-semibold text-[#0F172A] truncate">{f.filename}</p>
+                      <FileName caseId={caseId} file={f} onRenamed={async () => { await load(); onChanged?.(); }} />
                       <span className={`shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold ${s.cls}`}>
                         <s.Icon size={11} className={f.status === "pendiente" ? "animate-spin" : ""} /> {s.label}
                       </span>

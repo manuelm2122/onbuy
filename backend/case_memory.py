@@ -2,6 +2,7 @@ import re
 import json
 import uuid
 import shutil
+import tempfile
 import asyncio
 from pathlib import Path
 from datetime import datetime, timezone
@@ -18,6 +19,9 @@ CASES_DIR = UPLOAD_DIR / "cases"
 INDEX_MAX_BYTES = 19 * 1024 * 1024
 REREAD_MAX_BYTES = 15 * 1024 * 1024
 AUTO_REREAD_FILES = 3
+PDF_PART_BYTES = 12 * 1024 * 1024
+PDF_MAX_PARTS = 30
+BIG_FICHA_CHARS = 20000
 FICHA_MAX_CHARS = 30000
 INDEX_PROMPT_TOKENS = 230
 
@@ -126,6 +130,30 @@ async def update_ficha(case_id: str, user_text: str, answer: str, filenames: Lis
             logger.error(f"No se pudo actualizar la ficha del caso {case_id}: {e}")
 
 
+async def _index_big_pdf(case_id: str, att: dict) -> dict:
+    import case_media
+    with tempfile.TemporaryDirectory() as tmp:
+        parts = await asyncio.to_thread(case_media.split_pdf, CASES_DIR / case_id / att["stored_name"], Path(tmp), PDF_PART_BYTES, PDF_MAX_PARTS)
+        first, fichas = None, []
+        for label, path in parts:
+            try:
+                if path.stat().st_size > INDEX_MAX_BYTES:
+                    raise RuntimeError("páginas demasiado pesadas")
+                raw = await _ask(case_id, INDEX_SYSTEM, INDEX_PROMPT.format(name=f"{att['filename']} ({label})"),
+                                 [FileContentWithMimeType(file_path=str(path), mime_type="application/pdf")])
+                data = json.loads(re.search(r"\{.*\}", raw, re.DOTALL).group(0))
+            except Exception as e:
+                logger.error(f"No se pudo leer {label} de {att.get('filename')} del caso {case_id}: {e}")
+                fichas.append(f"[{label}] No se pudo leer esta parte.")
+                continue
+            first = first or data
+            fichas.append(f"[{label}] {str(data.get('ficha', ''))[:1500]}")
+    if not first:
+        raise RuntimeError("ninguna parte del PDF se pudo leer")
+    return {"tipo": first.get("tipo", ""), "resumen": f"PDF pesado leído en {len(parts)} partes. Empieza con: {str(first.get('resumen', ''))[:300]}",
+            "ficha": "\n".join(fichas)}
+
+
 async def _index_file(case_id: str, att: dict):
     key = {"case_id": case_id, "stored_name": att["stored_name"]}
     if att["stored_name"] in _indexing:
@@ -133,21 +161,28 @@ async def _index_file(case_id: str, att: dict):
     _indexing.add(att["stored_name"])
     async with _sem:
         try:
-            if (att.get("size") or 0) > INDEX_MAX_BYTES:
+            mime = att.get("mime_type") or ""
+            big = (att.get("size") or 0) > INDEX_MAX_BYTES
+            if big and mime != "application/pdf":
+                media = mime.startswith(("audio/", "video/"))
                 await db.case_files.update_one(key, {"$set": {
-                    "status": "grande", "tipo": "Archivo grande",
-                    "resumen": "Archivo pesado sin lectura previa: se lee cuando el cliente lo pide por su nombre.",
+                    "status": "grande", "tipo": "Audio o video pesado" if media else "Archivo grande",
+                    "resumen": "Grabación pesada: usa «Transcribir con minuto y segundo» para que el agente conozca su contenido." if media
+                    else "Archivo pesado sin lectura previa: se lee cuando el cliente lo pide por su nombre.",
                 }})
                 return
-            files = await file_contents([att], CASES_DIR / case_id)
             stats = {}
-            raw = await _ask(case_id, INDEX_SYSTEM, INDEX_PROMPT.format(name=att["filename"]), files, stats)
-            data = json.loads(re.search(r"\{.*\}", raw, re.DOTALL).group(0))
+            if big:
+                data = await _index_big_pdf(case_id, att)
+            else:
+                files = await file_contents([att], CASES_DIR / case_id)
+                raw = await _ask(case_id, INDEX_SYSTEM, INDEX_PROMPT.format(name=att["filename"]), files, stats)
+                data = json.loads(re.search(r"\{.*\}", raw, re.DOTALL).group(0))
             await db.case_files.update_one(key, {"$set": {
                 "status": "listo",
                 "tipo": str(data.get("tipo", ""))[:80],
                 "resumen": str(data.get("resumen", ""))[:400],
-                "ficha": str(data.get("ficha", ""))[:3000],
+                "ficha": str(data.get("ficha", ""))[:BIG_FICHA_CHARS if big else 3000],
                 "tokens": max(0, stats.get("input_tokens", 0) - INDEX_PROMPT_TOKENS),
             }})
             if data.get("nombre"):
@@ -210,9 +245,10 @@ async def pick_files(case_id: str, question: str, index: List[dict], exclude: se
 def within_budget(files: List[dict]) -> List[dict]:
     kept, total = [], 0
     for f in files:
-        total += f.get("size") or 0
-        if total > REREAD_MAX_BYTES:
-            break
+        size = f.get("size") or 0
+        if total + size > REREAD_MAX_BYTES:
+            continue
+        total += size
         kept.append(f)
     return kept
 

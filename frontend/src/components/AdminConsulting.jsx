@@ -77,7 +77,7 @@ export const AdminConsulting = ({ openCaseId }) => {
           {clientCase && <CaseCreditsBar selected={selected} onPay={() => setDialog("pay")} />}
           <CaseMessages store={store} chat={chat} proposals={cards} isAdmin={isAdmin} />
           <ProposalsBar proposals={proposals} />
-          <CaseComposer chat={chat} locked={locked} />
+          <CaseComposer key={selected.id} chat={chat} locked={locked} caseId={selected.id} onChanged={store.refresh} />
         </div>
       )}
 

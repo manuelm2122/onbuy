@@ -230,7 +230,17 @@ def calc_alquileres(d: dict):
 
 URP_DEFAULT = 550.0
 CEDULA_DEFAULT = 5.70
-ARANCELES = [(100, 10, 10, 40), (250, 15, 15, 60), (500, 20, 20, 80), (750, 25, 25, 100)]
+TRAMOS = [100, 250, 500, 750, 1250, 2000, 3000, 3500, 4500, None]
+ACTOS = [
+    ("ofrecimiento_pruebas", "Ofrecimiento de pruebas (demanda o contestación)", [10, 15, 20, 25, 30, 45, 90, 135, 150, 180]),
+    ("nulidad_acto", "Solicitud de nulidad de actos procesales", [10, 11, 12, 14, 16, 18, 20, 22, 24, 26]),
+    ("apelacion_auto", "Apelación de auto", [10, 15, 20, 25, 30, 45, 90, 135, 150, 180]),
+    ("apelacion_sentencia", "Apelación de sentencia", [40, 60, 80, 100, 120, 180, 360, 540, 720, 900]),
+    ("casacion", "Recurso de casación", [160, 180, 200, 250, 300, 450, 870, 1300, 2000, 3500]),
+    ("queja", "Recurso de queja", [25, 37.5, 50, 62.5, 75, 112.5, 225, 337.5, 400, 500]),
+]
+CAUTELARES = [(100, 100), (200, 200), (300, 300), (600, 400), (1000, 500), (2000, 600), (3000, 800), (3500, 1250), (None, 1650)]
+BENEFICIOS = {"alimentos": (20, "demandante en proceso de alimentos"), "laboral": (70, "trabajador demandante en proceso laboral")}
 FIXED_HOLIDAYS = [
     (1, 1, "Año Nuevo", 0), (5, 1, "Día del Trabajo", 0), (6, 7, "Batalla de Arica y Día de la Bandera", 2023),
     (6, 29, "San Pedro y San Pablo", 0), (7, 23, "Día de la Fuerza Aérea del Perú", 2023), (7, 28, "Fiestas Patrias", 0),
@@ -313,6 +323,10 @@ def calc_dias_habiles(d: dict):
     return "Cómputo de plazo", f"{body}\n\n### Notas\n{notas}"
 
 
+def _tramo_label(limits: list, index: int) -> str:
+    return f"Hasta {limits[index]:,} URP" if limits[index] else f"Más de {limits[index - 1]:,} URP"
+
+
 def calc_tasas(d: dict):
     urp = _num(d, "urp", URP_DEFAULT, 1)
     cedula = _num(d, "costo_cedula", CEDULA_DEFAULT)
@@ -320,37 +334,61 @@ def calc_tasas(d: dict):
     indeterminable = bool(d.get("indeterminable"))
     cuantia = 0.0 if indeterminable else _num(d, "cuantia", minimum=0.01)
     en_urp = cuantia / urp
-    tramo = next((t for t in ARANCELES if en_urp <= t[0]), None)
-    if not tramo:
-        raise ValueError(f"Esta calculadora cubre pretensiones de hasta 750 URP ({_money(750 * urp)}). Para montos mayores consulta el cuadro oficial de aranceles del Poder Judicial.")
-    actos = [("ofrecimiento_pruebas", "Ofrecimiento de pruebas (demanda o contestación)", tramo[1]),
-             ("apelacion_auto", "Apelación de auto", tramo[2]), ("apelacion_sentencia", "Apelación de sentencia", tramo[3])]
+    index = next(i for i, top in enumerate(TRAMOS) if top is None or en_urp <= top)
+    beneficio = BENEFICIOS.get(str(d.get("beneficio") or ""))
+    factor = 1.0
+    if beneficio and not indeterminable:
+        factor = 0.0 if en_urp <= beneficio[0] else 0.5
+
+    def arancel(pct: float) -> float:
+        return round(int(round(urp * pct, 6) / 10) / 10 * factor, 2)
+
+    def base(pct: float) -> str:
+        return "Exonerado" if factor == 0 else f"{pct:g}% de la URP" + (" − 50%" if factor == 0.5 else "")
+
     rows, total = [], 0.0
-    for key, label, pct in actos:
+    for key, label, pcts in ACTOS:
         if d.get(key):
-            monto = urp * pct / 100
+            monto = arancel(pcts[index])
             total += monto
-            rows.append([label, f"{pct}% de la URP", _money(monto)])
+            rows.append([label, base(pcts[index]), _money(monto)])
+    datos = [
+        ["Unidad de Referencia Procesal (URP)", _money(urp)],
+        ["Pretensión", "Cuantía indeterminable" if indeterminable else f"{_money(cuantia)} ({en_urp:.2f} URP)"],
+        ["Tramo aplicado", _tramo_label(TRAMOS, index)],
+    ]
+    if d.get("medida_cautelar"):
+        monto_cautelar = _num(d, "monto_cautelar", cuantia)
+        c_urp = monto_cautelar / urp
+        c_index = next(i for i, (top, _) in enumerate(CAUTELARES) if top is None or c_urp <= top)
+        monto = arancel(CAUTELARES[c_index][1])
+        total += monto
+        rows.append(["Medida cautelar", base(CAUTELARES[c_index][1]), _money(monto)])
+        limits = [top for top, _ in CAUTELARES]
+        datos.append(["Medida cautelar", ("Cuantía indeterminada" if not monto_cautelar else f"{_money(monto_cautelar)} ({c_urp:.2f} URP)") + f" · tramo: {_tramo_label(limits, c_index)}"])
     if cedulas:
         total += cedulas * cedula
         rows.append(["Cédulas de notificación", f"{cedulas} × {_money(cedula)}", _money(cedulas * cedula)])
     if not rows:
         raise ValueError("Marca al menos un acto procesal o indica el número de cédulas")
+    if beneficio:
+        datos.append(["Beneficio aplicado", f"{beneficio[1].capitalize()}: " + (
+            "no aplica con cuantía indeterminable" if indeterminable else
+            f"exonerado (la pretensión no supera las {beneficio[0]} URP)" if factor == 0 else
+            f"aranceles reducidos en 50% (la pretensión supera las {beneficio[0]} URP)")])
     rows.append(["**TOTAL A PAGAR**", "", f"**{_money(total)}**"])
-    datos = _table(["Dato", "Valor"], [
-        ["Unidad de Referencia Procesal (URP)", _money(urp)],
-        ["Pretensión", "Cuantía indeterminable" if indeterminable else f"{_money(cuantia)} ({en_urp:.2f} URP)"],
-        ["Tramo aplicado", f"Hasta {tramo[0]} URP"],
-    ])
     notas = (
-        "- Valores del cuadro de aranceles judiciales 2026 (URP S/ 550.00, R.A. N° 000481-2025-CE-PJ) para los tramos de hasta 750 URP. "
-        "El cuadro cambia cada año: verifica el vigente en pj.gob.pe y ajusta la URP o el costo de la cédula si cambiaron.\n"
+        "- Valores del Cuadro de Aranceles Judiciales 2026 para procesos contenciosos (URP S/ 550.00, R.A. N° 000481-2025-CE-PJ), "
+        "en todos sus tramos de cuantía. El cuadro cambia cada año: verifica el vigente en pj.gob.pe y ajusta la URP o el costo de la cédula si cambiaron.\n"
         "- Se paga en el Banco de la Nación o en Págalo.pe indicando el distrito judicial y el número de expediente.\n"
-        "- Revisa si tu caso está exonerado: por ejemplo, los procesos de alimentos cuando la pretensión no supera las 20 URP y las demandas "
-        "laborales del trabajador cuando no superan las 70 URP (art. 24 de la Ley Orgánica del Poder Judicial).\n"
-        "- No incluye otros conceptos (medidas cautelares, exhortos, copias certificadas, honorarios)."
+        "- Exoneraciones y reducciones: alimentos hasta 20 URP y demandas laborales del trabajador hasta 70 URP no pagan aranceles; por encima de esos "
+        "montos pagan el 50%. También están exonerados los procesos previsionales y constitucionales, y quien obtiene auxilio judicial.\n"
+        "- Medidas cautelares: las personas naturales no pagan si la cuantía es menor a 10 URP, y en asuntos de familia e interés de menores están exoneradas. "
+        "Si la medida es denegada y no apelas, puedes pedir la devolución del 50%.\n"
+        "- Si hay varios demandantes o demandados, cada uno paga su arancel; por cada excepción se paga un arancel adicional.\n"
+        "- No incluye otros conceptos (exhortos, copias certificadas, diligencias fuera del juzgado, remates, honorarios)."
     )
-    return "Tasas judiciales (aranceles y cédulas)", f"### Datos\n{datos}\n\n### Liquidación\n{_table(['Concepto', 'Base', 'Monto'], rows)}\n\n### Notas\n{notas}"
+    return "Tasas judiciales (aranceles y cédulas)", f"### Datos\n{_table(['Dato', 'Valor'], datos)}\n\n### Liquidación\n{_table(['Concepto', 'Base', 'Monto'], rows)}\n\n### Notas\n{notas}"
 
 
 CALCULATORS = {

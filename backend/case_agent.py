@@ -38,7 +38,7 @@ DATOS DE CADA CÁLCULO (el resultado lo calcula una fórmula; tú solo entregas 
 - alimentos: monto_mensual, mes_inicio, mes_fin (AAAA-MM); opcional pagos (una línea "AAAA-MM monto" por pago)
 - alquileres: renta_mensual, mes_inicio, mes_fin (AAAA-MM); opcionales pagos, moneda ("PEN" o "USD"), penalidad_mensual, garantia
 - dias_habiles (vencimiento de un plazo legal): fecha_inicio (fecha de la notificación o del hecho, AAAA-MM-DD), dias (número), tipo ("habiles" o "calendario")
-- tasas (aranceles judiciales): cuantia (monto de la pretensión en soles), cedulas (número de cédulas de notificación); opcionales ofrecimiento_pruebas, apelacion_auto, apelacion_sentencia (true/false)
+- tasas (aranceles judiciales): cuantia (monto de la pretensión en soles), cedulas (número de cédulas de notificación); opcionales (true/false) ofrecimiento_pruebas, nulidad_acto, apelacion_auto, apelacion_sentencia, casacion, queja, medida_cautelar; monto_cautelar (monto de la medida cautelar en soles si difiere de la cuantía); beneficio ("alimentos" si es demandante de alimentos o "laboral" si es trabajador demandante)
 
 REGLAS:
 - No repitas nada que ya esté en los registros ni en las sugerencias anteriores.
