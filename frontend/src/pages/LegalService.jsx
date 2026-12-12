@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import {
   ArrowRight, CheckCircle2, FolderKanban, FileSignature, ScanSearch, Scale, Calculator, Globe,
   ShieldCheck, CalendarClock, ListChecks, BookOpenText, Wallet, FileStack, Smartphone,
-  BrainCircuit, GitCompareArrows, Route, RefreshCw,
+  BrainCircuit, GitCompareArrows, Route, RefreshCw, Milestone, MessageSquareText, Link2,
   Home as HomeIcon, ShieldAlert, Baby, Briefcase, Banknote, Users, FileWarning, Landmark,
 } from "lucide-react";
 import { api } from "@/lib/api";
@@ -28,11 +28,14 @@ const FEATURES = [
   { icon: RefreshCw, title: "Siempre el modelo más reciente", desc: "Actualizamos constantemente a los modelos más nuevos apenas están disponibles. Tú no pagas más ni cambias nada." },
   { icon: GitCompareArrows, title: "Archivos guardados y cruzados", desc: "Tus documentos quedan almacenados en el caso. El agente los vuelve a consultar y cruza la información entre ellos para hallar inconsistencias y pruebas." },
   { icon: Route, title: "Instrucciones paso a paso", desc: "No solo responde: te indica qué hacer, dónde presentarlo, qué documentos llevar y en qué orden, según el avance de tu caso." },
+  { icon: Milestone, title: "Ruta del caso", desc: "Eliges tu tipo de caso (laboral, desalojo, cobro de deuda, familia) y ves las etapas del trámite de principio a fin, con un «estás aquí» que avanza contigo." },
   { icon: FolderKanban, title: "Seguimiento de tu caso", desc: "Cada caso es un expediente digital: historial completo, archivos, novedades y el siguiente paso siempre a la vista. Retómalo cuando quieras." },
-  { icon: FileSignature, title: "Redacción y guardado de documentos", desc: "Cartas notariales, denuncias, demandas, contratos y requerimientos redactados a tu medida, descargables en PDF y guardados en la biblioteca de tu caso." },
+  { icon: FileSignature, title: "Redacción y guardado de documentos", desc: "Cartas notariales, denuncias, demandas, contratos y requerimientos redactados a tu medida, descargables en PDF o Word editable y guardados en la biblioteca de tu caso." },
   { icon: ScanSearch, title: "Procesamiento de documentos", desc: "Sube contratos, resoluciones, vouchers, fotos, audios o videos. El sistema los lee, los resume y los integra a tu expediente." },
   { icon: Scale, title: "Enfoque civil y penal", desc: "Análisis de tu situación desde ambas vías, con referencias a la normativa peruana aplicable para que sepas qué camino tomar." },
-  { icon: Calculator, title: "Calculadoras exactas", desc: "Beneficios sociales, intereses legales, pensiones devengadas y alquileres impagos calculados por fórmula, con detalle mes a mes." },
+  { icon: Calculator, title: "Calculadoras exactas", desc: "Beneficios sociales, intereses legales, pensiones devengadas y alquileres impagos calculados por fórmula, con detalle mes a mes. También plazos en días hábiles con feriados peruanos y tasas judiciales." },
+  { icon: MessageSquareText, title: "WhatsApp, audios y videos", desc: "Importa tu chat de WhatsApp y el agente anota los hechos en tu cronología. Transcribe audios y videos con minuto y segundo. No gasta créditos." },
+  { icon: Link2, title: "Compártelo con tu abogado", desc: "Genera un enlace de solo lectura de tu expediente para el abogado de tu preferencia. No necesita cuenta y lo anulas cuando quieras." },
   { icon: ShieldCheck, title: "Citas legales verificadas", desc: "Un botón busca en fuentes públicas cada norma que cita el agente, te muestra el enlace y marca las dudosas. No gasta créditos." },
   { icon: CalendarClock, title: "Plazos con recordatorios", desc: "Línea de tiempo de tu caso con etapas y fechas límite. Te avisamos por correo 3 días antes, 1 día antes y el mismo día." },
   { icon: ListChecks, title: "Checklist de requisitos", desc: "Qué documentos reunir para tu desalojo, demanda de alimentos, reclamo ante Indecopi, cobro de deuda o reclamo laboral." },

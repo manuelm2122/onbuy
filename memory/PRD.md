@@ -353,3 +353,7 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - NO verificado: texto de créditos visto como cliente en pantalla (solo código), ZIP de WhatsApp con multimedia real, audios largos, propuesta "tipo" en vivo (la de "ruta" sí), descarga Word desde la página compartida en navegador.
 - Observado: al catalogar un audio la IA le puso una fecha inventada al nombre (2024-01-15); es el renombrado automático previo, se puede deshacer.
 - No hecho (del backlog 6): dictado por voz y foto desde el chat, recordatorios por WhatsApp, renombrado manual de archivos. Tampoco se actualizaron los textos comerciales (legalBenefits.js, LegalComparison.jsx, routes/assistant.py) con las herramientas nuevas.
+
+## 2026-12-12 — Textos comerciales con las herramientas nuevas (verificado con captura en /asesoria-legal; sin agente de pruebas)
+- legalBenefits.js (grupos y lista corta del panel), LegalComparison.jsx (12 filas; nueva «WhatsApp, audios y videos»), LegalService.jsx (19 tarjetas: Ruta del caso, WhatsApp/audios/videos, Compártelo con tu abogado; Word y calculadoras nuevas) y routes/assistant.py (bloque de beneficios). No probado: respuesta real del asistente web con el texto nuevo.
+- Mejoras que quedan fuera (pendientes): dictado por voz y foto desde el chat; recordatorios de plazos por WhatsApp; renombrado manual de archivos; edición de tarjetas ya aplicadas; tasas judiciales sobre 750 URP y otros actos; archivos pesados (>19 MB) para lectura y transcripción; exportar plazos a calendario (.ics); limpieza de casos DEMO.

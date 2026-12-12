@@ -3,14 +3,15 @@ import { Check, Minus } from "lucide-react";
 const ROWS = [
   ["Modelo de IA", "Los modelos de pago más avanzados del mercado, con mucha mayor capacidad de razonamiento, y los actualizamos constantemente a la versión más reciente", "Versiones gratuitas más limitadas, con menos razonamiento y topes de uso"],
   ["Tus archivos", "Almacenamiento por caso: el agente conserva tus documentos, los vuelve a consultar y cruza la información entre ellos", "Debes volver a subir y explicar tus archivos en cada conversación"],
-  ["Seguimiento e instrucciones", "Recuerda lo avanzado en tu caso y te indica paso a paso qué hacer, dónde presentarlo y en qué orden", "Respuestas aisladas, sin memoria de tu caso ni plan de acción"],
+  ["Seguimiento e instrucciones", "Ruta del caso con las etapas de tu trámite y en cuál estás; recuerda lo avanzado y te indica paso a paso qué hacer, dónde presentarlo y en qué orden", "Respuestas aisladas, sin memoria de tu caso ni plan de acción"],
   ["Tu caso guardado", "Expediente por caso con todo el historial y tus archivos; lo retomas cuando quieras", "Conversaciones sueltas que se pierden o se mezclan"],
   ["Especialización", "Agente configurado como abogado civil, penal y contador del Perú", "Asistente genérico para cualquier tema y país"],
-  ["Documentos", "Redacta cartas notariales, denuncias y demandas listas en PDF y las guarda en la biblioteca de tu caso, con informe final", "Texto para copiar, pegar y dar formato por tu cuenta"],
-  ["Cálculos", "Calculadoras exactas por fórmula: beneficios sociales, intereses legales, alimentos devengados y alquileres, mes a mes", "Aritmética hecha por la IA, que puede equivocarse"],
+  ["Documentos", "Redacta cartas notariales, denuncias y demandas listas en PDF o Word editable y las guarda en la biblioteca de tu caso, con informe final", "Texto para copiar, pegar y dar formato por tu cuenta"],
+  ["Cálculos", "Calculadoras exactas por fórmula: beneficios sociales, intereses legales, alimentos devengados y alquileres mes a mes, plazos en días hábiles con feriados peruanos y tasas judiciales", "Aritmética hecha por la IA, que puede equivocarse"],
   ["Plazos", "Línea de tiempo del caso con recordatorios por correo antes de cada vencimiento", "No te avisa de nada"],
+  ["WhatsApp, audios y videos", "Importas el chat de WhatsApp y el agente anota los hechos en tu cronología; transcribe audios y videos con minuto y segundo", "Copias y pegas mensajes a mano; sin cronología ni prueba guardada"],
   ["Citas legales", "Botón \"Verificar citas\": busca cada norma citada en fuentes públicas, te muestra el enlace y marca las dudosas", "Puede citar artículos que no existen sin advertirlo"],
-  ["Listo para presentar", "Un solo PDF foliado con el escrito, el índice y los anexos numerados; además checklist de requisitos, cuaderno de hechos, registro de pagos y descarga completa del caso", "Tú ordenas, numeras e imprimes todo por tu cuenta"],
+  ["Listo para presentar", "Un solo PDF foliado con el escrito, el índice y los anexos numerados; además checklist de requisitos, cuaderno de hechos, registro de pagos, descarga completa del caso y enlace de solo lectura para tu abogado", "Tú ordenas, numeras e imprimes todo por tu cuenta"],
   ["Respaldo", "Empresa peruana con RUC, Libro de Reclamaciones y protección de datos bajo la ley peruana", "Sin atención local ni responsable en el Perú"],
 ];
 
