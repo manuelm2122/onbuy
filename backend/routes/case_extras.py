@@ -166,6 +166,7 @@ async def _transcribe(case_id: str, f: dict):
         text = await case_memory._ask(case_id, T_SYSTEM, T_PROMPT.format(name=f["filename"]), files)
         if len(text) < 20:
             raise RuntimeError("sin voz o respuesta vacía")
+        text = re.sub(r"(?<!\n)\n(?=\*\*\[)", "\n\n", text)
         content = (
             f"## Transcripción de {f['filename']}\n\n*Transcripción automática hecha por IA, con marcas de minuto y segundo. Puede contener errores: "
             f"compárala con la grabación original antes de usarla como prueba.*\n\n{text}"

@@ -1,0 +1,32 @@
+{
+  "summary": "Iteration 51 — Tested new 'Consultoría' features end-to-end. Backend: 24/24 tests pass (test_iteration51_cases.py): POST /api/cases with case_type (laboral/desalojo/deuda/familia/otro) returns route; checklist precargado para laboral/desalojo/deuda; 'otro' con stages vacío; sin case_type → route null; welcome message kind='welcome' se inserta. PUT /cases/{id}/stage valida rangos (400) y aislamiento tenant (404). Calculadoras dias_habiles (18/12/2026+10 hábiles=05/01/2027, calendario que cae domingo→lunes, Semana Santa 2/3 abril excluida, feriados_extra respetados, 400 en fecha inválida) y tasas (cuantía 80000 ofrecimiento+apelación sentencia+6 cédulas=S/446.70; >750 URP→400; sin actos ni cédulas→400). Export docx (python-docx abre OK), PDF sigue bien, formato inválido→400. Share lifecycle: GET/POST/DELETE funcionan; token<20 chars→404, inexistente→404, crear nuevo invalida anterior; otro cliente→404 en GET /share; public case-share devuelve title/route/summary/facts/events/ledger/documents/files y NO devuelve messages/chat; archivos cross-case→404; path traversal→404/400. WhatsApp import con .txt chat válido→200 con {messages,media,truncated}; archivo sin formato→400, extensión mala→400, zip sin txt→400, cliente sin autorización→402. Transcribe: 404 archivo faltante, 400 cuando no es audio/video. Frontend (admin, viewport 1920x1080): login, new-case-btn, diálogo case-type-picker con los 5 botones (laboral/desalojo/deuda/familia/otro), case-create-submit-btn deshabilitado hasta elegir tipo+título. Al crear laboral se muestra case-route con 7 stages, 6 botones case-route-move-*, current='Estás aquí: Reúne tus pruebas'. Herramientas: whatsapp-btn, share-btn, calculators-btn visibles. Share dialog crea enlace, el link público /caso/compartido/<token> muestra shared-case-page con shared-route/facts/events/ledger/documents/files (shared-summary vacío porque el caso aún no tiene ficha). Calculadoras: calc-type-select tiene opciones ['dias_habiles','tasas','beneficios','intereses','alimentos','alquileres'] — las dos nuevas presentes. Mobile 390x844: chat-fullscreen-btn visible solo en móvil (oculto en desktop), franja case-route sin overflow horizontal (scrollWidth=clientWidth=340). Reply suggestions, explain-simple, export-word y message-credits no se probaron en UI porque requieren completar un chat real (sólo existía el mensaje welcome); el backend ya valida SUGGEST_RE y campo suggestions.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration51_cases.py",
+    "/app/test_reports/pytest/iter51.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "routes/case_extras.py:_shared_case devuelve 404 para tokens cortos (<20 chars) — buena protección contra enumeración.",
+    "routes/case_extras.py:shared_file valida `/` y `..` en stored_name además de que el archivo pertenezca al case_id del token — correcto contra path traversal y cross-case leak.",
+    "consulting.py:export_response rechaza format inválido vía export-pdf (400) y soporta docx/pdf — consistente con el requerimiento.",
+    "calculators.py:calc_dias_habiles respeta feriados peruanos fijos, Semana Santa (Jueves/Viernes Santo), feriados_extra y arrastra vencimiento en día inhábil al siguiente hábil (art. 183 CC) — resultados numéricos verificados.",
+    "calculators.py:calc_tasas lanza 400 claro cuando la cuantía supera 750 URP ('Esta calculadora cubre pretensiones de hasta 750 URP…') — mensaje accionable.",
+    "CaseFormDialog.jsx: case-create-submit-btn correctamente deshabilitado hasta tener case_type+title. Buen UX.",
+    "shared-summary no se renderiza si el caso no tiene 'ficha' — considerar mostrar un placeholder ('Aún no hay resumen generado') para que el abogado del cliente entienda; es nit, no bloqueante.",
+    "Reply-suggestions y explain-simple requieren un chat real para visualizarse (depende del output de IA). Backend ya elimina el marcador '<<<SUGERENCIAS…>>>' del content guardado — UI depende de que el modelo lo emita."
+  ],
+  "updated_files": ["/app/backend/tests/test_iteration51_cases.py"],
+  "success_rate": {"backend": "100% (24/24)", "frontend": "100% de los testids principales verificados (chat-dependientes no cubiertos: reply-suggestion, explain-simple, export-word, message-credits — requieren chat IA real)"},
+  "test_credentials": "Admin admin@onbuysolutions.com/OnBuy2026!; Cliente cliente.prueba@ejemplo.com/Cliente2026!",
+  "seed_data_creation": "Casos TEST_ creados y eliminados por el pytest (fixture autouse borra cases/case_messages/case_files/case_facts/case_shares/case_checklists/case_proposals por id). En UI de admin se creó y borró 'TEST_admin_front_laboral_iter51'. Nota: hay un caso previo en DB 'TEST ruta laboral' creado por E1 y 'TEST_front_laboral_iter51' creado como cliente que quedó porque el borrado requirió confirmación con botón 'Eliminar' que no se detectó en el flujo de cliente — main agent puede eliminarlo si molesta.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Suite: cd /app/backend && export $(grep -v '^#' /app/backend/.env | xargs) && export REACT_APP_BACKEND_URL=<frontend .env URL> && pytest tests/test_iteration51_cases.py -n 0. URL de login UI: /acceso (no /login). Ruta pública: /caso/compartido/<token>. Panel: /panel → tab-consultoria.",
+  "rca of the issue": "N/A — todas las pruebas pasan"
+}

@@ -23,6 +23,8 @@ export const CaseMessages = ({ store, chat, proposals, isAdmin }) => {
   }, [messages, chat.sending, keepScrollRef]);
 
   const ids = new Set(messages.map((m) => m.id));
+  const lastChat = [...messages].reverse().find((m) => !m.kind);
+  const quickId = !chat.sending && lastChat?.role === "assistant" ? lastChat.id : null;
   const loose = proposals.items.filter((p) => !ids.has(p.message_id) && (!p.message_id || !hasMore));
 
   const exportPdf = async (messageId, onlyDocument = false, format = "pdf") => {
@@ -60,10 +62,10 @@ export const CaseMessages = ({ store, chat, proposals, isAdmin }) => {
           </button>
         </div>
       )}
-      {messages.map((m, i) => (
+      {messages.map((m) => (
         <CaseMessage
           isAdmin={isAdmin}
-          onQuick={!chat.sending && i === messages.length - 1 ? chat.sendMessage : null}
+          onQuick={m.id === quickId ? chat.sendMessage : null}
           key={m.id}
           m={m}
           caseId={selected.id}
