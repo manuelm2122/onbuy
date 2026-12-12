@@ -369,3 +369,8 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - within_budget ya no descarta los archivos que siguen a uno demasiado grande.
 - NO verificado: dictado con micrófono real en un celular (solo el endpoint con audio real y el botón en navegador de pruebas con micrófono simulado), cámara en un celular real, archivos de más de 35 MB, videos pesados (solo audio WAV).
 - Pendiente del backlog: recordatorios de plazos por WhatsApp (el usuario dijo «no por ahora»), exportar plazos al calendario (.ics), limpieza de casos «DEMO agente» y «Expediente — TEST_P3 Condo».
+
+## 2026-12-12 — Arreglo: update.sh del VPS fallaba en «3/6 Dependencias del backend» (iteración 53: instalación real en entorno limpio, sin conflictos)
+- Causa: en la iteración 52 se regeneró backend/requirements.txt con `pip freeze`, que fijó emergentintegrations==0.2.2 (choca con el litellm por URL) y paquetes propios del pod. Se restauró el archivo anterior y solo se añadió imageio-ffmpeg==0.8.2.
+- REGLA PARA ESTE PROYECTO: NO usar `pip freeze > requirements.txt`. Añadir las dependencias nuevas a mano, una línea con versión fija. emergentintegrations NO va en requirements.txt: scripts/update.sh lo instala aparte y de forma opcional.
+- No verificado: instalación en el VPS real (x86_64); la prueba fue en el pod (aarch64, Python 3.11).
