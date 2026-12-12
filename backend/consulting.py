@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 from ai_engine import build_chat
 import case_memory
 import case_agent
+import case_routes
 from credits import usage_cost, credits_for, credits_left, check_upload_cap, IMAGE_GEN_COST_USD
 
 from gemini_chat import UserMessage, FileContentWithMimeType, TextDelta, StreamDone
@@ -108,12 +109,15 @@ Dentro de los marcadores escribe SOLO el texto final del documento, sin comentar
 - Solo tienes a la vista los archivos adjuntos al mensaje actual; de los archivos anteriores conservas lo que ya analizaste (está en la conversación y en la memoria del caso). Si para responder bien necesitas volver a leer un archivo anterior, pide al cliente que escriba su nombre exacto en el mensaje o que use el botón "Releer estos archivos". De cada archivo del expediente tienes un resumen en la lista de archivos, y el sistema vuelve a adjuntar por sí solo los originales que la pregunta necesita: cuando veas archivos adjuntos que el cliente no acaba de subir, son relecturas. Nunca pidas que suba otra vez un archivo que ya está en la lista. Si un dato exacto no está ni en la ficha ni en lo adjunto, dilo y pide releer el archivo por su nombre; no lo inventes.
 - Analiza a fondo cualquier archivo adjunto: extrae montos, fechas, nombres, cláusulas e irregularidades relevantes para el caso.
 - Responde en Markdown (títulos ##, listas, tablas, negritas).
+- Escribe para una persona sin formación legal: frases cortas, explica cada término jurídico la primera vez que lo uses y termina indicando el siguiente paso concreto.
+- Al final de CADA respuesta, en una línea propia, propone de 2 a 3 mensajes breves (máximo 60 caracteres cada uno) que el cliente podría enviarte a continuación, redactados en primera persona como si los escribiera el cliente, exactamente así: <<<SUGERENCIAS: mensaje 1 | mensaje 2 | mensaje 3>>>
 - En temas de alto riesgo legal, recuerda que tu consultoría no reemplaza el patrocinio de un abogado colegiado ni la firma de un contador público, e indícalo brevemente cuando corresponda."""
 
 
 class CaseCreate(BaseModel):
     title: str = Field(min_length=2)
     description: Optional[str] = None
+    case_type: Optional[str] = None
 
 
 class CaseUpdate(BaseModel):
@@ -130,8 +134,10 @@ class ExportPdfInput(BaseModel):
     message_id: str
     only_document: bool = False
     doc_index: Optional[int] = None
+    format: str = "pdf"
 
 
+SUGGEST_RE = re.compile(r"<<<SUGERENCIAS:\s*(.*?)>>>", re.DOTALL)
 DOC_BLOCK_RE = re.compile(r"<<<DOCUMENTO:\s*(.*?)\s*>>>\s*\n?(.*?)<<<FIN_DOCUMENTO>>>", re.DOTALL)
 
 FINAL_REPORT_PROMPT = """Genera el INFORME FINAL DEL EXPEDIENTE para el cierre de este caso, dirigido al cliente. Analiza TODA la conversación y archivos aportados en el expediente.
@@ -280,6 +286,18 @@ def _consulting_pdf(case_title: str, content: str, case_id: str) -> bytes:
     return buf.getvalue()
 
 
+def export_response(title: str, content: str, case_id: str, prefix: str, fmt: str = "pdf") -> StreamingResponse:
+    import unicodedata
+    ascii_title = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode("ascii")
+    safe = re.sub(r"[^\w\-]", "_", ascii_title)[:50]
+    if fmt == "docx":
+        from case_docx import build_docx
+        data, ext, mime = build_docx(title, content, case_id), "docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    else:
+        data, ext, mime = _consulting_pdf(title, content, case_id), "pdf", "application/pdf"
+    return StreamingResponse(BytesIO(data), media_type=mime, headers={"Content-Disposition": f'attachment; filename="{prefix}_{safe}.{ext}"'})
+
+
 def create_consulting_router(db, get_current_user, get_app_settings, upload_dir: Path) -> APIRouter:
     router = APIRouter(prefix="/cases")
     cases_dir = upload_dir / "cases"
@@ -378,6 +396,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             "usage": m.get("usage"),
             "citations": m.get("citations"),
             "kind": m.get("kind"),
+            "suggestions": m.get("suggestions") or [],
         }
 
     async def _case_stats(case_ids: List[str]) -> dict:
@@ -418,6 +437,8 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             "credits_used": None if is_admin_case else int(c.get("credits_used", 0) or 0),
             "credits_left": None if is_admin_case else credits_left(c),
             "pending_manual": False if is_admin_case else cid in stats["pending"],
+            "case_type": c.get("case_type"),
+            "route": case_routes.route_out(c),
         }
 
     @router.post("")
@@ -446,9 +467,20 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             "created_at": now,
             "updated_at": now,
         }
+        meta = case_routes.CASE_TYPES.get(data.case_type)
+        if meta:
+            doc.update({"case_type": data.case_type, "stage": 0})
+            if meta["checklist"]:
+                from routes.case_records import CHECKLISTS
+                doc["checklist"] = {"tramite": meta["checklist"], "items": [{"text": t, "done": False} for t in CHECKLISTS[meta["checklist"]][1]]}
         result = await db.cases.insert_one(doc)
         (cases_dir / str(result.inserted_id)).mkdir(exist_ok=True)
         doc["_id"] = result.inserted_id
+        if meta:
+            await db.case_messages.insert_one({
+                "case_id": str(result.inserted_id), "role": "assistant", "content": case_routes.welcome(data.case_type),
+                "attachments": [], "kind": "welcome", "created_at": now,
+            })
         return await _serialize_case(doc)
 
     @router.get("/clients")
@@ -506,7 +538,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         await _get_case(case_id, user)
         await case_memory.backfill(case_id)
         return [
-            {k: f.get(k) for k in ("filename", "stored_name", "size", "status", "tipo", "resumen")}
+            {k: f.get(k) for k in ("filename", "stored_name", "size", "status", "tipo", "resumen", "mime_type", "transcript")}
             for f in await case_memory.files_index(case_id)
         ]
 
@@ -653,7 +685,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         chat = build_chat(
             cfg,
             session_id=f"case-{case_id}",
-            system_message=CONSULTING_SYSTEM_PROMPT + "\n\n" + expediente,
+            system_message=CONSULTING_SYSTEM_PROMPT + "\n\n" + expediente + case_routes.context(case_doc),
             initial_messages=history,
         ).with_tools([{"googleSearch": {}}])
         queue = asyncio.Queue()
@@ -678,6 +710,9 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                 failed = True
                 failure = _ai_failure(e, _is_admin(user))
             answer = "".join(chunks)
+            found = SUGGEST_RE.search(answer)
+            suggestions = [t.strip()[:90] for t in found.group(1).split("|") if t.strip()][:3] if found else []
+            answer = SUGGEST_RE.sub("", answer).strip()
             try:
                 if answer.strip():
                     cost = used.pop("cost") if used else 0.0
@@ -694,6 +729,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                         "reply_to": client_msg_id,
                         "partial": failed,
                         "usage": used,
+                        "suggestions": [] if failed else suggestions,
                         "created_at": datetime.now(timezone.utc).isoformat(),
                     })).inserted_id
                     nombres = ", ".join(a["filename"] for a in attachments) or "ninguno"
@@ -933,15 +969,8 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             content = "\n\n".join(b[1].strip() for b in blocks)
         else:
             content = DOC_BLOCK_RE.sub(lambda mt: f"## {mt.group(1).strip()}\n\n{mt.group(2).strip()}", content)
-        pdf_bytes = _consulting_pdf(title, content, case_id)
-        import unicodedata
-        ascii_title = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode("ascii")
-        safe = re.sub(r"[^\w\-]", "_", ascii_title)[:50]
-        prefix = "Documento" if data.only_document else "Consultoria"
-        return StreamingResponse(
-            BytesIO(pdf_bytes),
-            media_type="application/pdf",
-            headers={"Content-Disposition": f'attachment; filename="{prefix}_{safe}.pdf"'},
-        )
+        if data.format not in ("pdf", "docx"):
+            raise HTTPException(status_code=400, detail="Formato no disponible")
+        return export_response(title, content, case_id, "Documento" if data.only_document else "Consultoria", data.format)
 
     return router

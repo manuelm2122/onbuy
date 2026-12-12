@@ -1,9 +1,9 @@
-import { Pencil, ImagePlus, Loader2, FolderOpen, FileBadge } from "lucide-react";
+import { Pencil, ImagePlus, Loader2, FolderOpen, FileBadge, Maximize2, Minimize2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CaseTools } from "@/components/CaseTools";
 import { pillBtn } from "@/components/consulting/caseMeta";
 
-export const CaseHeader = ({ selected, report, onEdit, onLibrary, onImage, onChanged, onOrganize, tool, setTool }) => (
+export const CaseHeader = ({ selected, report, onEdit, onLibrary, onImage, onChanged, onOrganize, tool, setTool, full, onFull }) => (
   <div className="bg-white border-b border-slate-200 px-3 py-2.5 sm:px-5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
     <div className="min-w-0">
       <p className="font-heading font-bold text-[#0F172A] text-sm truncate" data-testid="case-title">
@@ -22,6 +22,9 @@ export const CaseHeader = ({ selected, report, onEdit, onLibrary, onImage, onCha
           <SelectItem value="cerrado" data-testid="case-status-cerrado">Cerrado</SelectItem>
         </SelectContent>
       </Select>
+      <button onClick={onFull} data-testid="chat-fullscreen-btn" title={full ? "Salir de pantalla completa" : "Chat a pantalla completa"} aria-label="Pantalla completa" className="lg:hidden text-slate-400 hover:text-[#0284C7] transition-colors p-1.5">
+        {full ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+      </button>
       <button
         onClick={onEdit}
         data-testid="edit-case-btn"

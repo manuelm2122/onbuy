@@ -10,9 +10,10 @@ from dateutil.relativedelta import relativedelta
 from core import db, logger
 from calculators import CALCULATORS
 import case_memory
+import case_routes
 
 AUTO_KINDS = {"hecho", "renombrar"}
-LIMITS = {"hecho": 8, "plazo": 5, "pago": 10, "renombrar": 10, "checklist": 1, "calculo": 2, "aviso": 3}
+LIMITS = {"hecho": 8, "plazo": 5, "pago": 10, "renombrar": 10, "checklist": 1, "calculo": 2, "aviso": 3, "ruta": 1, "tipo": 1}
 FILE_KEYS = ("filename", "stored_name", "mime_type", "size")
 working = set()
 
@@ -28,7 +29,7 @@ FORMAT = """Devuelve un arreglo JSON con las acciones que falten (si no falta na
 {"kind":"pago","tipo":"cargo" (monto que se debe) o "pago" (monto pagado),"date":"AAAA-MM-DD","amount":número,"concept":"texto breve","repeat_until":"AAAA-MM solo si el mismo monto se repite cada mes hasta ese mes; si no, \\"\\"","file":"comprobante o \\"\\"","reason":"..."}
 {"kind":"renombrar","file":"nombre actual exacto","new_name":"AAAA-MM-DD Tipo de documento - detalle breve (sin extensión; omite la fecha si no consta)","reason":"..."}
 {"kind":"checklist","tramite":"desalojo|alimentos|indecopi|deuda|laboral","done":["texto exacto de cada requisito que ya consta cumplido"],"reason":"..."}
-{"kind":"calculo","type":"beneficios|intereses|alimentos|alquileres","inputs":{...},"reason":"..."}
+{"kind":"calculo","type":"beneficios|intereses|alimentos|alquileres|dias_habiles|tasas","inputs":{...},"reason":"..."}
 {"kind":"aviso","text":"documento que falta o dato que no coincide entre dos fuentes, máx. 300 caracteres"}
 
 DATOS DE CADA CÁLCULO (el resultado lo calcula una fórmula; tú solo entregas los datos y solo si constan TODOS los obligatorios):
@@ -36,6 +37,8 @@ DATOS DE CADA CÁLCULO (el resultado lo calcula una fórmula; tú solo entregas 
 - intereses: capital, fecha_inicio, fecha_fin (AAAA-MM-DD), tipo ("civil" o "laboral"), tasa_anual (porcentaje)
 - alimentos: monto_mensual, mes_inicio, mes_fin (AAAA-MM); opcional pagos (una línea "AAAA-MM monto" por pago)
 - alquileres: renta_mensual, mes_inicio, mes_fin (AAAA-MM); opcionales pagos, moneda ("PEN" o "USD"), penalidad_mensual, garantia
+- dias_habiles (vencimiento de un plazo legal): fecha_inicio (fecha de la notificación o del hecho, AAAA-MM-DD), dias (número), tipo ("habiles" o "calendario")
+- tasas (aranceles judiciales): cuantia (monto de la pretensión en soles), cedulas (número de cédulas de notificación); opcionales ofrecimiento_pruebas, apelacion_auto, apelacion_sentencia (true/false)
 
 REGLAS:
 - No repitas nada que ya esté en los registros ni en las sugerencias anteriores.
@@ -56,7 +59,7 @@ def _iso(value) -> str:
 
 async def _ctx(case_id: str) -> dict:
     files = await case_memory.files_index(case_id)
-    return {"files": files, "by_name": {f["filename"].lower(): f for f in files}, "by_stored": {f["stored_name"]: f for f in files}}
+    return {"case": await db.cases.find_one({"_id": ObjectId(case_id)}) or {}, "files": files, "by_name": {f["filename"].lower(): f for f in files}, "by_stored": {f["stored_name"]: f for f in files}}
 
 
 def _stored(ctx: dict, raw: dict) -> str:
@@ -112,6 +115,17 @@ def validate(kind: str, raw: dict, ctx: dict) -> Optional[dict]:
             inputs = {str(k)[:40]: v for k, v in (raw.get("inputs") or {}).items() if isinstance(v, (str, int, float, bool))}
             title, _ = CALCULATORS[raw["type"]](inputs)
             return {"type": raw["type"], "title": title, "inputs": inputs}
+        if kind == "ruta":
+            route = case_routes.route_out(ctx["case"])
+            index = next((i for i, s in enumerate(route["stages"]) if s["key"] == raw.get("stage")), None) if route else None
+            if index is None or index == route["current"]:
+                return None
+            return {"stage": raw["stage"], "index": index, "title": route["stages"][index]["title"]}
+        if kind == "tipo":
+            meta = case_routes.CASE_TYPES.get(raw.get("case_type"))
+            if ctx["case"].get("case_type") != "otro" or not meta or raw["case_type"] == "otro":
+                return None
+            return {"case_type": raw["case_type"], "label": meta["label"]}
         if kind == "aviso":
             text = str(raw["text"]).strip()
             return {"text": text[:400]} if len(text) >= 5 else None
@@ -131,7 +145,7 @@ async def _exists(case_id: str, kind: str, data: dict) -> bool:
     if kind == "pago" and await db.case_ledger.find_one({**base, "type": data["tipo"], "date": data["date"], "amount": data["amount"]}):
         return True
     key = {"hecho": ("date", "text"), "plazo": ("date", "title"), "pago": ("tipo", "date", "amount"), "aviso": ("text",),
-           "checklist": ("tramite", "done"), "calculo": ("type", "inputs")}[kind]
+           "checklist": ("tramite", "done"), "calculo": ("type", "inputs"), "ruta": ("stage",), "tipo": ("case_type",)}[kind]
     return bool(await db.case_proposals.find_one({**base, "kind": kind, **{f"data.{k}": data[k] for k in key}}))
 
 
@@ -189,6 +203,16 @@ async def apply(case_doc: dict, p: dict) -> dict:
         res = await db.case_messages.insert_one({"case_id": case_id, "role": "assistant", "content": content, "attachments": [], "kind": "calculation", "created_at": now})
         await db.cases.update_one({"_id": case_doc["_id"]}, {"$set": {"updated_at": now}})
         return {"id": str(res.inserted_id)}
+    if p["kind"] == "ruta":
+        await db.cases.update_one({"_id": case_doc["_id"]}, {"$set": {"stage": d["index"], "updated_at": now}})
+        return {"stage": int(case_doc.get("stage") or 0)}
+    if p["kind"] == "tipo":
+        updates = {"case_type": d["case_type"], "stage": 0, "updated_at": now}
+        tramite = case_routes.CASE_TYPES[d["case_type"]]["checklist"]
+        if tramite and not case_doc.get("checklist"):
+            updates["checklist"] = {"tramite": tramite, "items": [{"text": t, "done": False} for t in CHECKLISTS[tramite][1]]}
+        await db.cases.update_one({"_id": case_doc["_id"]}, {"$set": updates})
+        return {"case_type": case_doc.get("case_type"), "stage": int(case_doc.get("stage") or 0), "checklist": case_doc.get("checklist")}
     raise ValueError("Esta sugerencia es solo informativa")
 
 
@@ -202,16 +226,21 @@ async def undo(case_doc: dict, p: dict):
         await rename_file(case_id, p["data"]["stored_name"], u["old_name"])
     elif p["kind"] == "checklist":
         await db.cases.update_one({"_id": case_doc["_id"]}, {"$set": {"checklist": u.get("checklist")}})
+    elif p["kind"] == "ruta":
+        await db.cases.update_one({"_id": case_doc["_id"]}, {"$set": {"stage": u.get("stage", 0)}})
+    elif p["kind"] == "tipo":
+        await db.cases.update_one({"_id": case_doc["_id"]}, {"$set": {k: u.get(k) for k in ("case_type", "stage", "checklist")}})
 
 
-async def create(case_id: str, raw_items: List[dict], message_id: Optional[str], source: str) -> int:
+async def create(case_id: str, raw_items: List[dict], message_id: Optional[str], source: str, limits: Optional[dict] = None) -> int:
+    limits = {**LIMITS, **(limits or {})}
     case_doc = await db.cases.find_one({"_id": ObjectId(case_id)})
     if not case_doc:
         return 0
     ctx, counts, made = await _ctx(case_id), {}, 0
     for raw in raw_items:
         kind = raw.get("kind")
-        if kind not in LIMITS or counts.get(kind, 0) >= LIMITS[kind]:
+        if kind not in limits or counts.get(kind, 0) >= limits[kind]:
             continue
         data = validate(kind, raw, ctx)
         if not data or await _exists(case_id, kind, data):
@@ -264,7 +293,23 @@ async def _prompt(case_doc: dict, exchange: Optional[dict]) -> str:
         )
     else:
         parts.append("TAREA: revisa TODO el expediente y propón lo que falte registrar para dejarlo ordenado.")
-    return "\n\n".join(parts) + "\n\n" + FORMAT
+    route, extra = case_routes.route_out(case_doc), ""
+    if route and route["stages"]:
+        parts.append(
+            f"RUTA DEL CASO ({route['label']}). Etapa actual: {route['stages'][route['current']]['key']}\n"
+            + "\n".join(f"- {s['key']}: {s['title']}. {s['desc']}" for s in route["stages"])
+        )
+        extra += (
+            '\n{"kind":"ruta","stage":"clave de la etapa en la que ya está el caso","reason":"hecho o documento que lo demuestra"}'
+            '\n- Ruta: propón "ruta" solo si un hecho ya ocurrido o un documento del expediente demuestra que el caso pasó a otra etapa '
+            "(por ejemplo, la carta notarial ya fue entregada o la demanda ya fue presentada). Nunca por planes o intenciones."
+        )
+    if case_doc.get("case_type") == "otro":
+        extra += (
+            '\n{"kind":"tipo","case_type":"laboral|desalojo|deuda|familia","reason":"por qué corresponde"}'
+            '\n- Tipo: propón "tipo" solo cuando lo conversado deje claro que el caso es de una de esas materias.'
+        )
+    return "\n\n".join(parts) + "\n\n" + FORMAT + extra
 
 
 async def propose(case_id: str, message_id: Optional[str] = None, exchange: Optional[dict] = None):

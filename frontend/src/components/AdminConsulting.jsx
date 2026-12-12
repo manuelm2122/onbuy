@@ -6,6 +6,7 @@ import { useCaseReport } from "@/hooks/useCaseReport";
 import { useCaseProposals } from "@/hooks/useCaseProposals";
 import { ProposalsBar } from "@/components/consulting/ProposalCards";
 import { CaseSummary } from "@/components/consulting/CaseSummary";
+import { CaseRoute } from "@/components/consulting/CaseRoute";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { CaseCreditsBar } from "@/components/CaseCreditsBar";
 import { CaseList } from "@/components/consulting/CaseList";
@@ -30,6 +31,7 @@ export const AdminConsulting = ({ openCaseId }) => {
   const proposals = useCaseProposals(selected?.id, `${store.messages.length}-${chat.sending}`, store.refresh);
   const [dialog, setDialog] = useState(null);
   const [tool, setTool] = useState(null);
+  const [full, setFull] = useState(false);
   const { reload } = proposals;
   useEffect(() => {
     if (!tool) reload();
@@ -56,7 +58,7 @@ export const AdminConsulting = ({ openCaseId }) => {
       {!selected ? (
         <CaseEmptyState isAdmin={isAdmin} />
       ) : (
-        <div className="bg-[#F8FAFC] border border-slate-200 h-[88dvh] min-h-[600px] lg:h-[72vh] flex flex-col min-w-0">
+        <div data-testid="case-chat-panel" className={`bg-[#F8FAFC] border border-slate-200 flex flex-col min-w-0 lg:static lg:h-[72vh] lg:min-h-[600px] ${full ? "fixed inset-0 z-40 h-[100dvh]" : "h-[88dvh] min-h-[600px]"}`}>
           <CaseHeader
             selected={selected}
             report={report}
@@ -67,10 +69,13 @@ export const AdminConsulting = ({ openCaseId }) => {
             onOrganize={proposals.organize}
             tool={tool}
             setTool={setTool}
+            full={full}
+            onFull={() => setFull(!full)}
           />
+          <CaseRoute selected={selected} onChanged={store.refresh} />
           <CaseSummary summary={proposals.summary} symbol={cards.symbol} onOpen={setTool} />
           {clientCase && <CaseCreditsBar selected={selected} onPay={() => setDialog("pay")} />}
-          <CaseMessages store={store} chat={chat} proposals={cards} />
+          <CaseMessages store={store} chat={chat} proposals={cards} isAdmin={isAdmin} />
           <ProposalsBar proposals={proposals} />
           <CaseComposer chat={chat} locked={locked} />
         </div>

@@ -1,6 +1,6 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { FileText, Download, RotateCcw } from "lucide-react";
+import { FileText, Download, Lightbulb, RotateCcw } from "lucide-react";
 import { BACKEND_URL } from "@/lib/api";
 import { DeliveryStatus, CitationCheck } from "@/components/CaseMessageExtras";
 import { ProposalCards } from "@/components/consulting/ProposalCards";
@@ -30,9 +30,13 @@ const AttachmentChip = ({ att, caseId }) => {
 const cleanContent = (text) =>
   (text || "")
     .replace(/<<<DOCUMENTO:\s*(.*?)>>>/g, "\n---\n### $1\n")
-    .replace(/<<<FIN_DOCUMENTO>>>/g, "\n---\n");
+    .replace(/<<<FIN_DOCUMENTO>>>/g, "\n---\n")
+    .replace(/<<<SUGERENCIAS:[\s\S]*?(>>>|$)/g, "");
 
-const ExportButtons = ({ m, caseId, onExport, exporting }) => (
+const SIMPLE = "Explícame tu última respuesta en palabras simples, sin términos legales, y dime en 3 pasos qué debo hacer ahora.";
+const ghost = "inline-flex items-center gap-1.5 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] disabled:opacity-50 text-slate-500 font-semibold px-3 py-1.5 rounded-full text-[11px] transition-colors";
+
+const ExportButtons = ({ m, caseId, onExport, exporting, onQuick }) => (
   <div className="mt-3 flex flex-wrap gap-2">
     {m.has_document && (
       <button
@@ -45,6 +49,11 @@ const ExportButtons = ({ m, caseId, onExport, exporting }) => (
         {exporting === m.id ? "Exportando…" : "Descargar documento (PDF)"}
       </button>
     )}
+    {m.has_document && (
+      <button onClick={() => onExport(m.id, true, "docx")} disabled={exporting === m.id} data-testid={`export-document-word-btn-${m.id}`} className={ghost}>
+        <FileText size={11} /> Documento en Word
+      </button>
+    )}
     <button
       onClick={() => onExport(m.id, false)}
       disabled={exporting === m.id}
@@ -54,12 +63,26 @@ const ExportButtons = ({ m, caseId, onExport, exporting }) => (
       <Download size={11} />
       {m.has_document ? "Respuesta completa" : "Exportar PDF"}
     </button>
+    {!m.has_document && (
+      <button onClick={() => onExport(m.id, false, "docx")} disabled={exporting === m.id} data-testid={`export-word-btn-${m.id}`} className={ghost}>
+        <Download size={11} /> Word
+      </button>
+    )}
     {!m.kind && <CitationCheck caseId={caseId} message={m} />}
+    {!m.kind && onQuick && (
+      <button onClick={() => onQuick(SIMPLE)} data-testid={`explain-simple-btn-${m.id}`} className={ghost}>
+        <Lightbulb size={11} /> Explícamelo simple
+      </button>
+    )}
   </div>
 );
 
-const usageText = (u) => {
+const usageText = (u, isAdmin) => {
   if (u.image) return `Esta imagen usó ${u.credits} créditos`;
+  if (!isAdmin) {
+    const files = [...(u.reread || []), ...(u.reread_free || [])];
+    return `Esta respuesta usó ${u.credits} crédito${u.credits === 1 ? "" : "s"}${files.length ? ` · el agente volvió a leer: ${[...new Set(files)].join(", ")}` : ""}`;
+  }
   const parts = [
     `Esta respuesta usó ${u.credits} crédito${u.credits === 1 ? "" : "s"}`,
     `${u.input_tokens.toLocaleString("es-PE")} tokens leídos`,
@@ -71,7 +94,7 @@ const usageText = (u) => {
   return parts.join(" · ");
 };
 
-export const CaseMessage = ({ m, caseId, onExport, exporting, onRetry, onReport, onReread, proposals }) => {
+export const CaseMessage = ({ m, caseId, onExport, exporting, onRetry, onReport, onReread, proposals, isAdmin, onQuick }) => {
   const isUser = m.role === "user";
   const saved = m.id && !String(m.id).startsWith("local-");
   const uploads = (m.attachments || []).filter((a) => a.kind === "upload");
@@ -94,7 +117,7 @@ export const CaseMessage = ({ m, caseId, onExport, exporting, onRetry, onReport,
         {(m.attachments || []).map((a) => (
           <AttachmentChip key={a.stored_name} att={a} caseId={caseId} />
         ))}
-        {!isUser && saved && m.content && <ExportButtons m={m} caseId={caseId} onExport={onExport} exporting={exporting} />}
+        {!isUser && saved && m.content && m.kind !== "welcome" && <ExportButtons m={m} caseId={caseId} onExport={onExport} exporting={exporting} onQuick={onQuick} />}
       </div>
       {isUser && <DeliveryStatus m={m} onRetry={onRetry} onReport={onReport} />}
       {isUser && saved && uploads.length > 0 && (
@@ -109,8 +132,18 @@ export const CaseMessage = ({ m, caseId, onExport, exporting, onRetry, onReport,
       )}
       {!isUser && m.usage?.credits > 0 && (
         <p className="mt-1.5 text-[11px] text-slate-400" data-testid={`message-credits-${m.id}`}>
-          {usageText(m.usage)}
+          {usageText(m.usage, isAdmin)}
         </p>
+      )}
+      {!isUser && onQuick && m.suggestions?.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5 max-w-[85%]" data-testid="reply-suggestions">
+          {m.suggestions.map((s, i) => (
+            <button key={s} type="button" onClick={() => onQuick(s)} data-testid={`reply-suggestion-${i}`}
+              className="text-left text-xs text-[#0284C7] border border-sky-200 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 rounded-full transition-colors">
+              {s}
+            </button>
+          ))}
+        </div>
       )}
       {!isUser && saved && <ProposalCards items={proposals.items.filter((p) => p.message_id === m.id)} actions={proposals} />}
     </div>

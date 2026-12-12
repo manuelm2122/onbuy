@@ -24,15 +24,15 @@ export const CaseLibraryDialog = ({ open, onOpenChange, caseId }) => {
       });
   }, [open, caseId]);
 
-  const download = async (doc) => {
+  const download = async (doc, format = "pdf") => {
     setBusy(docKey(doc));
     try {
       await downloadFromApi(`/cases/${caseId}/export-pdf`, {
         method: "POST",
-        body: { message_id: doc.message_id, only_document: true, doc_index: doc.doc_index },
+        body: { message_id: doc.message_id, only_document: true, doc_index: doc.doc_index, format },
         fallback: `Documento_${doc.title.replace(/[^\w-]/g, "_").slice(0, 40)}.pdf`,
       });
-      toast.success(`"${doc.title}" descargado en PDF`);
+      toast.success(`"${doc.title}" descargado en ${format === "docx" ? "Word" : "PDF"}`);
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -46,7 +46,7 @@ export const CaseLibraryDialog = ({ open, onOpenChange, caseId }) => {
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">Biblioteca de documentos</DialogTitle>
           <DialogDescription>
-            Todos los documentos redactados por el consultor en este expediente, listos para descargar en PDF.
+            Todos los documentos redactados por el consultor en este expediente, listos para descargar en PDF o en Word (editable).
           </DialogDescription>
         </DialogHeader>
         <div className="max-h-[50vh] overflow-y-auto -mx-1 px-1" data-testid="library-list">
@@ -74,6 +74,14 @@ export const CaseLibraryDialog = ({ open, onOpenChange, caseId }) => {
                       <p className="text-[10px] text-slate-400 mt-0.5">{fmtDate(d.created_at)}</p>
                     </div>
                   </div>
+                  <button
+                    onClick={() => download(d, "docx")}
+                    disabled={busy === docKey(d)}
+                    data-testid={`library-download-word-${docKey(d)}`}
+                    className="shrink-0 inline-flex items-center gap-1.5 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] disabled:opacity-50 text-slate-600 font-semibold px-3.5 py-2 rounded-full text-[11px] transition-colors"
+                  >
+                    <Download size={12} /> Word
+                  </button>
                   <button
                     onClick={() => download(d)}
                     disabled={busy === docKey(d)}

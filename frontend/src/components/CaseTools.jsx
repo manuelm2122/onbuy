@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, BookOpenText, FolderUp, Calculator, CalendarClock, ChevronDown, FileStack, ListChecks, Loader2, Sparkles, Wallet, Wrench } from "lucide-react";
+import { Archive, BookOpenText, FolderUp, Calculator, CalendarClock, ChevronDown, FileStack, Link2, ListChecks, Loader2, MessageSquareText, Sparkles, Wallet, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { downloadFromApi } from "@/lib/download";
@@ -10,15 +10,18 @@ import { CaseFacts } from "@/components/CaseFacts";
 import { CaseLedger } from "@/components/CaseLedger";
 import { CaseBundle } from "@/components/CaseBundle";
 import { CaseUploads } from "@/components/CaseUploads";
+import { CaseShare, CaseWhatsappImport } from "@/components/CaseExtras";
 
 const TOOLS = [
   { key: "uploads", testId: "uploads-btn", icon: FolderUp, label: "Archivos del expediente", hint: "Sube muchos archivos de una vez" },
-  { key: "calculators", testId: "calculators-btn", icon: Calculator, label: "Calculadoras", hint: "Liquidaciones exactas" },
+  { key: "whatsapp", testId: "whatsapp-btn", icon: MessageSquareText, label: "Importar chat de WhatsApp", hint: "El agente extrae los hechos y guarda la prueba" },
+  { key: "calculators", testId: "calculators-btn", icon: Calculator, label: "Calculadoras", hint: "Liquidaciones, plazos en días hábiles y tasas" },
   { key: "timeline", testId: "timeline-btn", icon: CalendarClock, label: "Plazos", hint: "Línea de tiempo y recordatorios" },
   { key: "checklist", testId: "checklist-btn", icon: ListChecks, label: "Checklist de requisitos", hint: "Qué reunir para tu trámite" },
   { key: "facts", testId: "facts-btn", icon: BookOpenText, label: "Cuaderno de hechos", hint: "Cronología con pruebas" },
   { key: "ledger", testId: "ledger-btn", icon: Wallet, label: "Pagos y deudas", hint: "Saldo al día con comprobantes" },
   { key: "bundle", testId: "bundle-btn", icon: FileStack, label: "Expediente para presentar", hint: "Un PDF foliado con anexos" },
+  { key: "share", testId: "share-btn", icon: Link2, label: "Compartir con mi abogado", hint: "Enlace de solo lectura, sin cuenta" },
 ];
 
 export const CaseTools = ({ caseId, onChanged, onOrganize, active, setActive }) => {
@@ -81,6 +84,8 @@ export const CaseTools = ({ caseId, onChanged, onOrganize, active, setActive }) 
       <CaseLedger {...dialog("ledger")} onChanged={onChanged} />
       <CaseBundle {...dialog("bundle")} />
       <CaseUploads {...dialog("uploads")} onChanged={onChanged} />
+      <CaseWhatsappImport {...dialog("whatsapp")} onChanged={onChanged} />
+      <CaseShare {...dialog("share")} />
     </>
   );
 };

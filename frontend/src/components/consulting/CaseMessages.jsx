@@ -6,7 +6,7 @@ import { CaseAgentStatus } from "@/components/CaseAgentStatus";
 import { CaseMessage } from "@/components/consulting/CaseMessage";
 import { ProposalCards } from "@/components/consulting/ProposalCards";
 
-export const CaseMessages = ({ store, chat, proposals }) => {
+export const CaseMessages = ({ store, chat, proposals, isAdmin }) => {
   const { selected, messages, hasMore, loadingOlder, loadOlder, keepScrollRef } = store;
   const [exporting, setExporting] = useState(null);
   const bottomRef = useRef(null);
@@ -25,15 +25,15 @@ export const CaseMessages = ({ store, chat, proposals }) => {
   const ids = new Set(messages.map((m) => m.id));
   const loose = proposals.items.filter((p) => !ids.has(p.message_id) && (!p.message_id || !hasMore));
 
-  const exportPdf = async (messageId, onlyDocument = false) => {
+  const exportPdf = async (messageId, onlyDocument = false, format = "pdf") => {
     setExporting(messageId);
     try {
       await downloadFromApi(`/cases/${selected.id}/export-pdf`, {
         method: "POST",
-        body: { message_id: messageId, only_document: onlyDocument },
-        fallback: `Consultoria_${selected.title.replace(/[^\w-]/g, "_").slice(0, 40)}.pdf`,
+        body: { message_id: messageId, only_document: onlyDocument, format },
+        fallback: `Consultoria_${selected.title.replace(/[^\w-]/g, "_").slice(0, 40)}.${format}`,
       });
-      toast.success(onlyDocument ? "Documento limpio descargado en PDF" : "PDF descargado");
+      toast.success(format === "docx" ? "Descargado en Word" : onlyDocument ? "Documento limpio descargado en PDF" : "PDF descargado");
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -60,8 +60,10 @@ export const CaseMessages = ({ store, chat, proposals }) => {
           </button>
         </div>
       )}
-      {messages.map((m) => (
+      {messages.map((m, i) => (
         <CaseMessage
+          isAdmin={isAdmin}
+          onQuick={!chat.sending && i === messages.length - 1 ? chat.sendMessage : null}
           key={m.id}
           m={m}
           caseId={selected.id}

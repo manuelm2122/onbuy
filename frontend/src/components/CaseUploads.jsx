@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, FileText, Loader2, UploadCloud } from "lucide-react";
+import { AlertCircle, AudioLines, CheckCircle2, FileText, Loader2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { api, formatApiErrorDetail } from "@/lib/api";
@@ -31,7 +31,23 @@ export const CaseUploads = ({ caseId, open, onOpenChange, onChanged }) => {
     if (open) load();
   }, [open, load]);
 
-  const reading = (files || []).some((f) => f.status === "pendiente");
+  const reading = (files || []).some((f) => f.status === "pendiente" || f.transcript === "pendiente");
+  const transcribing = (files || []).filter((f) => f.transcript === "pendiente").length;
+  const lastRef = useRef(0);
+  useEffect(() => {
+    if (transcribing < lastRef.current) onChanged?.();
+    lastRef.current = transcribing;
+  }, [transcribing, onChanged]);
+
+  const transcribe = async (f) => {
+    try {
+      const { data } = await api.post(`/cases/${caseId}/transcribe`, { stored_name: f.stored_name });
+      toast.success(data.message);
+      await load();
+    } catch (err) {
+      toast.error(formatApiErrorDetail(err.response?.data?.detail));
+    }
+  };
   useEffect(() => {
     if (!open || !reading) return undefined;
     const timer = setInterval(load, 4000);
@@ -135,6 +151,13 @@ export const CaseUploads = ({ caseId, open, onOpenChange, onChanged }) => {
                       </span>
                     </div>
                     {f.resumen && <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">{f.tipo ? `${f.tipo}. ` : ""}{f.resumen}</p>}
+                    {/^(audio|video)\//.test(f.mime_type || "") && (
+                      <button type="button" disabled={f.transcript === "pendiente"} onClick={() => transcribe(f)} data-testid={`transcribe-btn-${f.stored_name}`}
+                        className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#0284C7] hover:underline disabled:opacity-60 disabled:no-underline">
+                        {f.transcript === "pendiente" ? <Loader2 size={11} className="animate-spin" /> : <AudioLines size={11} />}
+                        {f.transcript === "pendiente" ? "Transcribiendo…" : f.transcript === "listo" ? "Transcribir de nuevo (ya está en el chat)" : f.transcript === "error" ? "No se pudo transcribir. Reintentar" : "Transcribir con minuto y segundo"}
+                      </button>
+                    )}
                   </li>
                 );
               })}

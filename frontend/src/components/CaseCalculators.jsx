@@ -7,6 +7,28 @@ import { api, formatApiErrorDetail } from "@/lib/api";
 const PAGOS_HINT = "Un pago por línea: AAAA-MM monto. Ej.: 2025-03 500";
 
 const CALCS = {
+  dias_habiles: {
+    label: "Plazo en días hábiles (¿hasta cuándo tengo?)",
+    fields: [
+      { k: "fecha_inicio", label: "Fecha de notificación o del hecho", type: "date", required: true },
+      { k: "dias", label: "Días del plazo", type: "number", required: true },
+      { k: "tipo", label: "Tipo de días", type: "select", options: [["habiles", "Hábiles (sin sábados, domingos ni feriados)"], ["calendario", "Calendario (corridos)"]] },
+      { k: "feriados_extra", label: "Días no laborables adicionales", type: "textarea", hint: "Opcional. Uno por línea (AAAA-MM-DD): feriados regionales, días no laborables decretados, huelgas judiciales." },
+    ],
+  },
+  tasas: {
+    label: "Tasas judiciales (aranceles y cédulas)",
+    fields: [
+      { k: "cuantia", label: "Monto de la pretensión (S/)", type: "number" },
+      { k: "cedulas", label: "Número de cédulas de notificación", type: "number" },
+      { k: "indeterminable", label: "La cuantía es indeterminable (no se reclama un monto)", type: "checkbox" },
+      { k: "ofrecimiento_pruebas", label: "Presentar demanda o contestación (ofrecimiento de pruebas)", type: "checkbox" },
+      { k: "apelacion_auto", label: "Apelación de auto", type: "checkbox" },
+      { k: "apelacion_sentencia", label: "Apelación de sentencia", type: "checkbox" },
+      { k: "urp", label: "URP vigente (S/)", type: "number", hint: "Vacío = S/ 550 (año 2026)" },
+      { k: "costo_cedula", label: "Costo por cédula (S/)", type: "number", hint: "Vacío = S/ 5.70 (año 2026)" },
+    ],
+  },
   beneficios: {
     label: "Beneficios sociales (liquidación al cese)",
     fields: [

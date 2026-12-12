@@ -1,130 +1,125 @@
 <analysis>**original_problem_statement:** 
-El usuario solicitó continuar con la mejora de la aplicación OnBuySolutions tras completar las 4 fases de auditoría previas. En esta sesión, los requerimientos abarcaron múltiples áreas: correcciones de diseño responsive, un monitor de rendimiento en tiempo real para el servidor, mejoras en la estabilidad del chat de IA (evitar desconexiones por timeout), recolección de datos de facturación (Boleta/Factura) en el checkout, aislamiento de los chats de clientes en el panel de administrador y el inicio de un nuevo sistema CRM de Auditorías (Fase 1 completada) con generación de cotizaciones en PDF y recolección de datos mediante enlaces públicos.
+El usuario solicitó continuar con el desarrollo de la aplicación OnBuySolutions. En esta sesión, los requerimientos se centraron en tres grandes áreas:
+1. Finalizar las Fases 2 y 3 del CRM de Auditorías (portal del cliente para aceptar cotizaciones, pasarela de instrucciones de pago, subida de documentos sin cuenta, tarifario, registro de cobros/saldos y entrega final del informe).
+2. Crear una sección Redes Sociales en el panel Admin con un kit estático generado (foto de perfil, banners y biografías) para 7 plataformas (TikTok, Instagram, Facebook, X, LinkedIn, YouTube, WhatsApp Business).
+3. Dotar al chat de Consultoría con IA de capacidades Agénticas: el agente de IA ahora puede leer el contexto del chat/archivos y sugerir tarjetas para modificar las herramientas del expediente (registrar hechos en la cronología, agendar plazos, ingresar pagos, rellenar calculadoras y renombrar archivos automáticamente con nombres claros). Además, se solicitó una auditoría de experiencia de usuario (UX) para el portal de Consultoría, de la cual se implementó el primer grupo de mejoras (barra de resumen de caso y tarjetas en lenguaje natural).
 
 **PRODUCT REQUIREMENTS:**
-- Corrección de interfaz responsive y errores en numeración de anexos del expediente.
-- Pestaña de rendimiento del servidor (CPU, RAM, Disco, Red) para el administrador.
-- Optimización de latencia en chat de IA (señales *keep-alive* para evitar el timeout del servidor web y reporte explícito de errores de cuota).
-- Sistema de recolección de datos de facturación (RUC, DNI, Razón Social) para transferencias y PayPal, integrados en WhatsApp y base de datos.
-- Aislamiento de chats de usuarios en el panel del administrador con un selector de clientes.
-- Sistema CRM para Auditorías dividido en fases (Fase 1 completada: unificación de pestañas, embudo de clientes, enlaces de recolección de datos iniciales y generador de cotizaciones en PDF calculando el IGV).
+- Auditorías Fase 2: Portal público donde el cliente ve su cotización, la acepta, recibe datos bancarios y sube los documentos solicitados.
+- Auditorías Fase 3: Tarifario dinámico, seguimientos pendientes, registro de abonos y botón para enviar los documentos subidos directamente a la herramienta de auditoría IA.
+- Redes Sociales (Admin): Selector con 7 redes que contiene medidas y recursos base generados por IA (banners, avatar, descripciones, hashtags, y posts).
+- Chat Consultoría Agéntico: Motor de IA que, bajo cada respuesta, emite tarjetas de propuesta (Aprobar/Descartar/Deshacer). El IA extrae fechas, montos, hechos y sugiere nombres lógicos para los archivos crudos (ej. IMG_123.pdf a 2026-11-20 Carta Notarial.pdf). 
+- UI/UX Consultoría: Franja de resumen fija en la cabecera (Próximo plazo, saldo, hitos) y datos de tarjetas más amigables (valores en moneda, etiquetas en español).
 
 **User's preferred language**: Spanish (ES). 
-**CRITICAL INSTRUCTION: You MUST respond in the user's preferred language (Spanish) ONLY. This includes your internal thoughts when communicating via ask_human or finish tools.**
+**INSTRUCT NEXT AGENT: You MUST respond in the user's preferred language (Spanish) ONLY. All thoughts, plans, and communications via ask_human must be in Spanish.**
 
 **what currently exists?** 
-Una aplicación Full-Stack (React + FastAPI + MongoDB) que funciona como landing page, plataforma de consultoría legal con IA y CRM de auditorías. Incluye facturación por créditos, cupones de descuento, monitor de rendimiento del servidor (psutil), streaming de IA estabilizado con *keep-alive*, recolección de datos de comprobantes de pago y un CRM inicial para prospectos de auditoría con generación de cotizaciones automáticas.
+Una aplicación Full-Stack (React + FastAPI + MongoDB) para asesoría legal y auditorías. Incluye una landing page, un CRM completo de Auditorías (Fases 1, 2 y 3 operativas, con portal público para clientes, subida de evidencias, pasarela y generación de PDFs), monitor de rendimiento del servidor, sección de Redes Sociales, y una sección de Consultoría interactiva. El chat de consultoría cuenta con un motor agéntico que sugiere proactivamente la modificación de las herramientas del expediente (cronología, plazos, cálculos) a partir del texto y los documentos subidos.
 
 **Last working item**: 
-    - Last item agent was working: Fase 1 del sistema de Auditorías. Se implementó una vista unificada con embudo de etapas para clientes, generación de un enlace público para recolectar datos iniciales (sin necesidad de cuenta) y un generador de cotizaciones en PDF que calcula el IGV automáticamente a partir de un monto total en Soles.
+    - Last item agent was working: Grupo 1 de mejoras de UI/UX para el portal de Consultoría (Case Summary Bar con plazos/saldos y re-estilización de las tarjetas de propuesta de IA con valores más legibles en español).
     - Status: USER VERIFICATION PENDING
     - Agent Testing Done: Y
-    - Which testing method agent to use? NA (Testing agent used up to Iteration 47)
+    - Which testing method agent to use? screenshot_tool / frontend testing agent
     - User Testing Done: N
 
 **All Pending/In progress Issue list**: 
-  Issue 1: Archivos pesados (Videos / PDFs > 19MB)
-     - Attempted fixes: Ninguno. Actualmente viajan en el payload de la request.
-     - Next debug checklist: Implementar Google File API cuando el usuario decida.
-     - Why fix this issue and what will be achieved with the fix? Estabilidad al subir archivos masivos sin timeout.
-     - Status: BLOCKED (El usuario lo postergó en sesiones anteriores).
-     - Is recurring issue? N
+  Issue 1: Linter error bloqueante 
+     - Attempted fixes: Ninguno (Intencional).
+     - Next debug checklist: . 
+     - Why fix this issue and what will be achieved with the fix?: La plataforma no permite ejecutar un  exitoso por este warning. Sin embargo, el usuario ha decidido **NO** migrar a object storage y quiere mantener los archivos en el disco local de su VPS. 
+     - Status: BLOCKED / IGNORED BY USER.
+     - Is recurring issue? Y
      - Should Test frontend/backend/both after fix? Both
-     - Blocked on other issue: Decisión del usuario.
-
-  *(CRITICAL NOTE: El lint warning  en  es IGNORADO INTENCIONALMENTE. El usuario despliega en un VPS con almacenamiento local persistente. NO intentes migrar esto a object storage).*
+     - Blocked on other issue: Decisión de entorno/plataforma frente al requerimiento explícito del usuario.
 
 **In progress Task List**: 
-  Ninguna. La Fase 1 de auditorías finalizó con éxito.
+  Ninguna (La última tarea fue implementada y testeada con screenshots).
 
 **Upcoming and Future Tasks**
-  Task 1: Fase 2 del Sistema de Auditorías (P0)
-  - Aceptación de la cotización en línea (el cliente pulsa Aceptar en su enlace).
-  - Al aceptar, mostrar instrucciones de pago bancario y un botón He pagado (que permite enviar el voucher por WhatsApp).
-  - Subida de documentos requeridos por el enlace (sin crear cuenta).
-  - Mostrar lista de documentos requeridos (recibidos y pendientes).
-  - Plantillas de mensajes de WhatsApp y correo para distintas etapas.
-  
-  Task 2: Fase 3 del Sistema de Auditorías (P1)
-  - Tarifario base para cotizaciones.
-  - Recordatorios de seguimiento automáticos.
-  - Control de cobros (adelanto / saldo).
-  - Entrega del informe final mediante el mismo enlace.
-
-  Task 3: Enhancements del Panel Admin (P2)
-  - Costo por caso (mostrar al admin el gasto real de uso de IA por cliente).
-  - Seguimiento por etapas visible en el frontend del cliente.
+  *(Priorizadas por el usuario tras la auditoría UX de Consultoría. Deben abordarse en este fork)*
+  Task 1: (P0) Consultoría: Inicio guiado por tipo de caso (laboral, desalojo, etc.) y Ruta del caso (etapas visuales del trámite de principio a fin, mostrando el estado actual).
+  Task 2: (P1) Consultoría: Calculadora de plazos precisa en días hábiles (tomando en cuenta feriados peruanos) y Calculadora de tasas judiciales (aranceles y cédulas).
+  Task 3: (P1) Consultoría: Función para Importar chat de WhatsApp (IA extrae hechos) y transcripción de audios/videos con marcas de tiempo.
+  Task 4: (P2) Consultoría: Exportación de documentos generados a formato Word (además de PDF).
+  Task 5: (P2) Consultoría: Enlace de solo lectura que el cliente puede generar y enviar al abogado de su preferencia (similar al enlace público de auditorías).
+  Task 6: (P2) Consultoría: Mejoras menores (respuestas sugeridas bajo el chat, botón Explícamelo simple, chat a pantalla completa en móvil y quitar logs técnicos visibles al cliente).
 
 **Completed work in this session**
-- Corrección de bugs en expedientes: numeración de anexos (AA, AB, etc.) y checkbox Seleccionar todos. (DONE)
-- Responsive: Corrección completa de desbordamientos en tablas, modales y vista móvil del chat. (DONE)
-- Monitor de Rendimiento: Pestaña Rendimiento para el administrador, midiendo CPU, RAM, Disco, Red y aplicación en tiempo real e históricos de 7 días. (DONE)
-- Fix de Dependencias: Solución al error de  en el VPS modificando la forma en que se actualiza  (sin usar pip freeze). (DONE)
-- Estabilidad de IA: Implementación de *keep-alive* (envío de espacios en blanco durante la generación) para evitar desconexiones por timeout de Nginx; reporte claro de errores de cuota/429. (DONE)
-- Datos de Facturación: Recolección de Boleta/Factura, DNI/RUC al pagar por Transferencia o PayPal. Los datos se autocompletan en el siguiente pago, se integran al mensaje de WhatsApp y muestran notificaciones de Comprobante pendiente de emitir en el panel. (DONE)
-- Aislamiento de Chats: Implementación de  para que el admin solo vea los chats de un usuario específico al seleccionarlo, asegurando privacidad. (DONE)
-- Auditorías Fase 1: CRM de clientes, embudo de etapas, enlaces de recolección de prospectos y generador de cotizaciones PDF. (DONE)
+- Fase 2 de Auditorías: Portal público del cliente (cotizaciones, métodos de pago, subida de documentos requeridos). (DONE)
+- Fase 3 de Auditorías: Tarifario base, control de cobros (adelanto/saldo), listado de seguimientos, entrega de informe y botón para pasar documentos a IA. (DONE)
+- Sección Admin Redes Sociales con componentes UI y generación de recursos estáticos en . (DONE)
+- Chat IA Consultoría Agéntico:  habilitado para sugerir cambios al expediente (hechos, pagos, plazos, cálculos) e inyectarlos vía DB si el usuario los aprueba. (DONE)
+- Renombrado inteligente y automático de archivos subidos por el usuario en el chat de consultoría. (DONE)
+- Mejoras UX Consultoría: Barra de resumen () y tarjetas de propuestas humanizadas. (DONE)
 
 **Earlier issues found/mentioned but not fixed**
-   - None (Aparte del manejo de archivos pesados ya mencionado).
+   - Issue 1: Límite de subida en archivos pesados (Videos / PDFs > 19MB). 
+     - Debug checklist: Implementar Google File API / Chunk uploads.
+     - Status: POSTERGADO por decisión del usuario.
 
 **Known issue recurrence from previous fork**
-  - Issue recurrence in previous fork: 0
-  - Recurrence count: 0
-  - Status: NOT STARTED
+  - Issue recurrence in previous fork: 1
+  - Recurrence count: 3 (Error de Linter  bloqueando comandos finish de manera reiterada).
+  - Status: BLOCKED
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-React, FastAPI, MongoDB,  (Rendimiento),  (PDFs), SSE (Streaming de IA con keep-alive), Emergent Universal Key (Gemini).
+React, FastAPI, MongoDB, SSE (Streaming IA), Agentic Tool-calling (LiteLLM / Gemini), State Management para tarjetas temporales de aprobación.
 
 **key DB schema**
-  - : {full_name, dni, email, stage, quotes: [], intake_links: []}
-  - : {..., billing_info: {doc_type, dni, ruc, business_name}, invoice_status}
-  - : {..., billing_prefill: {}}
+  - : {case_id, date, kind, text}
+  - : {case_id, date, text, source_file}
+  - : {full_name, dni, email, stage, quotes: [], intake_links: [], documents: []}
 
 **changes in tech stack**
-  - Adición de librería  en el backend para monitoreo del servidor.
+  - Se habilitó la lectura directa de  en  para permitir la inyección manual de llaves de IA por parte del usuario durante pruebas locales/preview (debido a problemas temporales con el Emergent Universal Key en la vista previa).
 
 **All files of reference** 
   - 
   - 
   - 
   - 
+  -  y 
 
 **Areas that need refactoring**: 
-  - None.
+  - Ninguna crítica.
 
 **key api endpoints**
-  -  (Actualizado con Keep-alive)
+  - 
   - 
   - 
 
 **Critical Info for New Agent** 
-- **COMMUNICATION:** DEBES COMUNICARTE CON EL USUARIO EN ESPAÑOL (ES).
-- **LINT WARNING:** IGNORA el error  en . No intentes migrar los archivos a object storage.
-- **REQUIREMENTS.TXT:** NO uses . Si necesitas añadir una dependencia, edita el archivo manualmente. Un error previo por uso de freeze rompió las integraciones en el VPS del usuario.
+- **COMMUNICATION:** DEBES COMUNICARTE CON EL USUARIO EXCLUSIVAMENTE EN ESPAÑOL.
+- **LINT WARNING:** IGNORA el error  en . No intentes migrar los archivos a object storage bajo ninguna circunstancia. El usuario utiliza el almacenamiento persistente de su propio VPS.
+- **IA KEYS:** Durante la sesión, la IA de vista previa falló en usar la clave Emergent. El usuario insertó manualmente su  por medio del secrets tool, lo cual activó el chat en el preview local.
+- **DEPENDENCIAS:** NUNCA uses . Edita manualmente las versiones si agregas librerías.
 
 **documents and test reports created in this job** 
-  -  (Monitor de rendimiento)
-  -  (Streaming IA fix)
-  -  (Facturación checkout)
-  -  (Aislamiento chats clientes)
-  -  (Fase 1 Auditorías)
+  -  (Auditorías Fase 2)
+  -  (Auditorías Fase 3)
+  -  (Case Agent & Proposals)
 
 **Last 10 User Messages and any pending HUMAN messages** 
- 1. User asked to investigate API timeout errors causing Reintentando loops in the AI Chat.
- 2. Agent investigated and proposed 4 solutions (including keep-alive and strict error handling).
- 3. User approved points 1 to 3.
- 4. User requested adding billing data collection to Checkout (Transfer and PayPal) and prefilling it in WhatsApp messages.
- 5. User clarified that data should be stored in DB and pre-filled for future checkouts.
- 6. User requested isolating client chats in the Admin panel via a Client Picker selector.
- 7. User requested a plan to improve the Audits section with a CRM, quote generator, and data collection link.
- 8. Agent provided a 3-phase plan for the Audits section.
- 9. User confirmed config details (Soles, IGV included, no account needed for uploads) and asked to start Phase 1.
- 10. Agent implemented Phase 1, tested it, and handed off the task for Phase 2.
- - **PENDING HUMAN MESSAGE:** Ninguno. El usuario debe iniciar solicitando la Fase 2 de las Auditorías.
+ 1. User approved Phase 2 default values.
+ 2. Agent informed Phase 2 completion (Finish blocked by lint).
+ 3. User requested moving to Phase 3 + button to pass docs to audits.
+ 4. Agent implemented and tested Phase 3.
+ 5. User asked for a Social Media section in Admin Panel with a static kit for 7 platforms.
+ 6. Agent implemented the social media section and kits.
+ 7. User asked to make the Consulting Chat AI agentic (auto-modify facts, files, dates) and requested a plan.
+ 8. User selected behavior configuration options (1B, 2A, 3A, 4ABCDE).
+ 9. Agent implemented the Case Agent. Tests passed but preview failed due to missing LLM key.
+ 10. User added their own GEMINI_API_KEY. Agent verified everything works.
+ 11. User asked for a UX audit for Consulting and a list of new improvements.
+ 12. Agent listed UX pain points and suggested future implementations in groups.
+ 13. User told the agent to implement Group 1 (Summary bar, clear cards) and leave the rest for the next fork.
+ 14. Agent implemented Group 1, tested via screenshot, and completed the instructions.
+ - **PENDING HUMAN MESSAGE:** Ninguno. Inicia la conversación informando que continuas listo para abordar el Task 1 de Consultoría (Inicio guiado y Ruta del caso) según el plan previo.
 
 **Project Health Check:**
 - Frontend: Healthy
@@ -132,19 +127,19 @@ React, FastAPI, MongoDB,  (Rendimiento),  (PDFs), SSE (Streaming de IA con keep-
 - Database: Healthy
 
 **3rd Party Integrations** 
- - OpenAI / Claude / Gemini via **Emergent LLM Key**
+ - OpenAI / Claude / Gemini via **Emergent LLM Key** (También soporta  del usuario)
  - Resend (Emails) — Requires User API Key
  - PayPal (Payments) — Requires User API Key
 
 **Testing status**
-  - Testing agent used after significant changes: YES
+  - Testing agent used after significant changes: YES (Iterations 48, 49, 50)
   - Troubleshoot agent used after agent stuck in loop: NO
-  - Test files created: , 
-  - Known regressions: None.
+  - Test files created: , , 
+  - Known regressions: Ninguna.
 
 **Credentials to test flow:**
   - Admin:  / 
   - Customer:  / 
 
 **What agent forgot to execute**
-Nada. Todas las solicitudes del usuario fueron ejecutadas e implementadas con éxito a través de múltiples iteraciones.</analysis>
+Nada. Todas las solicitudes del usuario fueron ejecutadas y el usuario intencionalmente delegó el resto de las mejoras UX para este nuevo fork.</analysis>

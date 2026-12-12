@@ -49,7 +49,7 @@ export const useCaseProposals = (caseId, activity, onRefresh) => {
       return false;
     }
   };
-  const heavy = (p) => p.kind === "calculo" || p.kind === "renombrar";
+  const heavy = (p) => ["calculo", "renombrar", "ruta", "tipo"].includes(p.kind);
 
   return {
     ...state,

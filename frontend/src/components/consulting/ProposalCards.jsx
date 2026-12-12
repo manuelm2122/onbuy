@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, BookOpenText, Calculator, CalendarClock, Check, FileSignature, ListChecks, Loader2, Pencil, Sparkles, Undo2, Wallet, X } from "lucide-react";
+import { AlertTriangle, BookOpenText, Calculator, CalendarClock, Check, Compass, FileSignature, ListChecks, Loader2, Pencil, Route, Sparkles, Undo2, Wallet, X } from "lucide-react";
 
 const fmt = (d) => (d || "").split("-").reverse().join("/");
 const INPUT_LABELS = {
@@ -8,8 +8,11 @@ const INPUT_LABELS = {
   capital: "Capital adeudado", fecha_inicio: "Desde", fecha_fin: "Hasta", tipo: "Tipo de interés", tasa_anual: "Tasa anual (%)",
   factor_inicio: "Factor SBS inicial", factor_fin: "Factor SBS final", monto_mensual: "Pensión mensual", mes_inicio: "Primer mes",
   mes_fin: "Último mes", pagos: "Pagos realizados", renta_mensual: "Renta mensual", moneda: "Moneda", penalidad_mensual: "Penalidad mensual", garantia: "Garantía",
+  dias: "Días del plazo", feriados_extra: "Días no laborables adicionales", cuantia: "Monto de la pretensión", cedulas: "Cédulas de notificación",
+  ofrecimiento_pruebas: "Demanda o contestación", apelacion_auto: "Apelación de auto", apelacion_sentencia: "Apelación de sentencia",
+  indeterminable: "Cuantía indeterminable", urp: "URP", costo_cedula: "Costo por cédula",
 };
-const MONEY_INPUTS = ["sueldo", "rmv", "capital", "monto_mensual", "renta_mensual", "penalidad_mensual", "garantia"];
+const MONEY_INPUTS = ["sueldo", "rmv", "capital", "monto_mensual", "renta_mensual", "penalidad_mensual", "garantia", "cuantia", "urp", "costo_cedula"];
 const TOOL = { hecho: ["facts", "Ver en la cronología"], plazo: ["timeline", "Ver en plazos"], pago: ["ledger", "Ver en pagos y deudas"], checklist: ["checklist", "Ver el checklist"], renombrar: ["uploads", "Ver los archivos"] };
 const inputLabel = (k) => INPUT_LABELS[k] || k.replace(/_/g, " ");
 const inputValue = (k, v, symbol) => {
@@ -17,7 +20,7 @@ const inputValue = (k, v, symbol) => {
   if (v === false) return "no";
   if (MONEY_INPUTS.includes(k)) return `${symbol} ${money(v)}`;
   if (k === "moneda") return v === "USD" ? "dólares" : "soles";
-  if (k === "tipo") return v === "laboral" ? "legal laboral" : "legal efectiva";
+  if (k === "tipo") return { laboral: "legal laboral", habiles: "días hábiles", calendario: "días calendario" }[v] || "legal efectiva";
   return /^\d{4}-\d{2}(-\d{2})?$/.test(String(v)) ? fmt(String(v)) : String(v).replace(/\n/g, ", ");
 };
 const money = (v) => Number(v).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -32,6 +35,8 @@ const KINDS = {
   checklist: { icon: ListChecks, label: () => "Checklist de requisitos", fields: [] },
   calculo: { icon: Calculator, label: () => "Cálculo por fórmula", fields: [] },
   aviso: { icon: AlertTriangle, label: () => "Aviso del agente", fields: [] },
+  ruta: { icon: Route, label: () => "Ruta del caso", fields: [] },
+  tipo: { icon: Compass, label: () => "Tipo de caso", fields: [] },
 };
 
 const Body = ({ p, symbol }) => {
@@ -43,6 +48,8 @@ const Body = ({ p, symbol }) => {
   if (p.kind === "renombrar") return <><span className="line-through text-slate-400 break-all">{d.old_name}</span> → <b className="break-all">{d.new_name}</b></>;
   if (p.kind === "checklist") return <>{d.label}{d.done.length > 0 && <span className="block text-[11px] text-slate-500 mt-0.5">Marca como cumplidos: {d.done.join("; ")}</span>}</>;
   if (p.kind === "calculo") return <>{d.title}<span className="block text-[11px] text-slate-500 mt-0.5">{Object.entries(d.inputs).map(([k, v]) => `${inputLabel(k)}: ${inputValue(k, v, d.inputs.moneda === "USD" ? "US$" : "S/")}`).join(" · ")}</span></>;
+  if (p.kind === "ruta") return <>Tu caso avanzó a la etapa <b>{d.title}</b></>;
+  if (p.kind === "tipo") return <>Tu caso es de tipo <b>{d.label}</b>: al aprobar verás la ruta del trámite</>;
   return d.text;
 };
 

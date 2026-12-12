@@ -60,13 +60,16 @@ export const useCaseChat = ({ selected, setSelected, setMessages, openCase, load
     setSending(false);
   };
 
-  const sendMessage = async () => {
-    if ((!input.trim() && pendingFiles.length === 0) || sending) return;
-    const text = input.trim();
+  const sendMessage = async (quick) => {
+    const direct = typeof quick === "string" ? quick : null;
+    if ((!direct && !input.trim() && pendingFiles.length === 0) || sending) return;
+    const text = direct || input.trim();
     const id = `local-${Date.now()}`;
-    outboxRef.current[id] = { caseId: selected.id, text, files: pendingFiles, clientMsgId: newClientMsgId(), manualTried: false };
-    setInput("");
-    setPendingFiles([]);
+    outboxRef.current[id] = { caseId: selected.id, text, files: direct ? [] : pendingFiles, clientMsgId: newClientMsgId(), manualTried: false };
+    if (!direct) {
+      setInput("");
+      setPendingFiles([]);
+    }
     setMessages((prev) => [...prev, { id, role: "user", content: text || "(archivos adjuntos)", attachments: [] }]);
     await deliver(id, 4);
   };

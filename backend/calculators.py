@@ -228,7 +228,134 @@ def calc_alquileres(d: dict):
     return "Liquidación de alquileres impagos", f"### Resumen\n{_table(['Concepto', 'Monto'], resumen_rows)}\n\n### Detalle mes a mes\n{tabla}\n\n### Notas\n{notas}"
 
 
+URP_DEFAULT = 550.0
+CEDULA_DEFAULT = 5.70
+ARANCELES = [(100, 10, 10, 40), (250, 15, 15, 60), (500, 20, 20, 80), (750, 25, 25, 100)]
+FIXED_HOLIDAYS = [
+    (1, 1, "Año Nuevo", 0), (5, 1, "Día del Trabajo", 0), (6, 7, "Batalla de Arica y Día de la Bandera", 2023),
+    (6, 29, "San Pedro y San Pablo", 0), (7, 23, "Día de la Fuerza Aérea del Perú", 2023), (7, 28, "Fiestas Patrias", 0),
+    (7, 29, "Fiestas Patrias", 0), (8, 6, "Batalla de Junín", 2022), (8, 30, "Santa Rosa de Lima", 0), (10, 8, "Combate de Angamos", 0),
+    (11, 1, "Todos los Santos", 0), (12, 8, "Inmaculada Concepción", 0), (12, 9, "Batalla de Ayacucho", 2022), (12, 25, "Navidad", 0),
+]
+WEEKDAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+
+def _easter(year: int) -> date:
+    a, b, c = year % 19, year // 100, year % 100
+    d, e = b // 4, b % 4
+    g = (b - (b + 8) // 25 + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    m = (32 + 2 * e + 2 * i - h - k) % 7
+    n = (a + 11 * h + 22 * m) // 451
+    month, day = divmod(h + m - 7 * n + 114, 31)
+    return date(year, month, day + 1)
+
+
+def peru_holidays(year: int) -> dict:
+    out = {date(year, m, d): name for m, d, name, since in FIXED_HOLIDAYS if year >= since}
+    easter = _easter(year)
+    out[easter - timedelta(days=3)] = "Jueves Santo"
+    out[easter - timedelta(days=2)] = "Viernes Santo"
+    return out
+
+
+def calc_dias_habiles(d: dict):
+    inicio = _date(d, "fecha_inicio")
+    dias = int(_num(d, "dias", minimum=1))
+    if dias > 3650:
+        raise ValueError("El plazo máximo es de 3650 días")
+    habiles = d.get("tipo") != "calendario"
+    extra = {}
+    for line in str(d.get("feriados_extra") or "").replace(",", "\n").splitlines():
+        if line.strip():
+            extra[_date({"feriado": line.strip()}, "feriado")] = "Día no laborable indicado por ti"
+
+    def reason(day: date):
+        if day.weekday() >= 5:
+            return WEEKDAYS[day.weekday()]
+        return extra.get(day) or peru_holidays(day.year).get(day)
+
+    cursor, counted, skipped = inicio, 0, []
+    while counted < dias:
+        cursor += timedelta(days=1)
+        why = reason(cursor)
+        if habiles and why:
+            if cursor.weekday() < 5:
+                skipped.append((cursor, why))
+        else:
+            counted += 1
+    moved = None
+    while reason(cursor):
+        moved = moved or cursor
+        if cursor.weekday() < 5:
+            skipped.append((cursor, reason(cursor)))
+        cursor += timedelta(days=1)
+    fmt = lambda day: f"{WEEKDAYS[day.weekday()]} {day.strftime('%d/%m/%Y')}"
+    rows = [
+        ["Fecha de notificación o del hecho", fmt(inicio)],
+        ["Plazo", f"{dias} días {'hábiles' if habiles else 'calendario'}"],
+        ["Primer día del cómputo", fmt(inicio + timedelta(days=1)) + " (el plazo corre desde el día siguiente)"],
+        ["**Último día para actuar**", f"**{fmt(cursor)}**"],
+    ]
+    if moved:
+        rows.insert(3, ["Vencimiento en día inhábil", f"{fmt(moved)}: pasa al primer día hábil siguiente (art. 183 del Código Civil)"])
+    body = _table(["Concepto", "Valor"], rows)
+    if skipped:
+        body += "\n\n### Feriados no contados\n" + _table(["Fecha", "Motivo"], [[fmt(day), why] for day, why in skipped])
+    notas = (
+        "- Se excluyen sábados, domingos y los feriados nacionales del Perú (D. Leg. 713 y leyes posteriores). "
+        "No incluye días no laborables decretados por el Gobierno, feriados regionales, huelgas ni suspensiones del despacho judicial: agrégalos en \"días no laborables adicionales\".\n"
+        "- En procesos judiciales el plazo corre desde el día siguiente de la notificación (art. 147 del Código Procesal Civil). "
+        "Confirma en tu expediente la fecha exacta en que fuiste notificado.\n"
+        "- Algunos plazos (por ejemplo los de caducidad) siguen reglas propias: confirma con el agente cuál aplica a tu caso."
+    )
+    return "Cómputo de plazo", f"{body}\n\n### Notas\n{notas}"
+
+
+def calc_tasas(d: dict):
+    urp = _num(d, "urp", URP_DEFAULT, 1)
+    cedula = _num(d, "costo_cedula", CEDULA_DEFAULT)
+    cedulas = int(_num(d, "cedulas"))
+    indeterminable = bool(d.get("indeterminable"))
+    cuantia = 0.0 if indeterminable else _num(d, "cuantia", minimum=0.01)
+    en_urp = cuantia / urp
+    tramo = next((t for t in ARANCELES if en_urp <= t[0]), None)
+    if not tramo:
+        raise ValueError(f"Esta calculadora cubre pretensiones de hasta 750 URP ({_money(750 * urp)}). Para montos mayores consulta el cuadro oficial de aranceles del Poder Judicial.")
+    actos = [("ofrecimiento_pruebas", "Ofrecimiento de pruebas (demanda o contestación)", tramo[1]),
+             ("apelacion_auto", "Apelación de auto", tramo[2]), ("apelacion_sentencia", "Apelación de sentencia", tramo[3])]
+    rows, total = [], 0.0
+    for key, label, pct in actos:
+        if d.get(key):
+            monto = urp * pct / 100
+            total += monto
+            rows.append([label, f"{pct}% de la URP", _money(monto)])
+    if cedulas:
+        total += cedulas * cedula
+        rows.append(["Cédulas de notificación", f"{cedulas} × {_money(cedula)}", _money(cedulas * cedula)])
+    if not rows:
+        raise ValueError("Marca al menos un acto procesal o indica el número de cédulas")
+    rows.append(["**TOTAL A PAGAR**", "", f"**{_money(total)}**"])
+    datos = _table(["Dato", "Valor"], [
+        ["Unidad de Referencia Procesal (URP)", _money(urp)],
+        ["Pretensión", "Cuantía indeterminable" if indeterminable else f"{_money(cuantia)} ({en_urp:.2f} URP)"],
+        ["Tramo aplicado", f"Hasta {tramo[0]} URP"],
+    ])
+    notas = (
+        "- Valores del cuadro de aranceles judiciales 2026 (URP S/ 550.00, R.A. N° 000481-2025-CE-PJ) para los tramos de hasta 750 URP. "
+        "El cuadro cambia cada año: verifica el vigente en pj.gob.pe y ajusta la URP o el costo de la cédula si cambiaron.\n"
+        "- Se paga en el Banco de la Nación o en Págalo.pe indicando el distrito judicial y el número de expediente.\n"
+        "- Revisa si tu caso está exonerado: por ejemplo, los procesos de alimentos cuando la pretensión no supera las 20 URP y las demandas "
+        "laborales del trabajador cuando no superan las 70 URP (art. 24 de la Ley Orgánica del Poder Judicial).\n"
+        "- No incluye otros conceptos (medidas cautelares, exhortos, copias certificadas, honorarios)."
+    )
+    return "Tasas judiciales (aranceles y cédulas)", f"### Datos\n{datos}\n\n### Liquidación\n{_table(['Concepto', 'Base', 'Monto'], rows)}\n\n### Notas\n{notas}"
+
+
 CALCULATORS = {
+    "dias_habiles": calc_dias_habiles,
+    "tasas": calc_tasas,
     "beneficios": calc_beneficios,
     "intereses": calc_intereses,
     "alimentos": calc_alimentos,
