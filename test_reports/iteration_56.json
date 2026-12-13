@@ -1,0 +1,42 @@
+{
+  "summary": "Iteration 56 — Full verification of the new 'créditos por imagen' setting + chat-image flow. Backend: 11/11 pytest cases green (test_image_credits_and_proposals.py x10 + test_image_apply_real.py x1 generating 1 REAL image via proposal apply). Frontend: AdminSettings input data-testid=settings-image_credits-input exists with reactive hint that updates when image_model changes (Sugerido para gemini-3.1-flash-image-preview: 18 créditos; Sugerido para gemini-3-pro-image-preview: 35 créditos); save→toast→persist works. Client case view: credits-guide-btn opens credits-guide-dialog with 'Imagen generada con IA … créditos por imagen', generate-image-btn opens dialog with image-cost-note 'Cada imagen gasta 13 créditos de tu chat…', image proposal cards render with data-kind='imagen' and apply-all count correctly excludes images. 1 of 3 image budget used (via proposal apply), 0 chat messages sent (main agent already verified the chat-marker-removal path). Final DB restored: image_credits=13, image_model=gemini-3.1-flash-image-preview, llm_provider=emergent untouched; TEST pending image proposals cleaned up.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "CaseImageDialog (modal 'Generar imagen con IA')", "issues": ["El overlay/backdrop del Dialog se ve semi-transparente y el texto del chat se transparenta a través del modal, reduciendo la legibilidad del título y la descripción. No bloquea funcionalidad pero afecta el contraste. Prioridad baja."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_image_credits_and_proposals.py",
+    "/app/backend/tests/test_image_apply_real.py",
+    "/app/test_reports/pytest/iter56_results.xml",
+    "/app/test_reports/pytest/iter56_apply.xml"
+  ],
+  "action_items": [
+    "(opcional, baja prioridad) Revisar el backdrop/overlay del Dialog 'Generar imagen con IA' (CaseImageDialog): el contenido del chat detrás se transparenta sobre el modal.",
+    "El brief NO fue probado en vivo para la 'sugerencia espontánea' porque el agente principal ya la validó y el presupuesto de imágenes era de 3. Si se quiere confirmar dependiendo del modelo, el main agent puede enviar 1 mensaje blando."
+  ],
+  "critical_code_review_comments": [
+    "backend/case_images.py MARK_RE usa re.DOTALL y ancla a <<<IMAGEN_(PEDIDA|SUGERIDA): … >>>; consulting.py:716-717 lo extrae y lo elimina del answer antes de guardar el mensaje → el marcador no llega al cliente. Verificado en código.",
+    "routes/case_proposals.py:70-71 lanza 402 con mensaje claro cuando credits_left<=0 y kind=='imagen' (admin exento). Verificado 200→402.",
+    "routes/case_proposals.py:103 apply-all excluye 'aviso' e 'imagen' vía $nin. Confirmado por test y por hooks/useCaseProposals.js:58 que también excluye del contador 'Aprobar todas (N)'.",
+    "routes/case_proposals.py:146 bloquea undo de imagen aplicada (400) y models.py:139 valida image_credits con gt=0 le=10000, por eso 0 y negativos devuelven 422.",
+    "core.py:145 hace merge con SETTINGS_DEFAULTS filtrando valores '' / None → image_credits=13 y image_model='gemini-3.1-flash-image-preview' son el default efectivo. OK.",
+    "case_images.py:85 hace $inc credits_used=0 cuando is_admin — correctísimo para el requerimiento 'admin no descuenta créditos'.",
+    "Minor: case_images.from_chat usa db.case_proposals.find_one({'status':'pendiente'}) para evitar sugerir 2 veces; si hay una SUGERIDA en estado 'aplicando' o 'aplicada' no bloquea (intencional, OK).",
+    "Minor: case_images.generate reintenta 1 vez solo cuando el modelo responde sin imagen; una Exception se propaga de inmediato. Consistente con el brief; usuarios ven 503 instantáneo en errores transitorios de Vertex/Gemini."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_image_credits_and_proposals.py (nuevo, 10 tests)",
+    "/app/backend/tests/test_image_apply_real.py (nuevo, 1 test con generación real de imagen)"
+  ],
+  "success_rate": {"backend": "100% (11/11)", "frontend": "100%"},
+  "test_credentials": "admin@onbuysolutions.com / OnBuy2026!, cliente.prueba@ejemplo.com / Cliente2026!",
+  "seed_data_creation": "Durante las pruebas se insertaron temporalmente ~6 propuestas pendientes de tipo 'imagen' (prefijo TEST en el título) que fueron borradas o descartadas al final. Se generó 1 imagen real al aprobar una propuesta en el caso 6afb9a5604adc342b31291a0 (presupuesto 3, usado 1). La imagen y el mensaje asistente quedaron en el caso como corresponde al flujo. No se tocaron propuestas ni mensajes preexistentes.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Verificado: (1) PUT /api/admin/settings {image_credits:20} persiste; 0 y negativos → 422 y el valor sigue >0. (2) GET /api/public/settings devuelve credit_guide.image_credits=valor actual. (3) GET /api/cases/{id}/proposals devuelve image_credits. (4) Insertar proposal pendiente kind='imagen' via Mongo → aparece en UI con data-kind='imagen' y proposal-image-cost-{id} visible. (5) PUT /api/cases/{id}/proposals/{pid} con nuevo title actualiza el documento. (6) POST /api/cases/{id}/proposals/apply-all NO aplica imagen (queda pendiente) y el contador 'Aprobar todas (N)' del frontend tampoco la cuenta (hooks/useCaseProposals.js:58). (7) POST /apply con credits_used=credits_limit → 402 con mensaje claro, sin descuento ni mensaje creado. (8) POST /apply de proposal imagen pendiente → genera imagen real (~11s), descuenta exactamente image_credits (20 en la prueba), crea 1 nuevo case_messages con attachments[0].mime_type image/* y kind='generated', status='aplicada'. (9) POST /undo de imagen aplicada → 400. (10) UI admin: settings-image_credits-input + hint reactivo ('Sugerido para <modelo>: N créditos'); UI cliente: credits-guide-btn, generate-image-btn + image-cost-note, y las tarjetas pending de imagen con data-kind='imagen'. Estado final DB: image_credits=13, image_model=gemini-3.1-flash-image-preview, llm_provider=emergent.",
+  "rca of the issue": "N/A — No se encontraron bugs. La implementación de case_images.py + case_proposals.py + AdminSettings + ProposalCards cumple todos los requerimientos del brief. Observación menor opcional: el dialog 'Generar imagen con IA' tiene un backdrop poco opaco que deja ver el contenido detrás; puro CSS, sin impacto funcional."
+}

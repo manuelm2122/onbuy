@@ -95,7 +95,8 @@ async def generate(case_doc: dict, user: dict, prompt: str, title: str = "", req
                          "size": (case_dir / stored_name).stat().st_size, "kind": "generated"}],
         "created_at": _now(),
     })
-    return await db.case_messages.find_one({"_id": result.inserted_id})
+    message = await db.case_messages.find_one({"_id": result.inserted_id})
+    return message
 
 
 def clean(raw: dict):
