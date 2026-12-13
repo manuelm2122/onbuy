@@ -250,4 +250,5 @@ async def main():
         print("SIN HALLAZGOS")
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

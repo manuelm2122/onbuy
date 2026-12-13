@@ -115,3 +115,10 @@ code {
         border-bottom-color: inherit;
     }
 }
+
+/* iPhone: Safari amplía la página al enfocar campos con letra menor a 16px */
+@media (max-width: 767px) and (pointer: coarse) {
+    :is(input, textarea, select):is(.text-sm, .text-xs) {
+        font-size: 16px;
+    }
+}

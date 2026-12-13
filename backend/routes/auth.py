@@ -44,7 +44,7 @@ def _email_shell(inner: str) -> str:
     return f"""
 <table width="100%" cellpadding="0" cellspacing="0" style="font-family: Arial, sans-serif; background:#F1F5F9; padding:24px 0;">
   <tr><td align="center">
-    <table width="560" cellpadding="0" cellspacing="0" style="background:#ffffff; border:1px solid #E2E8F0;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px; background:#ffffff; border:1px solid #E2E8F0;">
       <tr><td style="background:#0F172A; padding:20px 28px;">
         <span style="color:#ffffff; font-size:18px; font-weight:bold;">OnBuy<span style="color:#0EA5E9;">Solutions</span></span>
         <span style="color:#94A3B8; font-size:11px; float:right; padding-top:6px;">onbuysolutions.com</span>

@@ -144,7 +144,7 @@ export default function AuthPage() {
   };
   const subtitles = {
     login: "Ingresa tus credenciales para continuar.",
-    register: "Regístrate gratis y comienza tu primera auditoría.",
+    register: "Regístrate gratis y abre tu primer caso con el agente legal y contable.",
     verify: `Ingresa el código de 6 dígitos que enviamos a ${form.email}. Revisa también tu carpeta de spam.`,
     forgot: "Ingresa tu correo y te enviaremos un código para restablecer tu contraseña.",
     reset: `Ingresa el código que enviamos a ${form.email} y define tu nueva contraseña.`,

@@ -38,20 +38,20 @@ const FileName = ({ caseId, file, onRenamed }) => {
       <div className="flex items-center gap-1.5 min-w-0">
         <p className="text-xs font-semibold text-[#0F172A] truncate" data-testid={`case-upload-name-${file.stored_name}`}>{file.filename}</p>
         <button type="button" onClick={() => setValue(file.filename.slice(0, file.filename.length - ext.length))} title="Cambiar nombre" aria-label="Cambiar nombre"
-          data-testid={`rename-btn-${file.stored_name}`} className="shrink-0 text-slate-400 hover:text-[#0284C7] transition-colors p-1">
-          <Pencil size={11} />
+          data-testid={`rename-btn-${file.stored_name}`} className="shrink-0 text-slate-400 hover:text-[#0284C7] transition-colors p-2 -my-1">
+          <Pencil size={13} />
         </button>
       </div>
     );
   return (
-    <form onSubmit={save} className="flex items-center gap-1 min-w-0 flex-1">
+    <form onSubmit={save} className="flex items-center gap-1 min-w-0 flex-1 basis-full sm:basis-0">
       <input autoFocus value={value} maxLength={110} onChange={(e) => setValue(e.target.value)} data-testid={`rename-input-${file.stored_name}`}
         className="flex-1 min-w-0 border border-slate-300 focus:border-[#0284C7] outline-none px-2 py-1 text-xs bg-white" />
       <span className="text-[11px] text-slate-400">{ext}</span>
-      <button type="submit" disabled={busy || value.trim().length < 4} title="Guardar" aria-label="Guardar nombre" data-testid={`rename-save-${file.stored_name}`} className="text-emerald-600 disabled:opacity-40 p-1">
+      <button type="submit" disabled={busy || value.trim().length < 4} title="Guardar" aria-label="Guardar nombre" data-testid={`rename-save-${file.stored_name}`} className="shrink-0 text-emerald-600 disabled:opacity-40 p-2">
         {busy ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
       </button>
-      <button type="button" onClick={() => setValue(null)} title="Cancelar" aria-label="Cancelar" data-testid={`rename-cancel-${file.stored_name}`} className="text-slate-400 hover:text-red-600 p-1">
+      <button type="button" onClick={() => setValue(null)} title="Cancelar" aria-label="Cancelar" data-testid={`rename-cancel-${file.stored_name}`} className="shrink-0 text-slate-400 hover:text-red-600 p-2">
         <X size={13} />
       </button>
     </form>
@@ -193,7 +193,7 @@ export const CaseUploads = ({ caseId, open, onOpenChange, onChanged }) => {
                 const s = STATUS[f.status] || STATUS.pendiente;
                 return (
                   <li key={f.stored_name} className="py-2.5" data-testid={`case-upload-${f.stored_name}`}>
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                       <FileName caseId={caseId} file={f} onRenamed={async () => { await load(); onChanged?.(); }} />
                       <span className={`shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold ${s.cls}`}>
                         <s.Icon size={11} className={f.status === "pendiente" ? "animate-spin" : ""} /> {s.label}
