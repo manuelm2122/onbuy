@@ -70,6 +70,9 @@ export const CaseBundle = ({ caseId, open, onOpenChange }) => {
   const selected = files.filter((f) => f.selected);
   const allSelected = files.length > 0 && selected.length === files.length;
   const toggleAll = () => setFiles((prev) => prev.map((f) => ({ ...f, selected: !allSelected })));
+  const pictures = files.filter((f) => f.origin === "Imagen generada por IA");
+  const allPictures = pictures.length > 0 && pictures.every((f) => f.selected);
+  const togglePictures = () => setFiles((prev) => prev.map((f) => (f.origin === "Imagen generada por IA" ? { ...f, selected: !allPictures } : f)));
   let annexIndex = -1;
 
   return (
@@ -98,6 +101,11 @@ export const CaseBundle = ({ caseId, open, onOpenChange }) => {
               <label className="flex items-center gap-2 text-sm text-slate-700">
                 <input type="checkbox" checked={includeLedger} onChange={(e) => setIncludeLedger(e.target.checked)} data-testid="bundle-ledger-checkbox" className="accent-[#0284C7]" /> Incluir el estado de cuenta
               </label>
+              {pictures.length > 0 && (
+                <label className="flex items-center gap-2 text-sm text-slate-700">
+                  <input type="checkbox" checked={allPictures} onChange={togglePictures} data-testid="bundle-images-checkbox" className="accent-[#0284C7]" /> Incluir las imágenes generadas ({pictures.length}) como anexos
+                </label>
+              )}
             </div>
             <div className="min-w-0">
               <p className="text-[10px] tracking-[0.15em] uppercase text-slate-500 font-semibold" data-testid="bundle-selected-count">Anexos ({selected.length} de {files.length} seleccionados). Ordénalos con las flechas.</p>

@@ -7,7 +7,7 @@ from bson import ObjectId
 
 from core import db, logger, UPLOAD_DIR, get_app_settings
 from ai_engine import build_chat
-from gemini_chat import UserMessage
+from gemini_chat import UserMessage, FileContentWithMimeType
 from credits import credits_left
 import case_memory
 
@@ -48,17 +48,27 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-async def generate(case_doc: dict, user: dict, prompt: str, title: str = "", request: bool = False) -> dict:
+async def generate(case_doc: dict, user: dict, prompt: str, title: str = "", request: bool = False, base: str = "") -> dict:
     """Genera la imagen, la guarda en el caso, cobra los créditos y devuelve el mensaje creado."""
     case_id = str(case_doc["_id"])
     is_admin = user.get("role") == "admin"
     cfg = await get_app_settings()
+    case_dir = UPLOAD_DIR / "cases" / case_id
+    ask, files = prompt, None
+    if base:
+        source = await db.case_messages.find_one({"case_id": case_id, "attachments": {"$elemMatch": {"stored_name": base, "kind": "generated"}}})
+        att = next((a for a in (source or {}).get("attachments", []) if a["stored_name"] == base), None)
+        if not att or not (case_dir / base).is_file():
+            raise ImageError("La imagen que quieres corregir ya no está en el caso.")
+        title = title or re.sub(r"\s*\(corregida\)$", "", att["filename"].rsplit(".", 1)[0]) + " (corregida)"
+        ask = f"Corrige la imagen adjunta aplicando únicamente este cambio y conserva igual todo lo demás (diseño, colores, textos y datos): {prompt}"
+        files = [FileContentWithMimeType(mime_type=att.get("mime_type") or "image/png", file_path=str(case_dir / base))]
     text, images = "", []
     for attempt in range(2):
         try:
             text, images = await build_chat(
                 cfg, session_id=f"caseimg-{case_id}-{uuid.uuid4().hex[:8]}", system_message=SYSTEM, model=cfg["image_model"],
-            ).with_params(modalities=["image", "text"]).send_message_multimodal_response(UserMessage(text=prompt))
+            ).with_params(modalities=["image", "text"]).send_message_multimodal_response(UserMessage(text=ask, file_contents=files))
         except Exception as e:
             logger.error(f"Error generando imagen con {cfg['image_model']}: {e}")
             detail = "No se pudo generar la imagen. Inténtalo de nuevo en unos segundos."
@@ -73,19 +83,18 @@ async def generate(case_doc: dict, user: dict, prompt: str, title: str = "", req
     img = images[0]
     mime = img.get("mime_type") or "image/png"
     ext = ".png" if "png" in mime else ".jpg"
-    case_dir = UPLOAD_DIR / "cases" / case_id
     case_dir.mkdir(parents=True, exist_ok=True)
     stored_name = f"{uuid.uuid4().hex}{ext}"
     (case_dir / stored_name).write_bytes(base64.b64decode(img["data"]))
     if request:
-        await db.case_messages.insert_one({"case_id": case_id, "role": "user", "content": f"[Solicitud de imagen] {prompt}", "attachments": [], "created_at": _now()})
+        await db.case_messages.insert_one({"case_id": case_id, "role": "user", "content": f"[{'Corrección de imagen' if base else 'Solicitud de imagen'}] {prompt}", "attachments": [], "created_at": _now()})
     credits = image_credits(cfg)
     await db.cases.update_one(
         {"_id": case_doc["_id"]},
         {"$inc": {"spent_usd": round(credits * float(cfg["credit_usd"]), 6), "credits_used": 0 if is_admin else credits}, "$set": {"updated_at": _now()}},
     )
     safe = re.sub(r'[\\/:*?"<>|\r\n\t]+', " ", title).strip()[:80]
-    content = f"**{title}**\n\nImagen generada con los datos de tu caso." if title else ((text or "").strip() or "Imagen generada según lo solicitado.")
+    content = f"**{title}**\n\n{'Imagen corregida según tu pedido.' if base else 'Imagen generada con los datos de tu caso.'}" if title else ((text or "").strip() or "Imagen generada según lo solicitado.")
     result = await db.case_messages.insert_one({
         "case_id": case_id,
         "role": "assistant",

@@ -141,7 +141,8 @@ async def _evidence(case_id: str) -> list:
 
     async for m in db.case_messages.find({"case_id": case_id, "attachments.0": {"$exists": True}}).sort("created_at", 1):
         for a in m["attachments"]:
-            add(a, "Chat" if a.get("kind") == "upload" else "Generado por IA")
+            generated = "Imagen generada por IA" if (a.get("mime_type") or "").startswith("image/") else "Generado por IA"
+            add(a, "Chat" if a.get("kind") == "upload" else generated)
     async for e in db.case_ledger.find({"case_id": case_id, "file": {"$ne": None}}).sort("date", 1):
         add(e["file"], "Pagos y deudas")
     async for e in db.case_facts.find({"case_id": case_id, "file": {"$ne": None}}).sort("date", 1):

@@ -29,7 +29,7 @@ from reportlab.lib.units import cm
 from reportlab.lib import colors as rl_colors
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.enums import TA_JUSTIFY
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, HRFlowable, Table, TableStyle
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, HRFlowable, Table, TableStyle, Image as RLImage, KeepTogether
 
 logger = logging.getLogger(__name__)
 
@@ -127,7 +127,8 @@ class CaseUpdate(BaseModel):
 
 
 class ImageGenInput(BaseModel):
-    prompt: str = Field(min_length=3)
+    prompt: str = Field(min_length=3, max_length=2000)
+    base: Optional[str] = Field(default=None, max_length=120)
 
 
 class ExportPdfInput(BaseModel):
@@ -137,6 +138,7 @@ class ExportPdfInput(BaseModel):
     format: str = "pdf"
 
 
+CASE_IMAGE_RE = re.compile(r"!\[(.*?)\]\(caso:([\w.\-]+)\)")
 SUGGEST_RE = re.compile(r"<<<SUGERENCIAS:\s*(.*?)>>>", re.DOTALL)
 DOC_BLOCK_RE = re.compile(r"<<<DOCUMENTO:\s*(.*?)\s*>>>\s*\n?(.*?)<<<FIN_DOCUMENTO>>>", re.DOTALL)
 
@@ -260,6 +262,24 @@ def _consulting_pdf(case_title: str, content: str, case_id: str) -> bytes:
                 story.append(Spacer(1, 8))
             continue
         s = line.strip()
+        picture = CASE_IMAGE_RE.fullmatch(s)
+        if picture:
+            path = case_images.UPLOAD_DIR / "cases" / case_id / picture.group(2)
+            try:
+                from PIL import Image as PILImage
+                with PILImage.open(path) as src:
+                    src = src.convert("RGB")
+                    src.thumbnail((1600, 1600))
+                    w, h = src.size
+                    light = BytesIO()
+                    src.save(light, "JPEG", quality=82)
+                light.seek(0)
+                scale = min(17 * cm / w, 21 * cm / h)
+                story.append(KeepTogether([Paragraph(_md_inline(picture.group(1)), styles["h3"]), RLImage(light, width=w * scale, height=h * scale), Spacer(1, 10)]))
+            except Exception as e:
+                logger.warning(f"No se pudo insertar la imagen {picture.group(2)} en el PDF: {e}")
+            i += 1
+            continue
         if s.startswith("### "):
             story.append(Paragraph(_md_inline(s[4:]), styles["h3"]))
         elif s.startswith("## "):
@@ -791,7 +811,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         case_doc = await _get_case(case_id, user)
         _require_usable(case_doc, user)
         try:
-            msg = await case_images.generate(case_doc, user, data.prompt, request=True)
+            msg = await case_images.generate(case_doc, user, data.prompt, request=True, base=data.base or "")
         except case_images.ImageError as e:
             raise HTTPException(status_code=503, detail=str(e))
         return _serialize_message(msg)
@@ -847,6 +867,14 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             report_md += "\n\n## ANEXOS — DOCUMENTOS EMITIDOS EN EL EXPEDIENTE\n"
             for i, (t, b) in enumerate(emitted, 1):
                 report_md += f"\n### Anexo {i}: {t.strip()}\n\n{b.strip()}\n"
+
+        report_md = CASE_IMAGE_RE.sub("", report_md)
+        pictures = [a for m in msgs for a in m.get("attachments", []) if a.get("kind") == "generated" and (a.get("mime_type") or "").startswith("image/")
+                    and (cases_dir / case_id / a["stored_name"]).is_file()]
+        if pictures:
+            report_md += "\n\n## IMÁGENES Y ESQUEMAS DEL EXPEDIENTE\n\nElaborados con inteligencia artificial a partir de los datos del caso; son material de apoyo, no prueba.\n"
+            for i, a in enumerate(pictures, 1):
+                report_md += f"\n![Imagen {i}: {a['filename'].rsplit('.', 1)[0]}](caso:{a['stored_name']})\n"
 
         pdf_bytes = _consulting_pdf(f"Informe Final del Expediente — {case_doc['title']}", report_md, case_id)
         case_dir = cases_dir / case_id

@@ -76,6 +76,7 @@ export const CaseMessages = ({ store, chat, proposals, isAdmin }) => {
           onRetry={chat.retryMessage}
           onReport={chat.reportFailure}
           onReread={chat.rereadFiles}
+          onRefresh={store.refresh}
           proposals={proposals}
         />
       ))}

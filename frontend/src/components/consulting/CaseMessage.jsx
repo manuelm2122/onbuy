@@ -4,6 +4,7 @@ import { FileText, Download, Lightbulb, RotateCcw } from "lucide-react";
 import { BACKEND_URL } from "@/lib/api";
 import { DeliveryStatus, CitationCheck } from "@/components/CaseMessageExtras";
 import { ProposalCards } from "@/components/consulting/ProposalCards";
+import { ImageFix } from "@/components/consulting/ImageFix";
 
 const AttachmentChip = ({ att, caseId }) => {
   const url = `${BACKEND_URL}/api/cases/${caseId}/files/${att.stored_name}`;
@@ -98,10 +99,11 @@ const usageText = (u, isAdmin) => {
   return parts.join(" · ");
 };
 
-export const CaseMessage = ({ m, caseId, onExport, exporting, onRetry, onReport, onReread, proposals, isAdmin, onQuick }) => {
+export const CaseMessage = ({ m, caseId, onExport, exporting, onRetry, onReport, onReread, onRefresh, proposals, isAdmin, onQuick }) => {
   const isUser = m.role === "user";
   const saved = m.id && !String(m.id).startsWith("local-");
   const uploads = (m.attachments || []).filter((a) => a.kind === "upload");
+  const picture = !isUser && (m.attachments || []).find((a) => a.kind === "generated" && a.mime_type?.startsWith("image/"));
   return (
     <div className={`flex flex-col ${isUser ? "items-end" : "items-start"}`} data-testid={`case-message-${m.id || "streaming"}`}>
       <div
@@ -121,7 +123,8 @@ export const CaseMessage = ({ m, caseId, onExport, exporting, onRetry, onReport,
         {(m.attachments || []).map((a) => (
           <AttachmentChip key={a.stored_name} att={a} caseId={caseId} />
         ))}
-        {!isUser && saved && m.content && m.kind !== "welcome" && <ExportButtons m={m} caseId={caseId} onExport={onExport} exporting={exporting} onQuick={onQuick} />}
+        {picture && saved && <div><ImageFix caseId={caseId} messageId={m.id} storedName={picture.stored_name} credits={proposals.image_credits} isAdmin={isAdmin} onDone={onRefresh} /></div>}
+        {!isUser && saved && m.content && m.kind !== "welcome" && !picture && <ExportButtons m={m} caseId={caseId} onExport={onExport} exporting={exporting} onQuick={onQuick} />}
       </div>
       {isUser && <DeliveryStatus m={m} onRetry={onRetry} onReport={onReport} />}
       {isUser && saved && uploads.length > 0 && (
