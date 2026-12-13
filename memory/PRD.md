@@ -392,3 +392,10 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - `routes/auth.py::_welcome_email_html`: ahora habla de la asesoría legal y contable (crear caso, adjuntar documentos, recibir orientación). Se quitó la frase «toda auditoría incluye 1 hora de consultoría gratis por Zoom» (el usuario no confirmó que siga vigente).
 - Bajo 1024 px el chat abre a pantalla completa al tocar o crear un caso; `chat-back-btn` (flecha) y el botón Atrás del teléfono vuelven a la lista (history.pushState + popstate en AdminConsulting.jsx). Se eliminó `chat-fullscreen-btn`. La lista de casos en celular ya no tiene altura máxima. Escritorio sin cambios.
 - Verificado: responsive_audit.py en 320/390/768/844/1280 (claro) y responsive_flows.py en 320/390/768 (oscuro), 0 hallazgos.
+
+## 2026-12-13 — Imagen IA: ajuste de modelo de imágenes y arreglo con clave propia de Google/Vertex (iteración 55: backend 7/7, interfaz 100 %)
+- Nuevo ajuste `image_model` (defecto `gemini-3.1-flash-image-preview`; sugerencias: `gemini-3-pro-image-preview`, `gemini-2.5-flash-image`) en core.py, models.py y AdminSettings.jsx (`settings-image_model-input`). Vacío = modelo por defecto.
+- Causa real del fallo en el VPS (proveedor Google/Vertex, `gemini_chat.py`): las imágenes se devolvían como texto y el endpoint esperaba `{mime_type, data}` (error 500); `with_params` borraba las credenciales de Vertex; la región `global` de Vertex armaba mal la dirección. Corregido. La instrucción de sistema ahora va dentro del mensaje para los modelos de imagen.
+- `POST /api/cases/{id}/generate-image`: reintenta una vez si el modelo no devuelve imagen; errores con 503 y JSON legible (el 502 lo reemplazaba Cloudflare por una página HTML); al admin le nombra el modelo que falló.
+- Probado por script con la Universal Key y con API key de Google en los tres modelos. Vertex NO se pudo probar (no hay cuenta de servicio en preview).
+- Pendiente: el costo por imagen es fijo (`credits.py::IMAGE_GEN_COST_USD = 0.05`), no cambia según el modelo elegido.

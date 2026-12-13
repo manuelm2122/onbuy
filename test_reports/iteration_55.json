@@ -1,0 +1,26 @@
+{
+  "summary": "Full e2e verification of the new image_model admin setting + generate-image hardening. Backend: 7/7 pytest cases green (test_image_model_settings.py x5 + test_image_generation_happy.py x2). Frontend: Admin Settings UI field data-testid='settings-image_model-input' exists, default value is gemini-3.1-flash-image-preview, change to gemini-3-pro-image-preview saves (toast 'Configuración guardada'), persists after full page reload, and is restorable. 2 REAL images generated (admin + client happy paths) within the 4-image budget. Final state restored: image_model=gemini-3.1-flash-image-preview, llm_provider=emergent (untouched), ai/memory/audit_model untouched.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_image_model_settings.py",
+    "/app/backend/tests/test_image_generation_happy.py",
+    "/app/test_reports/pytest/image_model_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "SettingsInput.image_model has max_length=80 which is fine, but there is no explicit server-side allow-list or format check. Any user-provided model name is passed verbatim to the LLM provider. The admin-facing 503 message includes the full model name which is the intended UX; just worth flagging that admin-only error details are gated correctly by user.role=='admin' at consulting.py:803 (checked, OK).",
+    "generate-image retries only once on 'no image returned' (attempt<2) but on Exception it raises immediately after the first failure instead of retrying. This is consistent with the brief ('reintenta una vez si el modelo no devuelve imagen') but, if transient Vertex/Gemini errors occur, users will see the 503 instantly. Acceptable, just a note."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_image_model_settings.py (new)",
+    "/app/backend/tests/test_image_generation_happy.py (new)"
+  ],
+  "success_rate": {"backend": "100% (7/7)", "frontend": "100%"},
+  "test_credentials": "admin@onbuysolutions.com / OnBuy2026!, cliente.prueba@ejemplo.com / Cliente2026!",
+  "seed_data_creation": "No TEST_ seed records created. 2 generated-image messages were added to case 6afb9a5604adc342b31291a0 (TEST deuda) as part of the admin and client happy-path verifications, as explicitly allowed by the brief (budget 4, used 2). The invalid-model test did NOT create any case message and did NOT discount credits (verified via 503 path which raises before the DB insert).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Verified items: (1) GET /api/admin/settings returns image_model as a string, default gemini-3.1-flash-image-preview. (2) PUT /api/admin/settings {image_model:'gemini-3-pro-image-preview'} persists and ai_model/memory_model/audit_model remain unchanged. (3) PUT image_model:'' falls back to default via SETTINGS_DEFAULTS merge (core.py:144 strips empty strings). (4) POST /api/cases/{id}/generate-image with model='modelo-que-no-existe' returns HTTP 503 with JSON {detail:'No se pudo generar la imagen con el modelo «modelo-que-no-existe». Revisa el modelo de imágenes en Ajustes. Detalle: ...'} for admin role (no HTML, no 'Bad gateway'). (5) Client GET/PUT on /api/admin/settings -> 403. (6) Admin happy path: generate-image returns 200, attachments[0].mime_type starts with image/, kind='generated'. (7) Client happy path on TEST deuda: 200, usage.credits>0 (credits actually charged), image attachment present. (8) UI: settings-image_model-input is a visible input in the admin Settings tab; it persists across reload; Guardar button triggers toast 'Configuración guardada. Los cambios se aplican de inmediato.'. Final DB state confirmed via API: image_model=gemini-3.1-flash-image-preview, llm_provider=emergent.",
+  "rca of the issue": "N/A — the fix is correct and complete. The previously-reported Cloudflare HTML 'Bad gateway' page is replaced by a native JSON 503 with a Spanish, admin-scoped detail string that names the failing model. The empty-field fallback works through core.py get_app_settings merging logic which filters out empty strings before overlaying SETTINGS_DEFAULTS."
+}
