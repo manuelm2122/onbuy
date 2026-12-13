@@ -74,7 +74,7 @@ export const CouponFormDialog = ({ open, onOpenChange, coupon, onSaved }) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="coupon-form-dialog">
+      <DialogContent className="sm:max-w-2xl max-h-[90dvh] overflow-y-auto" data-testid="coupon-form-dialog">
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">{editing ? `Editar cupón ${coupon.code}` : "Nuevo cupón"}</DialogTitle>
           <DialogDescription>Se aplica al pago de la asesoría legal y contable (PayPal y depósito o transferencia).</DialogDescription>

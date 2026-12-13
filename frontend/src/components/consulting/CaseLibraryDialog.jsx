@@ -42,7 +42,7 @@ export const CaseLibraryDialog = ({ open, onOpenChange, caseId }) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg" data-testid="library-dialog">
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">Biblioteca de documentos</DialogTitle>
           <DialogDescription>
@@ -65,15 +65,16 @@ export const CaseLibraryDialog = ({ open, onOpenChange, caseId }) => {
           ) : (
             <ul className="divide-y divide-slate-100">
               {docs.map((d) => (
-                <li key={docKey(d)} className="py-3.5 flex items-center justify-between gap-3" data-testid={`library-doc-${docKey(d)}`}>
+                <li key={docKey(d)} className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3" data-testid={`library-doc-${docKey(d)}`}>
                   <div className="flex items-start gap-3 min-w-0">
                     <FileText className="text-[#0284C7] shrink-0 mt-0.5" size={18} strokeWidth={1.5} />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#0F172A] truncate">{d.title}</p>
+                      <p className="text-sm font-semibold text-[#0F172A] sm:truncate">{d.title}</p>
                       <p className="text-[11px] text-slate-400 truncate">{d.preview}</p>
                       <p className="text-[10px] text-slate-400 mt-0.5">{fmtDate(d.created_at)}</p>
                     </div>
                   </div>
+                  <div className="shrink-0 flex gap-2 pl-[30px] sm:pl-0">
                   <button
                     onClick={() => download(d, "docx")}
                     disabled={busy === docKey(d)}
@@ -91,6 +92,7 @@ export const CaseLibraryDialog = ({ open, onOpenChange, caseId }) => {
                     <Download size={12} />
                     {busy === docKey(d) ? "Descargando…" : "PDF"}
                   </button>
+                  </div>
                 </li>
               ))}
             </ul>

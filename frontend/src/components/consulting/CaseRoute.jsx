@@ -31,7 +31,7 @@ export const CaseRoute = ({ selected, onChanged }) => {
   };
 
   return (
-    <div className="bg-white border-b border-slate-200" data-testid="case-route">
+    <div className="shrink-0 bg-white border-b border-slate-200" data-testid="case-route">
       <button type="button" onClick={() => setOpen(!open)} data-testid="case-route-toggle" className="w-full px-3 sm:px-5 py-2 flex items-center gap-3 text-left hover:bg-slate-50 transition-colors">
         <Route size={14} className="text-[#0284C7] shrink-0" />
         <span className="min-w-0 flex-1">

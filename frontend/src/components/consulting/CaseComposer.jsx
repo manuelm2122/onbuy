@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Send, Paperclip, FileText, Loader2, X, Camera, Mic, Square } from "lucide-react";
 import { toast } from "sonner";
 import { ACCEPT } from "@/components/consulting/caseMeta";
@@ -7,7 +7,7 @@ import { uploadCaseFile, MAX_UPLOAD, mb } from "@/lib/caseUpload";
 import { useDictation, dictationSupported } from "@/hooks/useDictation";
 
 const CHAT_FILE_MAX = 15 * 1024 * 1024;
-const iconBtn = "shrink-0 text-slate-400 hover:text-[#0284C7] disabled:opacity-40 transition-colors p-2 sm:p-2.5";
+const iconBtn = "shrink-0 text-slate-400 hover:text-[#0284C7] disabled:opacity-40 transition-colors p-2.5";
 const MIC_TITLE = { idle: "Dictar por voz", listening: "Detener dictado", recording: "Detener y convertir a texto", processing: "Convirtiendo tu voz en texto…" };
 
 export const CaseComposer = ({ chat, locked, caseId, onChanged }) => {
@@ -15,6 +15,14 @@ export const CaseComposer = ({ chat, locked, caseId, onChanged }) => {
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
   const baseRef = useRef("");
+  const textRef = useRef(null);
+  const small = window.innerWidth < 640;
+  useEffect(() => {
+    const el = textRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight + 2, 160)}px`;
+  }, [input]);
   const [heavy, setHeavy] = useState(null);
   const dictation = useDictation({ caseId, onText: (text) => setInput(`${baseRef.current} ${text}`.trim()) });
   const dictating = dictation.state === "listening" || dictation.state === "recording";
@@ -53,7 +61,7 @@ export const CaseComposer = ({ chat, locked, caseId, onChanged }) => {
   };
 
   return (
-    <div className="bg-white border-t border-slate-200 p-2.5 sm:p-4">
+    <div className="shrink-0 bg-white border-t border-slate-200 px-2.5 pt-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4">
       {heavy && (
         <div className="mb-2" data-testid="heavy-upload-progress">
           <p className="text-[11px] text-slate-500 truncate">Subiendo por partes {heavy.name}… {heavy.pct}%</p>
@@ -71,16 +79,16 @@ export const CaseComposer = ({ chat, locked, caseId, onChanged }) => {
       {pendingFiles.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-2" data-testid="pending-files">
           {pendingFiles.map((f, i) => (
-            <span key={i} className="inline-flex items-center gap-1.5 bg-sky-50 border border-sky-200 text-sky-800 text-xs px-3 py-1 rounded-full">
-              <FileText size={11} /> {f.name}
-              <button onClick={() => setPendingFiles(pendingFiles.filter((_, j) => j !== i))} data-testid={`remove-pending-file-${i}`}>
+            <span key={i} className="inline-flex items-center gap-1.5 max-w-full bg-sky-50 border border-sky-200 text-sky-800 text-xs px-3 py-1 rounded-full" title={f.name}>
+              <FileText size={11} className="shrink-0" /> <span className="truncate">{f.name}</span>
+              <button onClick={() => setPendingFiles(pendingFiles.filter((_, j) => j !== i))} data-testid={`remove-pending-file-${i}`} aria-label="Quitar archivo" className="shrink-0 p-1 -m-1">
                 <X size={11} />
               </button>
             </span>
           ))}
         </div>
       )}
-      <div className="flex items-end gap-1 sm:gap-2">
+      <div className="flex flex-wrap sm:flex-nowrap items-end gap-x-1 gap-y-1 sm:gap-2">
         <input ref={fileInputRef} type="file" multiple accept={ACCEPT} className="hidden" data-testid="case-file-input" onChange={pick} />
         <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" className="hidden" data-testid="case-camera-input" onChange={pick} />
         <button
@@ -89,6 +97,7 @@ export const CaseComposer = ({ chat, locked, caseId, onChanged }) => {
           data-testid="attach-file-btn"
           className={iconBtn}
           title="Adjuntar archivos (PDF, imágenes, Excel, audio, video)"
+          aria-label="Adjuntar archivos"
         >
           <Paperclip size={18} />
         </button>
@@ -115,7 +124,8 @@ export const CaseComposer = ({ chat, locked, caseId, onChanged }) => {
           </button>
         )}
         <textarea
-          rows={2}
+          ref={textRef}
+          rows={small ? 1 : 2}
           value={input}
           disabled={locked}
           onChange={(e) => setInput(e.target.value)}
@@ -125,15 +135,16 @@ export const CaseComposer = ({ chat, locked, caseId, onChanged }) => {
               sendMessage();
             }
           }}
-          placeholder={locked ? "Habilita el chat o agrega créditos para continuar…" : "Consulta al abogado civil, penal y contador… (Enter para enviar)"}
+          placeholder={locked ? "Habilita el chat o agrega créditos para continuar…" : small ? "Escribe tu consulta…" : "Consulta al abogado civil, penal y contador… (Enter para enviar)"}
           data-testid="case-chat-input"
-          className="flex-1 min-w-0 border border-slate-300 focus:border-[#0284C7] outline-none px-3 py-2.5 sm:px-4 sm:py-3 text-sm transition-colors resize-none rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
+          className="order-first sm:order-none basis-full sm:basis-0 flex-1 min-w-0 border border-slate-300 focus:border-[#0284C7] outline-none px-3 py-2.5 sm:px-4 sm:py-3 text-base sm:text-sm transition-colors resize-none rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
         />
         <button
           onClick={sendMessage}
           disabled={sending || locked || (!input.trim() && pendingFiles.length === 0)}
           data-testid="send-message-btn"
-          className="shrink-0 bg-[#0284C7] hover:bg-[#0EA5E9] disabled:opacity-50 text-white p-3 rounded-full transition-colors"
+          aria-label="Enviar mensaje"
+          className="shrink-0 ml-auto sm:ml-0 bg-[#0284C7] hover:bg-[#0EA5E9] disabled:opacity-50 text-white p-3 rounded-full transition-colors"
         >
           {sending ? <Loader2 className="animate-spin" size={18} /> : <Send size={18} />}
         </button>

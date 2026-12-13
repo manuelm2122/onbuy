@@ -59,12 +59,12 @@ export const CreditsGuideButton = ({ className = "" }) => {
         type="button"
         onClick={() => setOpen(true)}
         data-testid="credits-guide-btn"
-        className={`inline-flex items-center gap-1 text-[11px] font-semibold underline underline-offset-2 hover:text-[#0284C7] transition-colors ${className}`}
+        className={`inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold underline underline-offset-2 hover:text-[#0284C7] transition-colors ${className}`}
       >
         <HelpCircle size={12} /> ¿Cómo se gastan los créditos?
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto" data-testid="credits-guide-dialog">
+        <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto" data-testid="credits-guide-dialog">
           <DialogHeader>
             <DialogTitle className="font-heading text-xl flex items-center gap-2">
               <Coins size={18} className="text-[#0284C7]" /> Cómo se gastan los créditos

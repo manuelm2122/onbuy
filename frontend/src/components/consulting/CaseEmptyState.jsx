@@ -2,7 +2,7 @@ import { Scale, CheckCircle2 } from "lucide-react";
 import { LEGAL_BENEFITS_SHORT } from "@/constants/legalBenefits";
 
 export const CaseEmptyState = ({ isAdmin }) => (
-  <div className="bg-white border border-dashed border-slate-300 h-[72vh] flex flex-col items-center justify-center text-center px-8" data-testid="no-case-selected">
+  <div className="bg-white border border-dashed border-slate-300 min-h-[320px] lg:min-h-[calc(100dvh-3rem)] flex flex-col items-center justify-center text-center px-5 sm:px-8 py-10" data-testid="no-case-selected">
     <Scale className="text-slate-300" size={48} strokeWidth={1} />
     <h3 className="font-heading font-bold text-[#0F172A] mt-5">Consultoría legal y contable con IA</h3>
     <p className="text-sm text-slate-500 mt-2 max-w-md leading-relaxed">

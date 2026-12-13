@@ -55,7 +55,7 @@ export const CaseFacts = ({ caseId, open, onOpenChange, onChanged }) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-2xl max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">Cuaderno de hechos</DialogTitle>
           <DialogDescription>Anota lo ocurrido con su fecha y la prueba que lo respalda. Se ordena solo y se convierte en la "relación de hechos" de tu demanda, denuncia o reclamo.</DialogDescription>

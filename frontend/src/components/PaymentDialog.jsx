@@ -144,7 +144,7 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto" data-testid="payment-dialog">
+      <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto" data-testid="payment-dialog">
         <DialogHeader>
           <DialogTitle className="font-heading">{extra ? "Agrega más créditos" : "Habilita tu chat"}</DialogTitle>
           <DialogDescription>

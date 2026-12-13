@@ -147,7 +147,7 @@ export const CaseCalculators = ({ caseId, open, onOpenChange, onDone }) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-xl max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">Calculadoras del expediente</DialogTitle>
           <DialogDescription>

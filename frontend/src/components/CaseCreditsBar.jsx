@@ -28,11 +28,11 @@ export const CaseCreditsBar = ({ selected, onPay }) => {
   const pct = limit > 0 ? Math.min(100, Math.round((left / limit) * 100)) : 0;
 
   return (
-    <div className={`border-b px-3 py-2 sm:px-5 sm:py-3 flex items-center gap-2 sm:gap-3 flex-wrap ${tone}`} data-testid="case-quota-bar">
+    <div className={`border-b shrink-0 px-3 py-2 sm:px-5 sm:py-3 flex items-center gap-x-3 gap-y-2 flex-wrap ${tone}`} data-testid="case-quota-bar">
       <div className="flex-1 min-w-[160px]">
         <p className="text-xs leading-relaxed" data-testid="case-quota-text">{text}</p>
-        <div className="mt-1.5 flex items-center gap-3">
-          <div className="h-1 w-32 bg-slate-200 rounded-full overflow-hidden" data-testid="case-credits-progress">
+        <div className="mt-1.5 flex items-center gap-x-3 gap-y-1 flex-wrap">
+          <div className="h-1 w-20 sm:w-32 shrink-0 bg-slate-200 rounded-full overflow-hidden" data-testid="case-credits-progress">
             <div className={`h-full ${left <= 0 ? "bg-red-500" : low ? "bg-amber-500" : "bg-[#0284C7]"}`} style={{ width: `${pct}%` }} />
           </div>
           <CreditsGuideButton />

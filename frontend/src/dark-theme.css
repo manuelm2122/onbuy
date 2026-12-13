@@ -201,3 +201,27 @@
 .dark ::-webkit-scrollbar-thumb:hover {
     background: #475569;
 }
+
+/* ===== Chat de consultoría ===== */
+.dark .themeable .case-md pre {
+    background: #0B1220;
+    color: #CBD5E1;
+}
+.dark .themeable .case-md blockquote {
+    border-left-color: #0C4A6E;
+}
+.dark .themeable .case-md a {
+    color: #38BDF8;
+}
+
+/* ===== Chat de consultoría ===== */
+.dark .themeable .case-md pre {
+    background: #0B1220;
+    color: #CBD5E1;
+}
+.dark .themeable .case-md blockquote {
+    border-left-color: #0C4A6E;
+}
+.dark .themeable .case-md a {
+    color: #38BDF8;
+}

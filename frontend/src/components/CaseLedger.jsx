@@ -60,7 +60,7 @@ export const CaseLedger = ({ caseId, open, onOpenChange, onChanged }) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-3xl max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">Registro de pagos y deudas</DialogTitle>
           <DialogDescription>Anota lo que te deben (cargos) y cada pago recibido con su comprobante. El saldo se actualiza solo y no consume créditos.</DialogDescription>
@@ -71,16 +71,35 @@ export const CaseLedger = ({ caseId, open, onOpenChange, onChanged }) => {
           <>
             <div className="grid grid-cols-1 min-[440px]:grid-cols-3 gap-2 sm:gap-3" data-testid="ledger-summary">
               {[["Total adeudado", ledger.total_cargos, "text-[#0F172A]"], ["Total pagado", ledger.total_pagos, "text-emerald-700"], ["Saldo pendiente", ledger.saldo, "text-red-600"]].map(([label, value, cls], i) => (
-                <div key={label} className="border border-slate-200 p-3 min-w-0 flex min-[440px]:block items-baseline justify-between gap-3">
+                <div key={label} className="border border-slate-200 p-3 min-w-0 flex flex-wrap min-[440px]:block items-baseline justify-between gap-x-3">
                   <p className="text-[10px] tracking-[0.12em] uppercase text-slate-500 font-semibold">{label}</p>
-                  <p className={`font-heading font-bold text-base sm:text-lg mt-1 ${cls}`} data-testid={`ledger-total-${i}`}>{money(value)}</p>
+                  <p className={`font-heading font-bold text-base sm:text-lg mt-1 whitespace-nowrap ${cls}`} data-testid={`ledger-total-${i}`}>{money(value)}</p>
                 </div>
               ))}
             </div>
             {ledger.entries.length === 0 ? (
               <p className="text-xs text-slate-500 py-4 text-center" data-testid="ledger-empty">Aún no hay movimientos. Empieza registrando la deuda (cargo) y luego los pagos.</p>
             ) : (
-              <div className="overflow-x-auto border border-slate-200" data-testid="ledger-list">
+              <>
+              <ul className="sm:hidden border border-slate-200 divide-y divide-slate-100" data-testid="ledger-cards">
+                {ledger.entries.map((e) => (
+                  <li key={e.id} className="p-3 text-xs" data-testid={`ledger-card-${e.id}`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-slate-500">{fmtDay(e.date)} · {e.type === "cargo" ? "Cargo" : "Pago"}</p>
+                        <p className="text-[#0F172A] mt-0.5">{e.concept}</p>
+                        <FileChip caseId={caseId} file={e.file} />
+                      </div>
+                      <button onClick={() => remove(e.id)} title="Eliminar" aria-label="Eliminar movimiento" data-testid={`ledger-card-delete-${e.id}`} className="shrink-0 text-slate-300 hover:text-red-600 transition-colors p-1.5 -m-1.5"><Trash2 size={14} /></button>
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
+                      <span className={`font-semibold ${e.type === "pago" ? "text-emerald-700" : "text-[#0F172A]"}`}>{e.type === "pago" ? "− " : "+ "}{money(e.amount)}</span>
+                      <span className="text-slate-500">Saldo <b className="text-[#0F172A]">{money(e.balance)}</b></span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden sm:block overflow-x-auto border border-slate-200" data-testid="ledger-list">
                 <table className="w-full text-xs">
                   <thead className="bg-slate-50 text-slate-500 text-left">
                     <tr>{["Fecha", "Concepto", "Cargo", "Pago", "Saldo", ""].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
@@ -89,7 +108,7 @@ export const CaseLedger = ({ caseId, open, onOpenChange, onChanged }) => {
                     {ledger.entries.map((e) => (
                       <tr key={e.id} className="border-t border-slate-100" data-testid={`ledger-entry-${e.id}`}>
                         <td className="px-3 py-2 whitespace-nowrap">{fmtDay(e.date)}</td>
-                        <td className="px-3 py-2 max-w-[220px]"><p className="text-[#0F172A]">{e.concept}</p><FileChip caseId={caseId} file={e.file} /></td>
+                        <td className="px-3 py-2 min-w-[140px] max-w-[260px]"><p className="text-[#0F172A]">{e.concept}</p><FileChip caseId={caseId} file={e.file} /></td>
                         <td className="px-3 py-2 whitespace-nowrap">{e.type === "cargo" ? money(e.amount) : ""}</td>
                         <td className="px-3 py-2 whitespace-nowrap text-emerald-700">{e.type === "pago" ? money(e.amount) : ""}</td>
                         <td className="px-3 py-2 whitespace-nowrap font-semibold">{money(e.balance)}</td>
@@ -99,6 +118,7 @@ export const CaseLedger = ({ caseId, open, onOpenChange, onChanged }) => {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
             <form onSubmit={submit} className="border-t border-slate-200 pt-4 grid sm:grid-cols-4 gap-3" data-testid="ledger-form">
               <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} data-testid="ledger-type-select" className={inputCls}>

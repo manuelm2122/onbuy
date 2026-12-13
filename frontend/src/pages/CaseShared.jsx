@@ -38,7 +38,7 @@ export default function CaseShared() {
   const symbol = data.ledger.currency === "USD" ? "US$" : "S/";
   const route = data.route?.stages.length ? data.route : null;
   return (
-    <div className="themeable min-h-screen bg-[#F8FAFC]" data-testid="shared-case-page">
+    <div className="themeable min-h-screen bg-[#F8FAFC] [overflow-wrap:anywhere]" data-testid="shared-case-page">
       <header className="bg-[#0F172A] text-white px-5 sm:px-10 py-8">
         <p className="text-[11px] tracking-[0.2em] uppercase text-sky-300 font-semibold">OnBuySolutions · Expediente compartido · solo lectura</p>
         <h1 className="font-heading font-bold text-2xl sm:text-3xl mt-2" data-testid="shared-title">{data.title}</h1>
@@ -52,7 +52,7 @@ export default function CaseShared() {
               {route.stages.map((s, i) => (
                 <li key={s.key} className="flex items-start gap-3 text-xs">
                   <span className={`shrink-0 w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center ${i < route.current ? "bg-emerald-500 text-white" : i === route.current ? "bg-[#0284C7] text-white" : "bg-slate-200 text-slate-500"}`}>{i < route.current ? <Check size={11} /> : i + 1}</span>
-                  <span><b className={i === route.current ? "text-[#0284C7]" : "text-[#0F172A]"}>{s.title}{i === route.current ? " (etapa actual)" : ""}</b><span className="block text-slate-500">{s.desc}</span></span>
+                  <span className="min-w-0"><b className={i === route.current ? "text-[#0284C7]" : "text-[#0F172A]"}>{s.title}{i === route.current ? " (etapa actual)" : ""}</b><span className="block text-slate-500">{s.desc}</span></span>
                 </li>
               ))}
             </ol>
@@ -78,7 +78,7 @@ export default function CaseShared() {
             <ul className="space-y-2">
               {data.events.map((e, i) => (
                 <li key={i} className={`text-xs flex items-start gap-2 ${e.done ? "text-slate-400 line-through" : "text-slate-700"}`}>
-                  <CalendarClock size={13} className="text-[#0284C7] shrink-0 mt-0.5" /><span><b>{fmt(e.date)}</b> · {e.title}{e.note && <span className="block text-[11px] text-slate-400 no-underline">{e.note}</span>}</span>
+                  <CalendarClock size={13} className="text-[#0284C7] shrink-0 mt-0.5" /><span className="min-w-0"><b>{fmt(e.date)}</b> · {e.title}{e.note && <span className="block text-[11px] text-slate-400 no-underline">{e.note}</span>}</span>
                 </li>
               ))}
             </ul>
@@ -92,7 +92,7 @@ export default function CaseShared() {
                 <table className="w-full text-xs text-left">
                   <tbody>
                     {data.ledger.entries.map((e, i) => (
-                      <tr key={i} className="border-t border-slate-100"><td className="py-1.5 pr-3 whitespace-nowrap">{fmt(e.date)}</td><td className="pr-3">{e.type === "cargo" ? "Cargo" : "Pago"}</td><td className="pr-3">{e.concept}</td><td className="text-right whitespace-nowrap">{symbol} {money(e.amount)}</td></tr>
+                      <tr key={i} className="border-t border-slate-100"><td className="py-1.5 pr-3 whitespace-nowrap">{fmt(e.date)}</td><td className="pr-3">{e.type === "cargo" ? "Cargo" : "Pago"}</td><td className="pr-3 min-w-[9rem]">{e.concept}</td><td className="text-right whitespace-nowrap">{symbol} {money(e.amount)}</td></tr>
                     ))}
                   </tbody>
                 </table>
@@ -105,7 +105,7 @@ export default function CaseShared() {
             <ul className="divide-y divide-slate-100">
               {data.documents.map((d) => (
                 <li key={`${d.message_id}-${d.doc_index}`} className="py-2 flex items-center justify-between gap-3 text-xs">
-                  <span className="flex items-center gap-2 min-w-0"><FileText size={14} className="text-[#0284C7] shrink-0" /><span className="truncate font-semibold text-[#0F172A]">{d.title}</span></span>
+                  <span className="flex items-center gap-2 min-w-0"><FileText size={14} className="text-[#0284C7] shrink-0" /><span className="font-semibold text-[#0F172A] min-w-0">{d.title}</span></span>
                   <span className="shrink-0 flex gap-3">
                     <a className={link} href={`${base}/documents/${d.message_id}/${d.doc_index}`} data-testid={`shared-doc-pdf-${d.message_id}-${d.doc_index}`}><Download size={11} /> PDF</a>
                     <a className={link} href={`${base}/documents/${d.message_id}/${d.doc_index}?format=docx`} data-testid={`shared-doc-word-${d.message_id}-${d.doc_index}`}><Download size={11} /> Word</a>

@@ -23,7 +23,7 @@ export const CaseSummary = ({ summary, symbol, onOpen }) => {
     { key: "facts", icon: BookOpenText, label: "Cronología", value: facts ? `${facts} hecho${facts === 1 ? "" : "s"}` : "Sin hechos", extra: "" },
   ];
   return (
-    <div className="bg-white border-b border-slate-200 px-3 sm:px-5 py-2 flex gap-2 overflow-x-auto" data-testid="case-summary">
+    <div className="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-5 py-2 flex gap-2 overflow-x-auto" data-testid="case-summary">
       {chips.map((c) => (
         <button
           key={c.key}

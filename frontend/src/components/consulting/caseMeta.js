@@ -10,4 +10,4 @@ export const fmtDate = (iso) =>
   new Date(iso).toLocaleString("es-PE", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export const pillBtn =
-  "inline-flex items-center gap-1.5 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] text-slate-500 font-semibold px-3 py-1.5 rounded-full text-xs transition-colors";
+  "inline-flex items-center gap-1.5 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] text-slate-500 font-semibold px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-full text-xs transition-colors";

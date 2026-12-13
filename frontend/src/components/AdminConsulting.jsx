@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useCases } from "@/hooks/useCases";
 import { useCaseChat } from "@/hooks/useCaseChat";
@@ -7,6 +7,7 @@ import { useCaseProposals } from "@/hooks/useCaseProposals";
 import { ProposalsBar } from "@/components/consulting/ProposalCards";
 import { CaseSummary } from "@/components/consulting/CaseSummary";
 import { CaseRoute } from "@/components/consulting/CaseRoute";
+import { CaseDetails } from "@/components/consulting/CaseDetails";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { CaseCreditsBar } from "@/components/CaseCreditsBar";
 import { CaseList } from "@/components/consulting/CaseList";
@@ -40,9 +41,18 @@ export const AdminConsulting = ({ openCaseId }) => {
   const close = (open) => !open && setDialog(null);
   const clientCase = !isAdmin && !!selected && !selected.is_admin_case;
   const locked = clientCase && (selected.credits_left ?? 0) <= 0;
+  const mustPay = clientCase && (locked || selected.payment_status !== "autorizada");
+  const s = proposals.summary;
+  const hasDetails = !!selected && (!!selected.route || (clientCase && !mustPay) || !!(s && (s.next_event || s.ledger.count || s.checklist.total || s.facts)));
+  const creditsBar = clientCase && <CaseCreditsBar selected={selected} onPay={() => setDialog("pay")} />;
+  const panelRef = useRef(null);
+  const selectedId = selected?.id;
+  useEffect(() => {
+    if (selectedId) panelRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [selectedId]);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-6" data-testid="consulting-panel">
+    <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-4 sm:gap-6 -mx-3 sm:mx-0" data-testid="consulting-panel">
       {!isAdmin && <PromoBanner cta={false} className="lg:col-span-2" />}
       {isAdmin && <ClientPicker client={client} onSelect={setClient} />}
       <CaseList
@@ -58,7 +68,7 @@ export const AdminConsulting = ({ openCaseId }) => {
       {!selected ? (
         <CaseEmptyState isAdmin={isAdmin} />
       ) : (
-        <div data-testid="case-chat-panel" className={`bg-[#F8FAFC] border border-slate-200 flex flex-col min-w-0 lg:static lg:h-[72vh] lg:min-h-[600px] ${full ? "fixed inset-0 z-40 h-[100dvh]" : "h-[88dvh] min-h-[600px]"}`}>
+        <div ref={panelRef} data-testid="case-chat-panel" className={`bg-[#F8FAFC] border border-slate-200 flex flex-col min-w-0 [overflow-wrap:anywhere] scroll-mt-2 lg:static lg:h-[calc(100dvh-3rem)] lg:min-h-[600px] ${full ? "fixed inset-0 z-40 h-[100dvh]" : "h-[92dvh] min-h-[340px]"}`}>
           <CaseHeader
             selected={selected}
             report={report}
@@ -72,9 +82,14 @@ export const AdminConsulting = ({ openCaseId }) => {
             full={full}
             onFull={() => setFull(!full)}
           />
-          <CaseRoute selected={selected} onChanged={store.refresh} />
-          <CaseSummary summary={proposals.summary} symbol={cards.symbol} onOpen={setTool} />
-          {clientCase && <CaseCreditsBar selected={selected} onPay={() => setDialog("pay")} />}
+          {hasDetails && (
+            <CaseDetails selected={selected} summary={s} credits={clientCase && !mustPay ? selected.credits_left ?? 0 : null}>
+              <CaseRoute selected={selected} onChanged={store.refresh} />
+              <CaseSummary summary={s} symbol={cards.symbol} onOpen={setTool} />
+              {!mustPay && creditsBar}
+            </CaseDetails>
+          )}
+          {mustPay && creditsBar}
           <CaseMessages store={store} chat={chat} proposals={cards} isAdmin={isAdmin} />
           <ProposalsBar proposals={proposals} />
           <CaseComposer key={selected.id} chat={chat} locked={locked} caseId={selected.id} onChanged={store.refresh} />

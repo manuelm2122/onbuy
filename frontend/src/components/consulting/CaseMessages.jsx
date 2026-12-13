@@ -18,8 +18,10 @@ export const CaseMessages = ({ store, chat, proposals, isAdmin }) => {
     }
     const last = messages[messages.length - 1];
     const answer = last?.role === "assistant" ? document.querySelector(`[data-testid="case-message-${last.id}"]`) : null;
-    if (answer) answer.scrollIntoView({ behavior: "smooth", block: "start" });
-    else bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const box = bottomRef.current?.parentElement;
+    if (!box) return;
+    const top = answer ? answer.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 8 : box.scrollHeight;
+    box.scrollTo({ top, behavior: "smooth" });
   }, [messages, chat.sending, keepScrollRef]);
 
   const ids = new Set(messages.map((m) => m.id));
@@ -44,7 +46,7 @@ export const CaseMessages = ({ store, chat, proposals, isAdmin }) => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-4" data-testid="case-messages">
+    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2.5 sm:p-5 space-y-4" data-testid="case-messages">
       {messages.length === 0 && (
         <div className="text-center py-10" data-testid="empty-case-messages">
           <p className="text-sm text-slate-400">Escribe tu consulta o adjunta documentos para empezar el expediente.</p>

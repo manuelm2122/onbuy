@@ -12,15 +12,16 @@ const CaseItem = ({ c, active, isAdmin, onOpen, onDelete }) => (
     }`}
   >
     <div className="flex items-start justify-between gap-2">
-      <p className="font-semibold text-[#0F172A] text-sm truncate">{c.title}</p>
+      <p className="font-semibold text-[#0F172A] text-sm truncate min-w-0" title={c.title}>{c.title}</p>
       <button
         onClick={(e) => {
           e.stopPropagation();
           onDelete(c);
         }}
         data-testid={`delete-case-btn-${c.id}`}
-        className="text-slate-300 hover:text-red-600 transition-colors shrink-0"
+        className="text-slate-300 hover:text-red-600 transition-colors shrink-0 p-1.5 -m-1.5"
         title="Eliminar caso"
+        aria-label="Eliminar caso"
       >
         <Trash2 size={13} />
       </button>
@@ -45,7 +46,7 @@ const CaseItem = ({ c, active, isAdmin, onOpen, onDelete }) => (
 );
 
 export const CaseList = ({ cases, selectedId, isAdmin, onOpen, onDelete, onNew, client }) => (
-  <div className="bg-white border border-slate-200 flex flex-col max-h-[45dvh] lg:max-h-none lg:h-[72vh] lg:min-h-[600px]">
+  <div className="bg-white border border-slate-200 flex flex-col max-h-[max(45dvh,230px)] lg:max-h-none lg:h-[calc(100dvh-3rem)] lg:min-h-[600px]">
     <div className="p-4 border-b border-slate-100 flex items-center justify-between">
       <h3 className="font-heading font-bold text-[#0F172A] text-sm flex items-center gap-2">
         <Scale size={16} className="text-[#0284C7]" /> {client ? "Casos del cliente" : isAdmin ? "Mis casos" : "Casos"}

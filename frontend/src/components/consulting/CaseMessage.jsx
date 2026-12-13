@@ -10,7 +10,7 @@ const AttachmentChip = ({ att, caseId }) => {
   if (att.mime_type?.startsWith("image/")) {
     return (
       <a href={url} target="_blank" rel="noreferrer" data-testid={`attachment-image-${att.stored_name}`}>
-        <img src={url} alt={att.filename} className="max-h-64 rounded border border-slate-200 mt-2" />
+        <img src={url} alt={att.filename} className="max-h-64 max-w-full rounded border border-slate-200 mt-2" />
       </a>
     );
   }
@@ -20,12 +20,15 @@ const AttachmentChip = ({ att, caseId }) => {
       target="_blank"
       rel="noreferrer"
       data-testid={`attachment-file-${att.stored_name}`}
-      className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-full mt-2 mr-2 transition-colors"
+      title={att.filename}
+      className="inline-flex items-center gap-1.5 max-w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-full mt-2 mr-2 transition-colors"
     >
-      <FileText size={12} /> {att.filename}
+      <FileText size={12} className="shrink-0" /> <span className="truncate">{att.filename}</span>
     </a>
   );
 };
+
+const MD = { table: ({ node, ...props }) => <div className="case-md-table"><table {...props} /></div> };
 
 const cleanContent = (text) =>
   (text || "")
@@ -101,7 +104,7 @@ export const CaseMessage = ({ m, caseId, onExport, exporting, onRetry, onReport,
   return (
     <div className={`flex flex-col ${isUser ? "items-end" : "items-start"}`} data-testid={`case-message-${m.id || "streaming"}`}>
       <div
-        className={`max-w-[85%] min-w-0 px-5 py-4 text-sm leading-relaxed ${
+        className={`max-w-[94%] sm:max-w-[85%] min-w-0 px-3.5 py-3 sm:px-5 sm:py-4 text-sm leading-relaxed ${
           isUser
             ? "bg-[#0F172A] text-white rounded-2xl rounded-br-sm"
             : "bg-white border border-slate-200 text-slate-800 rounded-2xl rounded-bl-sm"
@@ -110,8 +113,8 @@ export const CaseMessage = ({ m, caseId, onExport, exporting, onRetry, onReport,
         {isUser ? (
           <p className="whitespace-pre-wrap">{m.content}</p>
         ) : (
-          <div className="markdown-report text-sm overflow-x-auto">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{cleanContent(m.content)}</ReactMarkdown>
+          <div className="markdown-report case-md text-sm overflow-x-auto">
+            <ReactMarkdown remarkPlugins={[remarkGfm]} components={MD}>{cleanContent(m.content)}</ReactMarkdown>
           </div>
         )}
         {(m.attachments || []).map((a) => (
@@ -136,10 +139,10 @@ export const CaseMessage = ({ m, caseId, onExport, exporting, onRetry, onReport,
         </p>
       )}
       {!isUser && onQuick && m.suggestions?.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1.5 max-w-[85%]" data-testid="reply-suggestions">
+        <div className="mt-2 flex flex-wrap gap-1.5 max-w-[94%] sm:max-w-[85%]" data-testid="reply-suggestions">
           {m.suggestions.map((s, i) => (
             <button key={s} type="button" onClick={() => onQuick(s)} data-testid={`reply-suggestion-${i}`}
-              className="text-left text-xs text-[#0284C7] border border-sky-200 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 rounded-full transition-colors">
+              className="text-left text-xs text-[#0284C7] border border-sky-200 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 rounded-2xl transition-colors">
               {s}
             </button>
           ))}

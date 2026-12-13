@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, BookOpenText, FolderUp, Calculator, CalendarClock, ChevronDown, FileStack, Link2, ListChecks, Loader2, MessageSquareText, Sparkles, Wallet, Wrench } from "lucide-react";
+import { Archive, ImagePlus, BookOpenText, FolderUp, Calculator, CalendarClock, ChevronDown, FileStack, Link2, ListChecks, Loader2, MessageSquareText, Sparkles, Wallet, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { downloadFromApi } from "@/lib/download";
@@ -24,7 +24,7 @@ const TOOLS = [
   { key: "share", testId: "share-btn", icon: Link2, label: "Compartir con mi abogado", hint: "Enlace de solo lectura, sin cuenta" },
 ];
 
-export const CaseTools = ({ caseId, onChanged, onOrganize, active, setActive }) => {
+export const CaseTools = ({ caseId, onChanged, onOrganize, onImage, active, setActive }) => {
   const [zipping, setZipping] = useState(false);
   const dialog = (key) => ({ caseId, open: active === key, onOpenChange: (v) => setActive(v ? key : null) });
 
@@ -45,8 +45,8 @@ export const CaseTools = ({ caseId, onChanged, onOrganize, active, setActive }) 
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button data-testid="case-tools-btn" className="inline-flex items-center gap-1.5 bg-[#0284C7] hover:bg-[#0EA5E9] text-white font-semibold px-3.5 py-1.5 rounded-full text-xs transition-colors">
-            {zipping ? <Loader2 className="animate-spin" size={13} /> : <Wrench size={13} />} Herramientas <ChevronDown size={12} />
+          <button data-testid="case-tools-btn" className="inline-flex items-center gap-1.5 bg-[#0284C7] hover:bg-[#0EA5E9] text-white font-semibold px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-full text-xs transition-colors">
+            {zipping ? <Loader2 className="animate-spin" size={13} /> : <Wrench size={13} />} Herramientas <ChevronDown size={12} className="hidden sm:block" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-72 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto" data-testid="case-tools-menu">
@@ -67,6 +67,13 @@ export const CaseTools = ({ caseId, onChanged, onOrganize, active, setActive }) 
               </span>
             </DropdownMenuItem>
           ))}
+          <DropdownMenuItem onSelect={() => setTimeout(onImage, 0)} data-testid="tools-image-btn" className="sm:hidden gap-3 py-2 cursor-pointer">
+            <ImagePlus size={16} className="text-[#0284C7] shrink-0" />
+            <span className="flex flex-col">
+              <span className="text-sm font-semibold">Imagen con IA</span>
+              <span className="text-[11px] text-slate-500">Diagramas y esquemas para tu caso</span>
+            </span>
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={downloadZip} disabled={zipping} data-testid="zip-btn" className="gap-3 py-2 cursor-pointer">
             <Archive size={16} className="text-[#0284C7] shrink-0" />

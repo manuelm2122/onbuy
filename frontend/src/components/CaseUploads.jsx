@@ -129,7 +129,7 @@ export const CaseUploads = ({ caseId, open, onOpenChange, onChanged }) => {
 
   return (
     <Dialog open={open} onOpenChange={(v) => !progress && onOpenChange(v)}>
-      <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto" data-testid="case-uploads-dialog">
+      <DialogContent className="sm:max-w-xl max-h-[90dvh] overflow-y-auto" data-testid="case-uploads-dialog">
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">Archivos del expediente</DialogTitle>
           <DialogDescription>

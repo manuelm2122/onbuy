@@ -134,3 +134,56 @@
 .analyzing-dot {
     animation: pulse-dot 1.2s ease-in-out infinite;
 }
+
+.case-md pre {
+    white-space: pre-wrap;
+    font-size: 0.78rem;
+    background: #f1f5f9;
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.case-md code {
+    font-size: 0.85em;
+}
+
+.case-md blockquote {
+    border-left: 3px solid #bae6fd;
+    padding-left: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.case-md a {
+    color: #0284c7;
+    text-decoration: underline;
+}
+
+.case-md-table {
+    overflow-x: auto;
+    margin: 1rem 0;
+    -webkit-overflow-scrolling: touch;
+}
+
+.case-md-table table {
+    margin: 0;
+}
+
+.case-md-table th,
+.case-md-table td {
+    overflow-wrap: normal;
+    word-break: normal;
+    min-width: 6.5rem;
+}
+
+@media (max-width: 639px) {
+    .case-md ul,
+    .case-md ol {
+        margin-left: 1.15rem;
+    }
+
+    .case-md-table th,
+    .case-md-table td {
+        padding: 0.4rem 0.55rem;
+    }
+}

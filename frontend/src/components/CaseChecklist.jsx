@@ -41,7 +41,7 @@ export const CaseChecklist = ({ caseId, open, onOpenChange }) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-xl max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">Checklist de requisitos</DialogTitle>
           <DialogDescription>Elige tu trámite y marca lo que ya reuniste. Es una guía general: confirma con el agente lo que aplica a tu caso.</DialogDescription>

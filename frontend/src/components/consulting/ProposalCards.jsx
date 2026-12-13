@@ -97,9 +97,9 @@ const Card = ({ p, actions }) => {
   const tool = TOOL[p.kind];
   if (p.status !== "pendiente")
     return (
-      <div className={`border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 flex items-center gap-2 ${p.status === "deshecha" ? "opacity-60" : ""}`} data-testid={`proposal-${p.id}`} data-kind={p.kind} data-status={p.status}>
+      <div className={`border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-0.5 ${p.status === "deshecha" ? "opacity-60" : ""}`} data-testid={`proposal-${p.id}`} data-kind={p.kind} data-status={p.status}>
         <meta.icon size={13} className="text-[#0284C7] shrink-0" />
-        <span className="min-w-0 flex-1 truncate [&_span]:!inline [&_span]:before:content-['_·_']" data-testid={`proposal-text-${p.id}`} title={meta.label(p.data)}><Body p={p} symbol={actions.symbol} /></span>
+        <span className="min-w-0 flex-1 basis-[calc(100%-1.75rem)] sm:basis-0 truncate [&_span]:!inline [&_span]:before:content-['_·_']" data-testid={`proposal-text-${p.id}`} title={meta.label(p.data)}><Body p={p} symbol={actions.symbol} /></span>
         <span className={`shrink-0 text-[11px] ${p.status === "aplicada" ? "text-emerald-700" : ""}`} data-testid={`proposal-state-${p.id}`}>
           {p.status === "deshecha" ? "deshecho" : p.auto ? "registrado solo" : "registrado"}
         </span>
@@ -146,7 +146,7 @@ const Card = ({ p, actions }) => {
 export const ProposalCards = ({ items, actions, title }) => {
   if (!items.length) return null;
   return (
-    <div className="w-full max-w-[85%] mt-2 space-y-1.5" data-testid="proposal-group">
+    <div className="w-full max-w-[94%] sm:max-w-[85%] mt-2 space-y-1.5" data-testid="proposal-group">
       <p className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5"><Sparkles size={12} className="text-[#0284C7]" /> {title || "Sugerencias del agente para tu expediente"}</p>
       {items.map((p) => <Card key={p.id} p={p} actions={actions} />)}
     </div>
@@ -162,7 +162,7 @@ export const ProposalsBar = ({ proposals }) => {
     setBusy(false);
   };
   return (
-    <div className="bg-sky-50 border-t border-sky-200 px-3 sm:px-5 py-2 flex items-center justify-between gap-3 text-xs font-semibold text-[#0284C7]" data-testid="proposals-bar">
+    <div className="shrink-0 bg-sky-50 border-t border-sky-200 px-3 sm:px-5 py-1.5 sm:py-2 flex items-center justify-between gap-3 text-xs font-semibold text-[#0284C7]" data-testid="proposals-bar">
       <span className="flex items-center gap-1.5 min-w-0">
         {proposals.working ? <Loader2 size={13} className="animate-spin shrink-0" /> : <Sparkles size={13} className="shrink-0" />}
         <span className="truncate" data-testid="proposals-bar-text">{proposals.working ? "El agente está ordenando tu expediente…" : `${proposals.pending} sugerencias por revisar`}</span>
