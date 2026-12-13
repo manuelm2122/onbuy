@@ -34,6 +34,7 @@ const cleanContent = (text) =>
   (text || "")
     .replace(/<<<DOCUMENTO:\s*(.*?)>>>/g, "\n---\n### $1\n")
     .replace(/<<<FIN_DOCUMENTO>>>/g, "\n---\n")
+    .replace(/<<<IMAGEN_(PEDIDA|SUGERIDA):[\s\S]*?(>>>|$)/g, "")
     .replace(/<<<SUGERENCIAS:[\s\S]*?(>>>|$)/g, "");
 
 const SIMPLE = "Explícame tu última respuesta en palabras simples, sin términos legales, y dime en 3 pasos qué debo hacer ahora.";

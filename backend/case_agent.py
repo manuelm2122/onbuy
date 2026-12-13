@@ -13,7 +13,7 @@ import case_memory
 import case_routes
 
 AUTO_KINDS = {"hecho", "renombrar"}
-LIMITS = {"hecho": 8, "plazo": 5, "pago": 10, "renombrar": 10, "checklist": 1, "calculo": 2, "aviso": 3, "ruta": 1, "tipo": 1}
+LIMITS = {"imagen": 1, "hecho": 8, "plazo": 5, "pago": 10, "renombrar": 10, "checklist": 1, "calculo": 2, "aviso": 3, "ruta": 1, "tipo": 1}
 FILE_KEYS = ("filename", "stored_name", "mime_type", "size")
 working = set()
 
@@ -126,6 +126,9 @@ def validate(kind: str, raw: dict, ctx: dict) -> Optional[dict]:
             if ctx["case"].get("case_type") != "otro" or not meta or raw["case_type"] == "otro":
                 return None
             return {"case_type": raw["case_type"], "label": meta["label"]}
+        if kind == "imagen":
+            import case_images
+            return case_images.clean(raw)
         if kind == "aviso":
             text = str(raw["text"]).strip()
             return {"text": text[:400]} if len(text) >= 5 else None
@@ -145,7 +148,7 @@ async def _exists(case_id: str, kind: str, data: dict) -> bool:
     if kind == "pago" and await db.case_ledger.find_one({**base, "type": data["tipo"], "date": data["date"], "amount": data["amount"]}):
         return True
     key = {"hecho": ("date", "text"), "plazo": ("date", "title"), "pago": ("tipo", "date", "amount"), "aviso": ("text",),
-           "checklist": ("tramite", "done"), "calculo": ("type", "inputs"), "ruta": ("stage",), "tipo": ("case_type",)}[kind]
+           "checklist": ("tramite", "done"), "calculo": ("type", "inputs"), "ruta": ("stage",), "tipo": ("case_type",), "imagen": ("title",)}[kind]
     return bool(await db.case_proposals.find_one({**base, "kind": kind, **{f"data.{k}": data[k] for k in key}}))
 
 
@@ -165,7 +168,7 @@ async def _file_ref(case_id: str, stored_name: str) -> Optional[dict]:
     return {k: f.get(k) for k in FILE_KEYS} if f else None
 
 
-async def apply(case_doc: dict, p: dict) -> dict:
+async def apply(case_doc: dict, p: dict, user: Optional[dict] = None) -> dict:
     from routes.case_records import CHECKLISTS
     case_id, d, now = str(case_doc["_id"]), p["data"], _now()
     base = {"case_id": case_id, "created_at": now, "source": "agente"}
@@ -213,6 +216,10 @@ async def apply(case_doc: dict, p: dict) -> dict:
             updates["checklist"] = {"tramite": tramite, "items": [{"text": t, "done": False} for t in CHECKLISTS[tramite][1]]}
         await db.cases.update_one({"_id": case_doc["_id"]}, {"$set": updates})
         return {"case_type": case_doc.get("case_type"), "stage": int(case_doc.get("stage") or 0), "checklist": case_doc.get("checklist")}
+    if p["kind"] == "imagen":
+        import case_images
+        msg = await case_images.generate(case_doc, user or {}, d["prompt"], d["title"])
+        return {"id": str(msg["_id"])}
     raise ValueError("Esta sugerencia es solo informativa")
 
 

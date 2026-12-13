@@ -136,6 +136,7 @@ class SettingsInput(BaseModel):
     memory_model: Optional[str] = Field(default=None, max_length=80)
     audit_model: Optional[str] = Field(default=None, max_length=80)
     image_model: Optional[str] = Field(default=None, max_length=80)
+    image_credits: Optional[int] = Field(default=None, gt=0, le=10000)
     assistant_daily_limit: Optional[int] = Field(default=None, gt=0)
     assistant_extra_info: Optional[str] = Field(default=None, max_length=4000)
     credit_usd: Optional[float] = Field(default=None, gt=0)

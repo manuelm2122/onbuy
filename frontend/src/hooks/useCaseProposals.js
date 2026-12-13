@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, formatApiErrorDetail } from "@/lib/api";
 
-const EMPTY = { working: false, items: [], summary: null };
-const renamed = (items) => items.filter((p) => p.kind === "renombrar" && p.status === "aplicada").length;
+const EMPTY = { working: false, items: [], summary: null, image_credits: null };
+const renamed = (items) => items.filter((p) => ["renombrar", "imagen"].includes(p.kind) && p.status === "aplicada").length;
 
 export const useCaseProposals = (caseId, activity, onRefresh) => {
   const [state, setState] = useState(EMPTY);
@@ -34,9 +34,10 @@ export const useCaseProposals = (caseId, activity, onRefresh) => {
   }, [caseId, activity]);
 
   useEffect(() => {
-    const timer = setInterval(() => (state.working || Date.now() < watchRef.current) && load(), 4000);
+    const generating = state.items.some((p) => p.status === "aplicando");
+    const timer = setInterval(() => (state.working || generating || Date.now() < watchRef.current) && load(), 4000);
     return () => clearInterval(timer);
-  }, [state.working, load]);
+  }, [state.working, state.items, load]);
 
   const call = async (method, path, body, refresh, ok) => {
     try {
@@ -49,13 +50,13 @@ export const useCaseProposals = (caseId, activity, onRefresh) => {
       return false;
     }
   };
-  const heavy = (p) => ["calculo", "renombrar", "ruta", "tipo"].includes(p.kind);
+  const heavy = (p) => ["calculo", "renombrar", "ruta", "tipo", "imagen"].includes(p.kind);
 
   return {
     ...state,
     reload: load,
-    pending: state.items.filter((p) => p.status === "pendiente" && p.kind !== "aviso").length,
-    approve: (p) => call("post", `/${p.id}/apply`, undefined, heavy(p), "Registrado en el expediente"),
+    pending: state.items.filter((p) => p.status === "pendiente" && !["aviso", "imagen"].includes(p.kind)).length,
+    approve: (p) => call("post", `/${p.id}/apply`, undefined, heavy(p), p.kind === "imagen" ? "Imagen generada y añadida al chat" : "Registrado en el expediente"),
     dismiss: (p) => call("post", `/${p.id}/dismiss`),
     undo: (p) => call("post", `/${p.id}/undo`, undefined, heavy(p), "Cambio deshecho"),
     edit: (p, data) => call("put", `/${p.id}`, { data }),

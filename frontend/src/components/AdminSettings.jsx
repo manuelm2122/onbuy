@@ -7,6 +7,14 @@ import { BackupPanel } from "@/components/BackupPanel";
 const MODELS = ["gemini-4-neon", "gemini-4-carbon", "gemini-3.1-pro-preview", "gemini-3.1-flash-lite", "gemini-2.5-flash"];
 const IMAGE_MODELS = ["gemini-3.1-flash-image-preview", "gemini-3-pro-image-preview", "gemini-2.5-flash-image"];
 
+const IMAGE_PRICE_USD = { "gemini-3.1-flash-image-preview": 0.07, "gemini-3-pro-image-preview": 0.14, "gemini-2.5-flash-image": 0.04 };
+const imageHint = (s) => {
+  const price = IMAGE_PRICE_USD[(s.image_model || "gemini-3.1-flash-image-preview").trim()];
+  const base = "Lo que se le descuenta al cliente por cada imagen generada. Se le informa en el chat, en la guía de créditos y antes de aprobar una imagen.";
+  if (!price) return `${base} Modelo sin precio de referencia: revisa la página de precios de Google.`;
+  return `${base} Sugerido para ${(s.image_model || "gemini-3.1-flash-image-preview").trim()}: ${Math.ceil(price / (parseFloat(s.credit_usd) || 0.004))} créditos (cuesta aprox. US$ ${price.toFixed(2)} por imagen; confirma el precio vigente en Google).`;
+};
+
 const Input = ({ label, field, value, onChange, type = "text", placeholder, hint, options }) => (
   <div>
     <label className="text-[10px] tracking-[0.15em] uppercase text-slate-500 font-semibold">{label}</label>
@@ -59,6 +67,7 @@ export const AdminSettings = () => {
         memory_model: (s.memory_model || "").trim(),
         audit_model: (s.audit_model || "").trim(),
         image_model: (s.image_model || "").trim(),
+        image_credits: parseInt(s.image_credits, 10) || 13,
         price_small: parseFloat(s.price_small) || 1100,
         price_medium: parseFloat(s.price_medium) || 2100,
         credit_usd: parseFloat(s.credit_usd) || 0.004,
@@ -289,6 +298,7 @@ export const AdminSettings = () => {
             <Input label="Modelo de lectura rápida de contexto" field="memory_model" value={s.memory_model} onChange={set} options={MODELS} placeholder="gemini-3.1-flash-lite" hint="Tarea simple y barata: mantiene la ficha del caso, resume cada archivo al subirlo, elige qué archivos releer y clasifica documentos de auditoría. Su costo lo asume la empresa." />
             <Input label="Modelo de auditorías" field="audit_model" value={s.audit_model} onChange={set} options={MODELS} placeholder="gemini-4-carbon" hint="Redacta el informe de auditoría de condominios." />
             <Input label="Modelo de imágenes (Imagen IA de los casos)" field="image_model" value={s.image_model} onChange={set} options={IMAGE_MODELS} placeholder="gemini-3.1-flash-image-preview" hint="Crea los diagramas e ilustraciones del botón «Imagen IA». Debe ser un modelo de Gemini que genere imágenes; los modelos de texto no sirven. Vacío = gemini-3.1-flash-image-preview." />
+            <Input label="Créditos por imagen generada" field="image_credits" value={s.image_credits} onChange={set} placeholder="13" hint={imageHint(s)} />
             <Input label="Email de contacto" field="contact_email" value={s.contact_email} onChange={set} />
             <Input label="Auditoría: monto referencial plan pequeño (S/)" field="price_small" value={s.price_small} onChange={set} hint="Solo pre-llena el generador de documentos. No se muestra en la web." />
             <Input label="Auditoría: monto referencial plan mediano-grande (S/)" field="price_medium" value={s.price_medium} onChange={set} hint="Solo pre-llena el generador de documentos. No se muestra en la web." />

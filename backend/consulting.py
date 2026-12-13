@@ -19,7 +19,8 @@ from ai_engine import build_chat
 import case_memory
 import case_agent
 import case_routes
-from credits import usage_cost, credits_for, credits_left, check_upload_cap, IMAGE_GEN_COST_USD
+from credits import usage_cost, credits_for, credits_left, check_upload_cap
+import case_images
 
 from gemini_chat import UserMessage, FileContentWithMimeType, TextDelta, StreamDone
 
@@ -684,7 +685,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         chat = build_chat(
             cfg,
             session_id=f"case-{case_id}",
-            system_message=CONSULTING_SYSTEM_PROMPT + "\n\n" + expediente + case_routes.context(case_doc),
+            system_message=CONSULTING_SYSTEM_PROMPT + case_images.prompt_rules(cfg) + "\n\n" + expediente + case_routes.context(case_doc),
             initial_messages=history,
         ).with_tools([{"googleSearch": {}}])
         queue = asyncio.Queue()
@@ -712,6 +713,8 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             found = SUGGEST_RE.search(answer)
             suggestions = [t.strip()[:90] for t in found.group(1).split("|") if t.strip()][:3] if found else []
             answer = SUGGEST_RE.sub("", answer).strip()
+            image = case_images.MARK_RE.search(answer)
+            answer = case_images.MARK_RE.sub("", answer).strip()
             try:
                 if answer.strip():
                     cost = used.pop("cost") if used else 0.0
@@ -760,6 +763,8 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                     queue.put_nowait(failure)
                 queue.put_nowait(None)
             if answer.strip() and not failed:
+                if reply_id and image:
+                    await case_images.from_chat(case_id, str(reply_id), image.group(1), image.group(2), user)
                 if reply_id:
                     case_agent.start(case_id, str(reply_id), {"user": text.strip(), "answer": answer, "files": [a["filename"] for a in attachments]})
                 await case_memory.update_ficha(case_id, text.strip(), answer, [a["filename"] for a in attachments])
@@ -785,58 +790,10 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
     async def generate_case_image(case_id: str, data: ImageGenInput, user: dict = Depends(get_current_user)):
         case_doc = await _get_case(case_id, user)
         _require_usable(case_doc, user)
-        case_dir = cases_dir / case_id
-        case_dir.mkdir(exist_ok=True)
-        cfg = await get_app_settings()
-        text, images = "", []
-        for attempt in range(2):
-            try:
-                text, images = await build_chat(
-                    cfg,
-                    session_id=f"caseimg-{case_id}-{uuid.uuid4().hex[:8]}",
-                    system_message="Eres un generador de imágenes profesionales para consultoría legal y contable en Perú. Responde siempre con una imagen.",
-                    model=cfg["image_model"],
-                ).with_params(modalities=["image", "text"]).send_message_multimodal_response(UserMessage(text=data.prompt))
-            except Exception as e:
-                logger.error(f"Error generando imagen con {cfg['image_model']}: {e}")
-                detail = "No se pudo generar la imagen. Inténtalo de nuevo en unos segundos."
-                if user.get("role") == "admin":
-                    detail = f"No se pudo generar la imagen con el modelo «{cfg['image_model']}». Revisa el modelo de imágenes en Ajustes. Detalle: {str(e)[:300]}"
-                raise HTTPException(status_code=503, detail=detail)
-            if images:
-                break
-            logger.warning(f"Imagen: {cfg['image_model']} no devolvió imagen (intento {attempt + 1})")
-        if not images:
-            raise HTTPException(status_code=503, detail="El modelo no devolvió ninguna imagen. Describe con más detalle lo que quieres ver e inténtalo otra vez.")
-        img = images[0]
-        ext = ".png" if "png" in (img.get("mime_type") or "image/png") else ".jpg"
-        stored_name = f"{uuid.uuid4().hex}{ext}"
-        (case_dir / stored_name).write_bytes(base64.b64decode(img["data"]))
-        now = datetime.now(timezone.utc).isoformat()
-        await db.case_messages.insert_one({
-            "case_id": case_id,
-            "role": "user",
-            "content": f"[Solicitud de imagen] {data.prompt}",
-            "attachments": [],
-            "created_at": now,
-        })
-        credits = await _charge(case_id, IMAGE_GEN_COST_USD, user)
-        result = await db.case_messages.insert_one({
-            "case_id": case_id,
-            "role": "assistant",
-            "usage": {"credits": credits, "image": True},
-            "content": (text or "").strip() or "Imagen generada según lo solicitado.",
-            "attachments": [{
-                "filename": f"imagen_generada{ext}",
-                "stored_name": stored_name,
-                "mime_type": img.get("mime_type") or "image/png",
-                "size": (case_dir / stored_name).stat().st_size,
-                "kind": "generated",
-            }],
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        })
-        await db.cases.update_one({"_id": ObjectId(case_id)}, {"$set": {"updated_at": datetime.now(timezone.utc).isoformat()}})
-        msg = await db.case_messages.find_one({"_id": result.inserted_id})
+        try:
+            msg = await case_images.generate(case_doc, user, data.prompt, request=True)
+        except case_images.ImageError as e:
+            raise HTTPException(status_code=503, detail=str(e))
         return _serialize_message(msg)
 
     @router.post("/{case_id}/final-report")

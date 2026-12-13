@@ -5,7 +5,6 @@ from fastapi import HTTPException
 from core import UPLOAD_DIR, get_app_settings
 
 LONG_PROMPT_TOKENS = 200_000
-IMAGE_GEN_COST_USD = 0.05
 PDF_PAGE_TOKENS = 560
 IMAGE_TOKENS = 1120
 AUDIO_TOKENS_PER_MIN = 25 * 60
@@ -37,7 +36,7 @@ def credit_guide(cfg: dict) -> dict:
         "read_tokens_per_credit": int(round(read_tokens, -2)),
         "credits_per_1k_written": round(float(cfg["ai_price_out_usd"]) / 1000 / credit, 1),
         "search_credits": round(float(cfg["ai_search_usd"]) / credit, 1),
-        "image_credits": credits_for(IMAGE_GEN_COST_USD, cfg),
+        "image_credits": max(1, int(cfg["image_credits"])),
         "examples": {k: credits_for(usage_cost(cfg, i, o), cfg) for k, (i, o) in EXAMPLE_USAGE.items()},
         "pdf_pages_per_credit": max(1, round(read_tokens / PDF_PAGE_TOKENS)),
         "photos_per_credit": max(1, round(read_tokens / IMAGE_TOKENS)),

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, BookOpenText, Calculator, CalendarClock, Check, Compass, FileSignature, ListChecks, Loader2, Pencil, Route, Sparkles, Undo2, Wallet, X } from "lucide-react";
+import { AlertTriangle, BookOpenText, Calculator, CalendarClock, Check, Compass, FileSignature, ImagePlus, ListChecks, Loader2, Pencil, Route, Sparkles, Undo2, Wallet, X } from "lucide-react";
 
 const fmt = (d) => (d || "").split("-").reverse().join("/");
 const INPUT_LABELS = {
@@ -36,6 +36,7 @@ const KINDS = {
   calculo: { icon: Calculator, label: () => "Cálculo por fórmula", fields: [] },
   aviso: { icon: AlertTriangle, label: () => "Aviso del agente", fields: [] },
   ruta: { icon: Route, label: () => "Ruta del caso", fields: [] },
+  imagen: { icon: ImagePlus, label: () => "Imagen sugerida por el agente", fields: [["title", "Título", "text"], ["prompt", "Qué debe mostrar la imagen", "area"]] },
   tipo: { icon: Compass, label: () => "Tipo de caso", fields: [] },
 };
 
@@ -48,6 +49,7 @@ const Body = ({ p, symbol }) => {
   if (p.kind === "renombrar") return <><span className="line-through text-slate-400 break-all">{d.old_name}</span> → <b className="break-all">{d.new_name}</b></>;
   if (p.kind === "checklist") return <>{d.label}{d.done.length > 0 && <span className="block text-[11px] text-slate-500 mt-0.5">Marca como cumplidos: {d.done.join("; ")}</span>}</>;
   if (p.kind === "calculo") return <>{d.title}<span className="block text-[11px] text-slate-500 mt-0.5">{Object.entries(d.inputs).map(([k, v]) => `${inputLabel(k)}: ${inputValue(k, v, d.inputs.moneda === "USD" ? "US$" : "S/")}`).join(" · ")}</span></>;
+  if (p.kind === "imagen") return <><b>{d.title}</b>{p.status === "pendiente" && <span className="block text-[11px] text-slate-500 mt-0.5">{d.prompt}</span>}</>;
   if (p.kind === "ruta") return <>Tu caso avanzó a la etapa <b>{d.title}</b></>;
   if (p.kind === "tipo") return <>Tu caso es de tipo <b>{d.label}</b>: al aprobar verás la ruta del trámite</>;
   return d.text;
@@ -101,12 +103,13 @@ const Card = ({ p, actions }) => {
         <meta.icon size={13} className="text-[#0284C7] shrink-0" />
         <span className="min-w-0 flex-1 basis-[calc(100%-1.75rem)] sm:basis-0 truncate [&_span]:!inline [&_span]:before:content-['_·_']" data-testid={`proposal-text-${p.id}`} title={meta.label(p.data)}><Body p={p} symbol={actions.symbol} /></span>
         <span className={`shrink-0 text-[11px] ${p.status === "aplicada" ? "text-emerald-700" : ""}`} data-testid={`proposal-state-${p.id}`}>
-          {p.status === "deshecha" ? "deshecho" : p.auto ? "registrado solo" : "registrado"}
+          {p.status === "aplicando" ? <span className="!inline-flex items-center gap-1 text-[#0284C7] before:!content-none"><Loader2 size={11} className="animate-spin" /> generando imagen…</span>
+            : p.status === "deshecha" ? "deshecho" : p.kind === "imagen" ? "imagen generada" : p.auto ? "registrado solo" : "registrado"}
         </span>
         {p.status === "aplicada" && tool && (
           <button type="button" onClick={() => actions.openTool(tool[0])} data-testid={`proposal-open-${p.id}`} className="shrink-0 text-[11px] font-semibold text-[#0284C7] hover:underline">{tool[1]}</button>
         )}
-        {p.status === "aplicada" && (
+        {p.status === "aplicada" && p.kind !== "imagen" && (
           <button type="button" disabled={busy} onClick={() => run(actions.undo)} data-testid={`proposal-undo-${p.id}`} title="Deshacer" className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-red-600 disabled:opacity-50 transition-colors"><Undo2 size={11} /> Deshacer</button>
         )}
       </div>
@@ -123,9 +126,10 @@ const Card = ({ p, actions }) => {
         <>
           <p className="mt-1.5 leading-relaxed break-words" data-testid={`proposal-text-${p.id}`}><Body p={p} symbol={actions.symbol} /></p>
           {p.reason && p.status === "pendiente" && <p className="text-[11px] text-slate-400 mt-1">{p.reason}</p>}
+          {p.kind === "imagen" && actions.image_credits && <p className="text-[11px] font-semibold text-amber-700 mt-1" data-testid={`proposal-image-cost-${p.id}`}>Generarla gasta {actions.image_credits} créditos de tu chat. Si la descartas no se gasta nada.</p>}
           <div className="mt-2 flex gap-1.5 flex-wrap">
             {p.status === "pendiente" && p.kind !== "aviso" && (
-              <button type="button" disabled={busy} onClick={() => run(actions.approve)} data-testid={`proposal-approve-${p.id}`} className={`${btn} bg-[#0284C7] hover:bg-[#0EA5E9] text-white`}><Check size={12} /> Aprobar</button>
+              <button type="button" disabled={busy} onClick={() => run(actions.approve)} data-testid={`proposal-approve-${p.id}`} className={`${btn} bg-[#0284C7] hover:bg-[#0EA5E9] text-white`}>{busy && p.kind === "imagen" ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />} {p.kind === "imagen" ? (busy ? "Generando imagen…" : "Generar imagen") : "Aprobar"}</button>
             )}
             {p.status === "pendiente" && canEdit && (
               <button type="button" onClick={() => setEditing(true)} data-testid={`proposal-edit-${p.id}`} className={`${btn} border border-slate-300 text-slate-600 hover:border-[#0284C7] hover:text-[#0284C7]`}><Pencil size={11} /> Editar</button>

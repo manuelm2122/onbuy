@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { api, formatApiErrorDetail } from "@/lib/api";
 
-export const CaseImageDialog = ({ open, onOpenChange, caseId, isAdmin, onDone }) => {
+export const CaseImageDialog = ({ open, onOpenChange, caseId, isAdmin, credits, onDone }) => {
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -30,7 +30,7 @@ export const CaseImageDialog = ({ open, onOpenChange, caseId, isAdmin, onDone })
         <DialogHeader>
           <DialogTitle className="font-heading text-xl">Generar imagen con IA</DialogTitle>
           <DialogDescription>
-            Describe la imagen (diagrama, esquema, ilustración) y Gemini la creará dentro del caso.{!isAdmin && " Cada imagen consume créditos de tu chat."}
+            Describe la imagen (diagrama, esquema, ilustración) y Gemini la creará dentro del caso.{!isAdmin && <span data-testid="image-cost-note"> Cada imagen gasta {credits || "algunos"} créditos de tu chat. También puedes pedírsela al agente en el chat.</span>}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4 mt-2">
