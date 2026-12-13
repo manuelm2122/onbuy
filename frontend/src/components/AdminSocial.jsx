@@ -3,7 +3,7 @@ import { Copy, Download, Hash, ImageIcon, Megaphone, UserCircle2 } from "lucide-
 import { toast } from "sonner";
 import { SOCIAL_KIT, SOCIAL_PROFILE } from "@/constants/socialKit";
 
-const card = "bg-white border border-slate-200 p-4 sm:p-6 min-w-0";
+const card = "bg-white border border-slate-200 rounded-lg p-4 sm:p-6 min-w-0";
 const label = "text-[10px] tracking-[0.15em] uppercase text-slate-500 font-semibold";
 const pill = "inline-flex items-center gap-1.5 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] text-slate-600 font-semibold px-3 py-1.5 rounded-full text-[11px] transition-colors shrink-0";
 

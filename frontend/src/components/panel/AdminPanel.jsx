@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PanelSidebar } from "@/components/panel/PanelSidebar";
 import { PanelTopbar } from "@/components/panel/PanelTopbar";
+import { ConfirmHost } from "@/components/panel/confirm";
 import { NewAuditDialog } from "@/components/panel/NewAuditDialog";
 import { AdminOverview } from "@/components/panel/AdminOverview";
 import { AuditList } from "@/components/panel/AuditList";
@@ -32,12 +33,12 @@ export const AdminPanel = () => {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("obs-sidebar") === "1");
   const dirty = useRef(false);
 
-  const go = (key) => {
+  const go = (key, filter) => {
     setMobileOpen(false);
     if (key === section) return;
     if (dirty.current && !window.confirm("Tienes cambios sin guardar en Configuración. ¿Salir sin guardarlos?")) return;
     dirty.current = false;
-    setParams({ s: key });
+    setParams(filter ? { s: key, f: filter } : { s: key });
     window.scrollTo(0, 0);
   };
   const toggleCollapse = () => setCollapsed((c) => { localStorage.setItem("obs-sidebar", c ? "0" : "1"); return !c; });
@@ -56,7 +57,7 @@ export const AdminPanel = () => {
             </div>
             {isAudit && <NewAuditDialog />}
           </div>
-          {section === "resumen" && <AdminOverview />}
+          {section === "resumen" && <AdminOverview onGo={go} />}
           {isAudit && <AuditSubNav tab={section} onChange={go} />}
           {section === "clientes-auditoria" && <T.AdminAuditClients onOpenCase={(id) => { setOpenCaseId(id); go("consultoria"); }} />}
           {section === "auditorias" && <AuditList />}
@@ -76,6 +77,7 @@ export const AdminPanel = () => {
           {section === "configuracion" && <T.AdminSettings onDirtyChange={(v) => { dirty.current = v; }} />}
         </main>
       </div>
+      <ConfirmHost />
     </div>
   );
 };

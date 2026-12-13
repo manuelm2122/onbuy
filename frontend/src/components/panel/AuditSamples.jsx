@@ -3,11 +3,12 @@ import { Download, FileText, FlaskConical } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { downloadFromApi } from "@/lib/download";
+import { EmptyState, InfoNote, LoadingState, Section } from "@/components/panel/kit";
 
 const SAMPLE_CATS = { estado_cuenta: "Estado de cuenta", factura: "Factura", recibo: "Recibos", presupuesto: "Presupuesto", otro: "Otro" };
 
 export const AuditSamples = () => {
-  const [samples, setSamples] = useState([]);
+  const [samples, setSamples] = useState(null);
   const [busy, setBusy] = useState(null);
 
   useEffect(() => {
@@ -28,18 +29,13 @@ export const AuditSamples = () => {
 
   return (
     <>
-      <div className="bg-sky-50 border border-sky-200 p-6 flex items-start gap-4 mb-6" data-testid="samples-info-banner">
-        <FlaskConical className="text-[#0284C7] shrink-0 mt-0.5" size={22} strokeWidth={1.5} />
-        <div>
-          <h3 className="font-heading font-bold text-[#0F172A] text-sm">Kit de prueba: Condominio Los Álamos (Enero 2025)</h3>
-          <p className="text-xs text-slate-600 leading-relaxed mt-2">
-            Documentos ficticios generados con IA para que pruebes el flujo completo de auditoría. Incluyen <b>irregularidades intencionales</b> — un pago
-            duplicado, un retiro en efectivo sin sustento y una factura pagada por un monto mayor — que la IA debería detectar. Descárgalos, crea una
-            auditoría (período: Enero 2025), súbelos en la pestaña "Documentos" todos de una vez (la IA los clasifica automáticamente) y ejecuta el análisis.
-          </p>
-        </div>
-      </div>
-      <div className="bg-white border border-slate-200">
+      <InfoNote icon={FlaskConical} title="Kit de prueba: Condominio Los Álamos (Enero 2025)" testId="samples-info-banner">
+        Documentos ficticios generados con IA para que pruebes el flujo completo de auditoría. Incluyen <b>irregularidades intencionales</b> (un pago
+        duplicado, un retiro en efectivo sin sustento y una factura pagada por un monto mayor) que la IA debería detectar. Descárgalos, crea una
+        auditoría (período: Enero 2025), súbelos todos de una vez en «Documentos» y ejecuta el análisis.
+      </InfoNote>
+      <Section>
+        {samples === null ? <LoadingState testId="samples-loading" /> : samples.length === 0 ? <EmptyState icon={FileText} title="No hay archivos de ejemplo" testId="samples-empty" /> : (
         <ul className="divide-y divide-slate-100" data-testid="samples-list">
           {samples.map((s) => (
             <li key={s.filename} className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4" data-testid={`sample-item-${s.filename}`}>
@@ -59,7 +55,8 @@ export const AuditSamples = () => {
             </li>
           ))}
         </ul>
-      </div>
+        )}
+      </Section>
     </>
   );
 };

@@ -78,7 +78,7 @@ export const MailComposer = ({ addresses, replyTo, onClose, onSent }) => {
   };
 
   return (
-    <form onSubmit={send} className="bg-white border border-slate-200 p-6 space-y-5" data-testid="mail-composer">
+    <form onSubmit={send} className="bg-white border border-slate-200 rounded-lg p-6 space-y-5" data-testid="mail-composer">
       <div className="flex items-center justify-between">
         <h3 className="font-heading font-bold text-[#0F172A]">{replyTo ? "Responder" : "Nuevo correo"}</h3>
         <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 transition-colors" data-testid="mail-composer-close-btn">

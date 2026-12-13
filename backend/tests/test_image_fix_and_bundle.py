@@ -4,7 +4,7 @@ import io
 import requests
 import pytest
 
-BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "").rstrip("/") or "https://asesoria-ia-1--7bn87a26.preview.emergentagent.com"
+BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "").rstrip("/") or "https://casos-legales-1--6upx6kt1.preview.emergentagent.com"
 CASE_ID = "6afb9a5604adc342b31291a0"  # TEST deuda (cliente.prueba)
 ADMIN_CASE_ID = "6b119b6f121f9379809dd22d"  # admin owned (TEST Condominio Sol)
 

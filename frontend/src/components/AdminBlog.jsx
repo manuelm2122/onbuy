@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import { Sparkles, Plus, Pencil, Trash2, ExternalLink, Save, X } from "lucide-react";
+import { Newspaper, Sparkles, Plus, Pencil, Trash2, ExternalLink, Save, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, BACKEND_URL, formatApiErrorDetail } from "@/lib/api";
+import { confirmDialog } from "@/components/panel/confirm";
+import { BTN_PRIMARY, CARD, EmptyState, FilterChips, ICON_BTN, ICON_BTN_DANGER, LoadingState, Pill, ResultCount, SearchInput, Section, Toolbar, ToolbarRow, matches } from "@/components/panel/kit";
 import { SERVICES } from "@/constants/services";
 
 const EMPTY = { title: "", excerpt: "", content: "", service: "legal", cover_image: "", published: true };
 const label = "text-[10px] tracking-[0.15em] uppercase text-slate-500 font-semibold";
-const input = "mt-1 w-full border border-slate-300 focus:border-[#0284C7] outline-none px-3 py-2.5 text-sm transition-colors bg-white";
+const input = "mt-1 w-full border border-slate-300 focus:border-[#0284C7] outline-none rounded-md px-3 py-2.5 text-sm transition-colors bg-white";
 
 const parseGenerated = (raw) => {
   const title = raw.match(/^\s*TITULO:\s*(.+)$/m)?.[1]?.trim() || "";
@@ -16,7 +18,9 @@ const parseGenerated = (raw) => {
 };
 
 export const AdminBlog = () => {
-  const [posts, setPosts] = useState([]);
+  const [posts, setPosts] = useState(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("");
   const [form, setForm] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [topic, setTopic] = useState("");
@@ -84,7 +88,7 @@ export const AdminBlog = () => {
   };
 
   const remove = async (p) => {
-    if (!window.confirm(`¿Eliminar "${p.title}"?`)) return;
+    if (!(await confirmDialog({ title: "¿Eliminar este artículo?", description: `"${p.title}" dejará de estar disponible en la web.`, confirmLabel: "Eliminar artículo" }))) return;
     try {
       await api.delete(`/admin/blog/${p.id}`);
       toast.success("Artículo eliminado");
@@ -96,13 +100,13 @@ export const AdminBlog = () => {
 
   if (form)
     return (
-      <form onSubmit={save} className="bg-white border border-slate-200 p-6 space-y-5" data-testid="blog-editor">
+      <form onSubmit={save} className={`${CARD} p-4 sm:p-6 space-y-5`} data-testid="blog-editor">
         <div className="flex items-center justify-between">
           <h3 className="font-heading font-bold text-[#0F172A]">{editingId ? "Editar artículo" : "Nuevo artículo"}</h3>
           <button type="button" onClick={close} className="text-slate-400 hover:text-slate-700 transition-colors" data-testid="blog-editor-close-btn"><X size={20} /></button>
         </div>
 
-        <div className="bg-sky-50 border border-sky-200 p-5">
+        <div className="bg-sky-50 border border-sky-200 rounded-lg p-5">
           <div className="flex items-center gap-2 text-[#0284C7]">
             <Sparkles size={18} />
             <p className="font-heading font-bold text-sm">Generar con IA</p>
@@ -116,7 +120,7 @@ export const AdminBlog = () => {
               onChange={(e) => setTopic(e.target.value)}
               placeholder="Tema: ej. Cómo cobrar una deuda sin ir a juicio"
               data-testid="blog-topic-input"
-              className="sm:col-span-2 border border-slate-300 focus:border-[#0284C7] outline-none px-3 py-2.5 text-sm bg-white"
+              className="sm:col-span-2 border border-slate-300 focus:border-[#0284C7] outline-none rounded-md px-3 py-2.5 text-sm bg-white"
             />
             <button
               type="button"
@@ -164,40 +168,45 @@ export const AdminBlog = () => {
       </form>
     );
 
+  const all = posts || [];
+  const published = all.filter((p) => p.published).length;
+  const options = [{ value: "", label: "Todos", count: all.length }, { value: "published", label: "Publicados", count: published }, { value: "draft", label: "Borradores", count: all.length - published }];
+  const shown = all.filter((p) => (!filter || (filter === "published") === !!p.published) && matches(query, p.title, p.excerpt));
+
   return (
-    <div className="bg-white border border-slate-200" data-testid="admin-blog">
-      <div className="p-6 flex items-center justify-between border-b border-slate-200">
-        <div>
-          <h3 className="font-heading font-bold text-[#0F172A]">Blog</h3>
-          <p className="text-xs text-slate-500 mt-1">{posts.length} artículo(s)</p>
-        </div>
-        <button onClick={openNew} data-testid="blog-new-btn" className="inline-flex items-center gap-2 bg-[#0284C7] hover:bg-[#0EA5E9] text-white font-semibold px-5 py-2.5 rounded-full text-sm transition-colors">
-          <Plus size={16} /> Nuevo artículo
-        </button>
-      </div>
-      <ul className="divide-y divide-slate-200">
-        {posts.map((p) => (
-          <li key={p.id} className="p-6 flex items-start justify-between gap-4" data-testid={`blog-row-${p.id}`}>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <p className="font-semibold text-sm text-[#0F172A]">{p.title}</p>
-                <span className={`text-[10px] font-bold tracking-[0.1em] uppercase px-2 py-0.5 rounded-full ${p.published ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
-                  {p.published ? "Publicado" : "Borrador"}
-                </span>
+    <Section data-testid="admin-blog">
+      <Toolbar>
+        <ToolbarRow>
+          <SearchInput value={query} onChange={setQuery} placeholder="Buscar por título o resumen…" testId="blog-search-input" />
+          <ResultCount shown={shown.length} total={all.length} noun="artículo(s)" />
+          <button onClick={openNew} data-testid="blog-new-btn" className={`${BTN_PRIMARY} shrink-0`}><Plus size={16} /> Nuevo artículo</button>
+        </ToolbarRow>
+        <FilterChips options={options} value={filter} onChange={setFilter} testId="blog-filter" />
+      </Toolbar>
+      {!posts ? <LoadingState testId="blog-loading" /> : shown.length === 0 ? (
+        <EmptyState icon={Newspaper} testId="blog-empty"
+          title={all.length ? "Ningún artículo coincide" : "Aún no hay artículos"}
+          hint={all.length ? "Prueba con otra búsqueda o quita el filtro." : "Escribe el primero o genéralo con IA desde «Nuevo artículo»."} />
+      ) : (
+        <ul className="divide-y divide-slate-100">
+          {shown.map((p) => (
+            <li key={p.id} className="px-4 sm:px-6 py-5 flex items-start justify-between gap-4" data-testid={`blog-row-${p.id}`}>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="font-semibold text-sm text-[#0F172A]">{p.title}</p>
+                  <Pill className={p.published ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}>{p.published ? "Publicado" : "Borrador"}</Pill>
+                </div>
+                <p className="text-xs text-slate-500 mt-1 line-clamp-2">{p.excerpt}</p>
               </div>
-              <p className="text-xs text-slate-500 mt-1 line-clamp-2">{p.excerpt}</p>
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
-              {p.published && (
-                <a href={`/blog/${p.slug}`} target="_blank" rel="noopener noreferrer" className="p-2 text-slate-400 hover:text-[#0284C7] transition-colors" data-testid={`blog-view-${p.id}`}><ExternalLink size={16} /></a>
-              )}
-              <button onClick={() => openEdit(p)} className="p-2 text-slate-400 hover:text-[#0284C7] transition-colors" data-testid={`blog-edit-${p.id}`}><Pencil size={16} /></button>
-              <button onClick={() => remove(p)} className="p-2 text-slate-400 hover:text-red-600 transition-colors" data-testid={`blog-delete-${p.id}`}><Trash2 size={16} /></button>
-            </div>
-          </li>
-        ))}
-        {posts.length === 0 && <li className="p-10 text-center text-sm text-slate-500">Aún no hay artículos.</li>}
-      </ul>
-    </div>
+              <div className="flex items-center shrink-0">
+                {p.published && <a href={`/blog/${p.slug}`} target="_blank" rel="noopener noreferrer" title="Ver en la web" className={ICON_BTN} data-testid={`blog-view-${p.id}`}><ExternalLink size={16} /></a>}
+                <button onClick={() => openEdit(p)} title="Editar" className={ICON_BTN} data-testid={`blog-edit-${p.id}`}><Pencil size={16} /></button>
+                <button onClick={() => remove(p)} title="Eliminar" className={ICON_BTN_DANGER} data-testid={`blog-delete-${p.id}`}><Trash2 size={16} /></button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
   );
 };

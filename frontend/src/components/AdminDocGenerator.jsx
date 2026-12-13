@@ -135,7 +135,7 @@ export const AdminDocGenerator = () => {
 
   return (
     <div className="grid lg:grid-cols-3 gap-6">
-      <div className="bg-white border border-slate-200 p-6 h-fit">
+      <div className="bg-white border border-slate-200 rounded-lg p-6 h-fit">
         <div className="flex items-center gap-3">
           <FileSignature className="text-[#0284C7]" size={24} strokeWidth={1.5} />
           <h3 className="font-heading font-bold text-[#0F172A]">Generador de documentos</h3>
@@ -177,7 +177,7 @@ export const AdminDocGenerator = () => {
         </p>
       </div>
 
-      <div className="lg:col-span-2 bg-white border border-slate-200 p-6 lg:p-8">
+      <div className="lg:col-span-2 bg-white border border-slate-200 rounded-lg p-6 lg:p-8">
         <SectionTitle icon={Briefcase}>Datos de OnBuySolutions (La Empresa)</SectionTitle>
         <div className="grid sm:grid-cols-2 gap-4">
           <Input label="Razón social" field="empresa_razon_social" value={f.empresa_razon_social} onChange={set} />

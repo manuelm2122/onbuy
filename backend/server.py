@@ -31,6 +31,7 @@ from routes.case_extras import router as case_extras_router, public_router as ca
 from routes.coupons import router as coupons_router
 from routes.case_templates import router as case_templates_router
 from routes.performance import router as performance_router
+from routes.overview import router as overview_router
 from perf_monitor import RequestStatsMiddleware, monitor_loop
 
 app = FastAPI(title="OnBuySolutions API")
@@ -39,6 +40,7 @@ api_router = APIRouter(prefix="/api")
 api_router.include_router(auth_router)
 api_router.include_router(audits_router)
 api_router.include_router(admin_router)
+api_router.include_router(overview_router)
 api_router.include_router(backup_router)
 api_router.include_router(public_router)
 api_router.include_router(complaints_router)

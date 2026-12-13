@@ -68,7 +68,7 @@ export const BackupPanel = () => {
   const canImport = file && confirm.trim().toUpperCase() === "RESTAURAR" && !importing;
 
   return (
-    <div className="bg-white border border-slate-200 p-6" data-testid="backup-panel">
+    <div className="bg-white border border-slate-200 rounded-lg p-6" data-testid="backup-panel">
       <div className="flex items-center gap-3">
         <DatabaseBackup className="text-[#0284C7]" size={22} strokeWidth={1.5} />
         <h3 className="font-heading font-bold text-[#0F172A]">Copia de seguridad</h3>

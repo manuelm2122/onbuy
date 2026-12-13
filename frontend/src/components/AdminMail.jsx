@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Inbox, Send, PenSquare, RefreshCw, Reply, Trash2, Paperclip, ArrowLeft, MailOpen, Download, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiErrorDetail } from "@/lib/api";
+import { confirmDialog } from "@/components/panel/confirm";
+import { BTN_GHOST, BTN_PRIMARY, CARD, EmptyState, ICON_BTN, ICON_BTN_DANGER, LoadingState, ResultCount, SearchInput, Section, matches } from "@/components/panel/kit";
 import { MailComposer } from "@/components/MailComposer";
 
 const fmtDate = (iso) =>
@@ -40,7 +42,7 @@ const MailReader = ({ mail, onBack, onReply, onDelete, onUnread }) => {
     }
   };
   return (
-    <div className="bg-white border border-slate-200" data-testid="mail-reader">
+    <div className={`${CARD} overflow-hidden`} data-testid="mail-reader">
       <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-3 flex-wrap">
         <button onClick={onBack} className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-[#0F172A] transition-colors" data-testid="mail-back-btn">
           <ArrowLeft size={16} /> Volver
@@ -48,14 +50,14 @@ const MailReader = ({ mail, onBack, onReply, onDelete, onUnread }) => {
         <div className="flex items-center gap-2">
           {inbound && (
             <>
-              <button onClick={onReply} data-testid="mail-reply-btn" className="inline-flex items-center gap-2 bg-[#0284C7] hover:bg-[#0EA5E9] text-white font-semibold px-5 py-2 rounded-full text-sm transition-colors">
+              <button onClick={onReply} data-testid="mail-reply-btn" className={BTN_PRIMARY}>
                 <Reply size={15} /> Responder
               </button>
-              <button onClick={toClient} title="Crear ficha de cliente de auditoría" data-testid="mail-to-client-btn" className="p-2 text-slate-400 hover:text-[#0284C7] transition-colors"><UserPlus size={17} /></button>
-              <button onClick={onUnread} title="Marcar como no leído" data-testid="mail-unread-btn" className="p-2 text-slate-400 hover:text-[#0284C7] transition-colors"><MailOpen size={17} /></button>
+              <button onClick={toClient} title="Crear ficha de cliente de auditoría" data-testid="mail-to-client-btn" className={ICON_BTN}><UserPlus size={17} /></button>
+              <button onClick={onUnread} title="Marcar como no leído" data-testid="mail-unread-btn" className={ICON_BTN}><MailOpen size={17} /></button>
             </>
           )}
-          <button onClick={onDelete} title="Eliminar" data-testid="mail-delete-btn" className="p-2 text-slate-400 hover:text-red-600 transition-colors"><Trash2 size={17} /></button>
+          <button onClick={onDelete} title="Eliminar" data-testid="mail-delete-btn" className={ICON_BTN_DANGER}><Trash2 size={17} /></button>
         </div>
       </div>
       <div className="p-6">
@@ -107,6 +109,7 @@ export const AdminMail = ({ onUnreadChange }) => {
   const [open, setOpen] = useState(null);
   const [composing, setComposing] = useState(null);
   const [syncing, setSyncing] = useState(false);
+  const [query, setQuery] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -145,7 +148,7 @@ export const AdminMail = ({ onUnreadChange }) => {
   };
 
   const remove = async () => {
-    if (!window.confirm("¿Eliminar este correo del panel? Esta acción es irreversible.")) return;
+    if (!(await confirmDialog({ title: "¿Eliminar este correo?", description: "Se borrará del panel de forma permanente.", confirmLabel: "Eliminar correo" }))) return;
     try {
       await api.delete(`/admin/mail/${open.id}`);
       toast.success("Correo eliminado");
@@ -186,18 +189,20 @@ export const AdminMail = ({ onUnreadChange }) => {
     </button>
   );
 
+  const shown = (mails || []).filter((m) => matches(query, m.from_address, m.to.join(" "), m.subject, m.preview));
+
   return (
-    <div className="bg-white border border-slate-200" data-testid="admin-mail">
+    <Section data-testid="admin-mail">
       <div className="p-4 flex items-center justify-between gap-3 flex-wrap border-b border-slate-200">
         <div className="flex items-center gap-2">
           {tab("inbox", Inbox, "Recibidos")}
           {tab("sent", Send, "Enviados")}
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={sync} disabled={syncing} data-testid="mail-sync-btn" className="inline-flex items-center gap-2 border border-slate-300 hover:border-[#0284C7] text-slate-700 px-4 py-2 rounded-full text-sm transition-colors disabled:opacity-60">
+          <button onClick={sync} disabled={syncing} data-testid="mail-sync-btn" className={BTN_GHOST}>
             <RefreshCw size={15} className={syncing ? "animate-spin" : ""} /> Sincronizar
           </button>
-          <button onClick={() => setComposing({})} data-testid="mail-compose-btn" className="inline-flex items-center gap-2 bg-[#0284C7] hover:bg-[#0EA5E9] text-white font-semibold px-5 py-2 rounded-full text-sm transition-colors">
+          <button onClick={() => setComposing({})} data-testid="mail-compose-btn" className={BTN_PRIMARY}>
             <PenSquare size={15} /> Redactar
           </button>
         </div>
@@ -209,15 +214,19 @@ export const AdminMail = ({ onUnreadChange }) => {
           Complétalo en Configuración → Correos.
         </p>
       )}
-      {mails === null ? (
-        <div className="flex justify-center py-16"><div className="w-7 h-7 border-2 border-[#0284C7] border-t-transparent rounded-full animate-spin" /></div>
-      ) : mails.length === 0 ? (
-        <p className="p-12 text-center text-sm text-slate-500" data-testid="mail-empty">{folder === "inbox" ? "No hay correos recibidos." : "Aún no has enviado correos."}</p>
+      <div className="px-4 sm:px-5 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center gap-3">
+        <SearchInput value={query} onChange={setQuery} placeholder="Buscar por remitente, destinatario o asunto…" testId="mail-search-input" />
+        <ResultCount shown={shown.length} total={(mails || []).length} noun="correo(s)" />
+      </div>
+      {mails === null ? <LoadingState testId="mail-loading" /> : shown.length === 0 ? (
+        <EmptyState icon={folder === "inbox" ? Inbox : Send} testId="mail-empty"
+          title={mails.length ? "Ningún correo coincide" : folder === "inbox" ? "No hay correos recibidos" : "Aún no has enviado correos"}
+          hint={mails.length ? "Prueba con otra búsqueda." : folder === "inbox" ? "Los correos nuevos llegan solos; también puedes pulsar Sincronizar." : "Usa «Redactar» para enviar el primero."} />
       ) : (
-        <ul className="divide-y divide-slate-200">
-          {mails.map((m) => (
+        <ul className="divide-y divide-slate-100">
+          {shown.map((m) => (
             <li key={m.id}>
-              <button onClick={() => openMail(m.id)} data-testid={`mail-row-${m.id}`} className={`w-full text-left px-6 py-4 hover:bg-slate-50 transition-colors ${!m.read ? "bg-sky-50/60" : ""}`}>
+              <button onClick={() => openMail(m.id)} data-testid={`mail-row-${m.id}`} className={`w-full text-left px-4 sm:px-6 py-4 hover:bg-slate-50 transition-colors ${!m.read ? "bg-sky-50/60" : ""}`}>
                 <div className="flex items-baseline justify-between gap-4">
                   <p className={`text-sm truncate ${!m.read ? "font-bold text-[#0F172A]" : "text-slate-700"}`}>
                     {folder === "inbox" ? m.from_address : `Para: ${m.to.join(", ")}`}
@@ -234,6 +243,6 @@ export const AdminMail = ({ onUnreadChange }) => {
           ))}
         </ul>
       )}
-    </div>
+    </Section>
   );
 };
