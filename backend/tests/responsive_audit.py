@@ -116,7 +116,14 @@ async def run(vp, browser, share_token):
     await step(page, "04_payment_dialog", vp, pay)
     await close_popup(page)
 
-    await page.evaluate("window.scrollTo(0,0)")
+
+    async def back():
+        b = page.locator('[data-testid="chat-back-btn"]')
+        if await b.count() and await b.is_visible():
+            await b.click()
+            await page.wait_for_timeout(400)
+    await back()
+    await check(page, "04b_back_to_list", vp)
     await click(f"case-item-{PAID}")
     await page.wait_for_selector('[data-testid="case-messages"] [data-testid^="case-message-"]', timeout=20000)
     await page.wait_for_timeout(1500)
@@ -194,11 +201,17 @@ async def run(vp, browser, share_token):
         await close_popup(page)
 
     if vp[0] < 1024:
-        await step(page, "30_fullscreen", vp, lambda: click("chat-fullscreen-btn"))
         await page.fill('[data-testid="case-chat-input"]', "Texto largo de prueba para ver cómo se comporta el cuadro de escritura en pantallas pequeñas " * 3)
         await check(page, "31_fullscreen_typing", vp)
         await page.fill('[data-testid="case-chat-input"]', "")
-        await click("chat-fullscreen-btn")
+
+        async def hw_back():
+            await page.go_back()
+            await page.wait_for_timeout(500)
+            assert "/panel" in page.url, page.url
+            assert await page.locator('[data-testid="cases-list"]').is_visible(), "lista no visible"
+            assert not await page.locator('[data-testid="case-chat-panel"]').is_visible(), "chat sigue visible"
+        await step(page, "32_browser_back_to_list", vp, hw_back)
 
     for path, name in [("/asesoria-legal", "40_legal_service"), ("/acceso", "41_auth"), (f"/caso/compartido/{share_token}", "42_shared")]:
         if not share_token and "compartido" in path:

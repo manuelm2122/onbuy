@@ -47,9 +47,31 @@ export const AdminConsulting = ({ openCaseId }) => {
   const creditsBar = clientCase && <CaseCreditsBar selected={selected} onPay={() => setDialog("pay")} />;
   const panelRef = useRef(null);
   const selectedId = selected?.id;
+  const fullRef = useRef(false);
+  const openFull = () => {
+    if (window.innerWidth >= 1024 || fullRef.current) return;
+    fullRef.current = true;
+    window.history.pushState({ caseChat: true }, "");
+    setFull(true);
+  };
   useEffect(() => {
-    if (selectedId) panelRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-  }, [selectedId]);
+    if (!selectedId) return;
+    if (window.innerWidth >= 1024) panelRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    else openFull();
+  }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const onPop = () => {
+      fullRef.current = false;
+      setFull(false);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => {
+    if (!full) return undefined;
+    document.body.classList.add("max-lg:overflow-hidden");
+    return () => document.body.classList.remove("max-lg:overflow-hidden");
+  }, [full]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-4 sm:gap-6 -mx-3 sm:mx-0" data-testid="consulting-panel">
@@ -60,7 +82,7 @@ export const AdminConsulting = ({ openCaseId }) => {
         cases={store.cases}
         selectedId={selected?.id}
         isAdmin={isAdmin}
-        onOpen={store.openCase}
+        onOpen={(id) => { store.openCase(id); openFull(); }}
         onDelete={store.deleteCase}
         onNew={client ? null : () => setDialog("new")}
       />
@@ -68,7 +90,7 @@ export const AdminConsulting = ({ openCaseId }) => {
       {!selected ? (
         <CaseEmptyState isAdmin={isAdmin} />
       ) : (
-        <div ref={panelRef} data-testid="case-chat-panel" className={`bg-[#F8FAFC] border border-slate-200 flex flex-col min-w-0 [overflow-wrap:anywhere] scroll-mt-2 lg:static lg:h-[calc(100dvh-3rem)] lg:min-h-[600px] ${full ? "fixed inset-0 z-40 h-[100dvh]" : "h-[92dvh] min-h-[340px]"}`}>
+        <div ref={panelRef} data-testid="case-chat-panel" className={`bg-[#F8FAFC] border border-slate-200 flex flex-col min-w-0 [overflow-wrap:anywhere] scroll-mt-2 lg:static lg:h-[calc(100dvh-3rem)] lg:min-h-[600px] ${full ? "fixed inset-0 z-40 h-[100dvh] lg:z-auto" : "hidden lg:flex"}`}>
           <CaseHeader
             selected={selected}
             report={report}
@@ -79,8 +101,7 @@ export const AdminConsulting = ({ openCaseId }) => {
             onOrganize={proposals.organize}
             tool={tool}
             setTool={setTool}
-            full={full}
-            onFull={() => setFull(!full)}
+            onBack={() => window.history.back()}
           />
           {hasDetails && (
             <CaseDetails selected={selected} summary={s} credits={clientCase && !mustPay ? selected.credits_left ?? 0 : null}>

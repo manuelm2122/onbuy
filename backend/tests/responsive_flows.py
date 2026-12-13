@@ -356,7 +356,9 @@ async def run(vp, browser):
 
     async def delete_case():
         await esc()
-        await page.evaluate("window.scrollTo(0,0)")
+        if await T("chat-back-btn").is_visible():
+            await T("chat-back-btn").click()
+            await page.wait_for_timeout(400)
         await T(f"delete-case-btn-{cid}").click()
         await T("empty-cases").wait_for(timeout=10000)
     await step("G1_case_deleted", delete_case)

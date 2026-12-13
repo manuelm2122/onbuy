@@ -80,19 +80,19 @@ def _welcome_email_html(name: str) -> str:
     return _email_shell(f"""
         <h2 style="color:#0F172A; font-size:17px; margin:0 0 12px;">¡Bienvenido a OnBuySolutions, {html.escape(name)}!</h2>
         <p style="color:#334155; font-size:13px; line-height:1.6; margin:0 0 16px;">
-          Tu cuenta fue verificada correctamente. Ya puedes empezar a auditar las finanzas de tu condominio
-          con la IA más avanzada de Google:
+          Tu cuenta fue verificada correctamente. Ya puedes consultar tu caso con nuestro agente de
+          asesoría legal y contable:
         </p>
         <table cellpadding="6" cellspacing="0" style="font-size:13px; color:#334155;">
-          <tr><td>1.</td><td>Crea tu primera auditoría desde el panel</td></tr>
-          <tr><td>2.</td><td>Sube tus documentos (facturas, estados de cuenta, recibos)</td></tr>
-          <tr><td>3.</td><td>Recibe tu informe profesional en PDF con valor legal</td></tr>
+          <tr><td valign="top">1.</td><td>Crea tu caso desde el panel y cuenta tu situación con tus propias palabras</td></tr>
+          <tr><td valign="top">2.</td><td>Adjunta tus documentos, fotos o audios (contratos, cartas, boletas, recibos)</td></tr>
+          <tr><td valign="top">3.</td><td>Recibe orientación paso a paso, cálculos, plazos y documentos listos para descargar</td></tr>
         </table>
         <p style="margin:20px 0 0;">
           <a href="https://www.onbuysolutions.com/panel" style="background:#0284C7; color:#ffffff; text-decoration:none; padding:12px 28px; border-radius:999px; font-size:13px; font-weight:bold;">Ir a mi panel</a>
         </p>
         <p style="color:#64748B; font-size:11px; line-height:1.6; margin:20px 0 0;">
-          Recuerda: toda auditoría incluye 1 hora de consultoría legal-contable gratis por Zoom.
+          Todo lo que registres queda guardado en tu expediente para que lo retomes cuando quieras.
         </p>""")
 
 
