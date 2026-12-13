@@ -1,0 +1,26 @@
+{
+  "summary": "Iteration 59 – Tested the new Admin Overview (Fase 3) backend endpoint and the uniformed admin panel sections (Fase 4). Backend 5/5 pytest pass: GET /api/admin/overview returns the exact shape (sales.month/previous, cases, audits, attention{payments_pending,invoices_pending,contacts_unread,mail_unread,complaints_overdue,complaints_due_soon}, activity<=10 desc). 401 unauth, 403 for client confirmed. sales.month.total_usd matches the sum over /api/admin/payments (status=completed, Lima month) and contacts_unread matches /api/admin/contacts. Frontend: overview cards render with values (US$ 47.97, delta +200%, 100 casos, 1 auditoría), card clicks route to pagos/consultoria/auditorias; overview-attention-contacts routes to /panel?s=mensajes&f=unread and the contacts-filter-unread chip has aria-pressed=true. Confirm dialog works on contact-delete (shows confirm-dialog, cancel keeps data). Search + empty states verified across 10 sections (mensajes, pagos, clientes, reclamos, autorizaciones, auditorias, cupones, blog, correos, clientes-auditoria). Mobile (390x844) had no horizontal overflow on resumen/pagos/mensajes/auditorias/cupones/blog. Client role lands on client-panel and cannot access admin overview (403).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Reclamos / Cupones / Correos / Mensajes counter", "issues": ["result-count labels are inconsistent across sections (some show 'N de M item(s)', some only 'N registro(s)' / 'N cupón(es)' / 'N correo(s)' without the total). Minor cosmetic inconsistency with the uniform toolbar spec."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_overview_iter59.py", "/app/test_reports/pytest/iter59_overview.xml"],
+  "action_items": ["(Optional cosmetic) Unify result-count format across sections to 'N de M ...' in reclamos, cupones, correos and clientes-auditoria for consistency with the new kit."],
+  "critical_code_review_comments": [
+    "routes/overview.py is clean and compact (113 lines, async, uses count_documents + aggregation via in-Python sum). No ObjectId leaks; no hardcoded URLs.",
+    "_sales iterates all payments in-Python; acceptable for current volume but could become a hot spot – prefer a Mongo $match+$group aggregate on indexed captured_at.",
+    "Lima timezone handling via fixed -5 offset ignores DST (Peru has none, so fine).",
+    "activity sort uses string compare on ISO 'at' values; works only if all values are ISO-8601 strings – add a defensive datetime parse."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "Admin: admin@onbuysolutions.com / OnBuy2026! · Cliente: cliente.prueba@ejemplo.com / Cliente2026!",
+  "seed_data_creation": "None. No test records created; existing demo data used.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Fase 3 + Fase 4 verified. Confirm dialog smoke-tested on mensajes only (cancel path); other delete entry points (users, payments, authorizations, audits, coupons, blog, mail) share the same ConfirmHost/confirmDialog from /app/frontend/src/components/panel/confirm.jsx – implementation is uniform. If a regression appears, inspect that single file. Backend regression suite at /app/backend/tests/test_overview_iter59.py."
+}

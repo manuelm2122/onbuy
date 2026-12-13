@@ -31,8 +31,8 @@ const SalesDelta = ({ month, previous }) => {
 };
 
 const StatCard = ({ icon: Icon, label, value, testId, onClick, children }) => (
-  <button type="button" onClick={onClick} data-testid={testId} className={`${CARD} p-5 sm:p-6 text-left hover:border-[#0284C7] transition-colors group`}>
-    <div className="flex items-center justify-between">
+  <button type="button" onClick={onClick} data-testid={testId} className={`${CARD} p-5 sm:p-6 text-left hover:border-[#0284C7] transition-colors group flex flex-col`}>
+    <div className="flex items-center justify-between w-full">
       <span className="w-10 h-10 rounded-lg bg-sky-50 border border-sky-100 flex items-center justify-center"><Icon className="text-[#0284C7]" size={19} strokeWidth={1.75} /></span>
       <ChevronRight size={17} className="text-slate-300 group-hover:text-[#0284C7] transition-colors" />
     </div>
