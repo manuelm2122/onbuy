@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, ImagePlus, BookOpenText, FolderUp, Calculator, CalendarClock, ChevronDown, FileStack, Link2, ListChecks, Loader2, MessageSquareText, Sparkles, Wallet, Wrench } from "lucide-react";
+import { Archive, FileSignature, ImagePlus, BookOpenText, FolderUp, Calculator, CalendarClock, ChevronDown, FileStack, Link2, ListChecks, Loader2, MessageSquareText, Sparkles, Wallet, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { downloadFromApi } from "@/lib/download";
@@ -10,6 +10,7 @@ import { CaseFacts } from "@/components/CaseFacts";
 import { CaseLedger } from "@/components/CaseLedger";
 import { CaseBundle } from "@/components/CaseBundle";
 import { CaseUploads } from "@/components/CaseUploads";
+import { CaseTemplates } from "@/components/CaseTemplates";
 import { CaseShare, CaseWhatsappImport } from "@/components/CaseExtras";
 
 const TOOLS = [
@@ -20,6 +21,7 @@ const TOOLS = [
   { key: "checklist", testId: "checklist-btn", icon: ListChecks, label: "Checklist de requisitos", hint: "Qué reunir para tu trámite" },
   { key: "facts", testId: "facts-btn", icon: BookOpenText, label: "Cuaderno de hechos", hint: "Cronología con pruebas" },
   { key: "ledger", testId: "ledger-btn", icon: Wallet, label: "Pagos y deudas", hint: "Saldo al día con comprobantes" },
+  { key: "templates", testId: "templates-btn", icon: FileSignature, label: "Plantillas rellenables", hint: "Carta notarial, requerimiento de pago y reclamo en Word" },
   { key: "bundle", testId: "bundle-btn", icon: FileStack, label: "Expediente para presentar", hint: "Un PDF foliado con anexos" },
   { key: "share", testId: "share-btn", icon: Link2, label: "Compartir con mi abogado", hint: "Enlace de solo lectura, sin cuenta" },
 ];
@@ -89,6 +91,7 @@ export const CaseTools = ({ caseId, onChanged, onOrganize, onImage, active, setA
       <CaseChecklist {...dialog("checklist")} />
       <CaseFacts {...dialog("facts")} onChanged={onChanged} />
       <CaseLedger {...dialog("ledger")} onChanged={onChanged} />
+      <CaseTemplates {...dialog("templates")} />
       <CaseBundle {...dialog("bundle")} />
       <CaseUploads {...dialog("uploads")} onChanged={onChanged} />
       <CaseWhatsappImport {...dialog("whatsapp")} onChanged={onChanged} />

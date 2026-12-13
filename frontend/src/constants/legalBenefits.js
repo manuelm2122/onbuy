@@ -35,6 +35,7 @@ export const LEGAL_BENEFITS = [
     "Checklist de requisitos por trámite",
     "Cuaderno de hechos que se convierte en tu relación de hechos",
     "Registro de pagos y deudas con comprobantes y saldo al día",
+    "Plantillas rellenables: carta notarial, requerimiento de pago y reclamo que se llenan con los datos de tu expediente y se descargan en Word",
     "Expediente listo para presentar: un PDF foliado con índice y anexos numerados",
   ] },
 ];

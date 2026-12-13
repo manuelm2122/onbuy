@@ -410,3 +410,13 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Informe final: sección «IMÁGENES Y ESQUEMAS DEL EXPEDIENTE» con todas las imágenes generadas (`_consulting_pdf` entiende `![título](caso:stored_name)`, reduce a JPEG 1600 px).
 - Expediente para presentar: casilla `bundle-images-checkbox` «Incluir las imágenes generadas (N) como anexos»; origen «Imagen generada por IA» en `_evidence`.
 - Corrección real verificada por API (Universal Key) y por script con API key de Google; el envío desde la interfaz no se ejecutó de punta a punta (solo abrir/cancelar). Vertex sin probar.
+
+## 2026-12-13 — Plantillas rellenables en Word (prueba propia con curl y captura en 1920 y 390 px; sin agente de pruebas)
+- Herramientas → "Plantillas rellenables" (templates-btn): carta notarial, requerimiento de pago y reclamo al proveedor. Sin IA, sin créditos.
+- Backend: case_templates.py (catálogo FIELDS/TEMPLATES, texto y Word con python-docx; lo vacío sale como línea para llenar a mano; monto en letras) y routes/case_templates.py: GET /api/cases/{id}/templates (plantillas + valores + from_case) y POST /api/cases/{id}/templates/{key}/docx (devuelve el .docx al vuelo, no guarda archivo en disco).
+- Datos del expediente: nombre/DNI-RUC/correo del dueño del caso (users.billing), saldo y moneda de Pagos y deudas, hechos del Cuaderno de hechos, título del caso como asunto. Lo que el usuario edita se guarda en cases.template_data (compartido entre las tres plantillas; la fecha no se guarda).
+- Permisos: dueño del caso o admin (404 caso ajeno, 401 sin sesión, 402 caso sin habilitar al descargar).
+- Frontend: components/CaseTemplates.jsx; textos en legalBenefits.js y prompt del asistente web.
+- Los textos legales (art. 1333 Código Civil, art. 24 Ley 29571 con 15 días hábiles) no fueron revisados por un abogado.
+- Almacenamiento: el usuario confirmó de nuevo que los archivos se quedan en el disco del VPS (no migrar a object storage).
+- Pendiente: P1 plazos al calendario (.ics); P2 directorio de partes y contactos (alimentaría estas plantillas); P3 imagen dentro de documentos.
