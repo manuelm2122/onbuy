@@ -95,7 +95,7 @@ async def generate(case_doc: dict, user: dict, prompt: str, title: str = "", req
     )
     safe = re.sub(r'[\\/:*?"<>|\r\n\t]+', " ", title).strip()[:80]
     content = f"**{title}**\n\n{'Imagen corregida según tu pedido.' if base else 'Imagen generada con los datos de tu caso.'}" if title else ((text or "").strip() or "Imagen generada según lo solicitado.")
-    result = await db.case_messages.insert_one({
+    message = {
         "case_id": case_id,
         "role": "assistant",
         "usage": {"credits": 0 if is_admin else credits, "image": True},
@@ -103,8 +103,8 @@ async def generate(case_doc: dict, user: dict, prompt: str, title: str = "", req
         "attachments": [{"filename": f"{safe or 'imagen_generada'}{ext}", "stored_name": stored_name, "mime_type": mime,
                          "size": (case_dir / stored_name).stat().st_size, "kind": "generated"}],
         "created_at": _now(),
-    })
-    message = await db.case_messages.find_one({"_id": result.inserted_id})
+    }
+    await db.case_messages.insert_one(message)
     return message
 
 

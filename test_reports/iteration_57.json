@@ -1,0 +1,26 @@
+{
+  "summary": "Iteration 57 — verified the two new image features: (1) 'Corregir imagen' in the chat (API + UI), (2) 'Expediente para presentar' with generated images, plus (3) final report PDF with 'IMÁGENES Y ESQUEMAS DEL EXPEDIENTE' section. Backend: 6/6 pytest cases green in test_image_fix_and_bundle.py. One real final-report generation was triggered (first run, ~45s) and reused. No extra image corrections generated (preserved AI budget). Frontend: for case 6afb9a5604adc342b31291a0 (TEST deuda) the 6 assistant messages that carry a generated image show fix-image-btn-{id} and NO export-pdf/export-word for the same message; clicking opens the form with input, cost note ('La corrección crea una imagen nueva y gasta 13 créditos de tu chat. La imagen anterior se conserva.'), submit and cancel buttons; cancel closes without charges. In Herramientas → Expediente, the checkbox 'Incluir las imágenes generadas (6) como anexos' appears, toggles all 6 generated-image rows, and updates the 'Anexos (X de Y seleccionados)' counter (0/8 → 6/8 → 0/8).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_image_fix_and_bundle.py",
+    "/app/test_reports/pytest/iter57_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "backend/case_images.py:58-65 — resolución de 'base' valida que la imagen exista como attachment kind='generated' en algún case_messages del caso Y que el archivo físico esté en disco; si falta cualquiera de los dos lanza ImageError('La imagen que quieres corregir ya no está en el caso.') que consulting.py:816 traduce a 503. Correcto: cubre tanto 'noexiste.png' como stored_name de un upload (kind='upload').",
+    "consulting.py:811 llama _get_case que para rol 'cliente' valida owner_email y devuelve 404 si no coincide — así corregir imagen de un caso ajeno devuelve 404 antes de llegar a ImageError. Verificado.",
+    "CaseMessage.jsx:127 — la lógica !picture evita renderizar ExportButtons cuando el mensaje del asistente contiene una imagen generada, cumpliendo el requisito de ocultar PDF/Word para ese mensaje. ImageFix recibe isAdmin y oculta el cost-note si es admin (ImageFix.jsx:47).",
+    "CaseBundle.jsx:73-75,104-108 — la casilla 'Incluir las imágenes generadas (N) como anexos' solo se renderiza si pictures.length>0; al togglear, marca/desmarca únicamente los files con origin==='Imagen generada por IA'. No aparece en casos sin imágenes.",
+    "case_images.generate (case_images.py:58-65) pasa la imagen base como FileContentWithMimeType y arma un prompt de corrección que conserva lo demás; el título resultante añade ' (corregida)' si no existía. El $inc de créditos se hace dentro del mismo flujo (línea ~90+) y admin queda exento, como en flujos previos.",
+    "consulting.generate_final_report (consulting.py:819-898) persiste final_report en el documento del caso (no en case_messages), así que para localizar el PDF hay que leer case.final_report.stored_name — importante para futuros tests. GET /api/cases/{id}/files/{stored} ya resuelve el nombre humano para ese archivo (línea 918)."
+  ],
+  "updated_files": ["/app/backend/tests/test_image_fix_and_bundle.py"],
+  "success_rate": {"backend": "100% (6/6)", "frontend": "100%"},
+  "test_credentials": "cliente.prueba@ejemplo.com / Cliente2026!, admin@onbuysolutions.com / OnBuy2026!",
+  "seed_data_creation": "Se generó UNA vez el informe final para el caso 6afb9a5604adc342b31291a0 (TEST deuda) usando POST /api/cases/{id}/final-report; el PDF (<6MB) contiene el encabezado 'IMÁGENES Y ESQUEMAS DEL EXPEDIENTE' y >=6 imágenes embebidas. No se generaron imágenes nuevas (respeta el presupuesto). No se modificó ningún ajuste; image_credits sigue en 13.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Caso TEST deuda (6afb9a5604adc342b31291a0, owner cliente.prueba@ejemplo.com) ahora tiene final_report persistido en case.final_report.stored_name. Tiene 6 imágenes generadas (incluyendo 1 '(corregida)' creada por el agente principal en la iteración anterior). GET /api/cases/{id} devuelve {case:{...}, messages:[...]}; el credits_used actualizado estaba en 265/875 antes de los tests y el test de 503 (base inválida) no modificó ese valor. Para probar 404 ajeno se usó el caso admin 6b119b6f121f9379809dd22d. El endpoint real para abrir un caso en la UI es /panel + click en case-item-{id} (no existe ruta /panel/caso/:id).",
+  "rca of the issue": "N/A — la implementación cumple los requisitos del brief sin bugs visibles."
+}
