@@ -21,7 +21,7 @@ import { useNavigate } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/AuthContext";
 import { api, BACKEND_URL, formatApiErrorDetail } from "@/lib/api";
-import { StatusBadge, PaymentBadge } from "@/pages/Panel";
+import { StatusBadge, PaymentBadge } from "@/components/panel/badges";
 
 const CATEGORY_LABELS = {
   factura: "Factura / Comprobante",
@@ -211,7 +211,7 @@ export default function AuditDetail() {
       </header>
 
       <main className="max-w-7xl mx-auto px-6 lg:px-10 py-10">
-        <Link to="/panel" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-[#0284C7] transition-colors" data-testid="back-to-panel-link">
+        <Link to="/panel?s=auditorias" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-[#0284C7] transition-colors" data-testid="back-to-panel-link">
           <ArrowLeft size={16} /> Volver al panel
         </Link>
 
