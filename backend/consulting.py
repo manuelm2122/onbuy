@@ -60,7 +60,6 @@ def _ai_failure(error: Exception, is_admin: bool) -> str:
     if is_admin:
         return f"\n\n[ERROR] {AI_ERROR} Detalle: {' '.join(detail.split())[:200]}"
     return f"\n\n[ERROR] {AI_ERROR}"
-IMAGE_MODEL = "gemini-3.1-flash-image-preview"
 HISTORY_MESSAGES = 24
 HISTORY_CHARS = 12000
 MAX_REREAD_FILES = 5
@@ -789,19 +788,26 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         case_dir = cases_dir / case_id
         case_dir.mkdir(exist_ok=True)
         cfg = await get_app_settings()
-        chat = build_chat(
-            cfg,
-            session_id=f"caseimg-{case_id}-{uuid.uuid4().hex[:8]}",
-            system_message="Eres un generador de imágenes profesionales para consultoría legal y contable en Perú.",
-            model=IMAGE_MODEL,
-        ).with_params(modalities=["image", "text"])
-        try:
-            text, images = await chat.send_message_multimodal_response(UserMessage(text=data.prompt))
-        except Exception as e:
-            logger.error(f"Error generando imagen: {e}")
-            raise HTTPException(status_code=502, detail="No se pudo generar la imagen. Inténtalo de nuevo en unos segundos.")
+        text, images = "", []
+        for attempt in range(2):
+            try:
+                text, images = await build_chat(
+                    cfg,
+                    session_id=f"caseimg-{case_id}-{uuid.uuid4().hex[:8]}",
+                    system_message="Eres un generador de imágenes profesionales para consultoría legal y contable en Perú. Responde siempre con una imagen.",
+                    model=cfg["image_model"],
+                ).with_params(modalities=["image", "text"]).send_message_multimodal_response(UserMessage(text=data.prompt))
+            except Exception as e:
+                logger.error(f"Error generando imagen con {cfg['image_model']}: {e}")
+                detail = "No se pudo generar la imagen. Inténtalo de nuevo en unos segundos."
+                if user.get("role") == "admin":
+                    detail = f"No se pudo generar la imagen con el modelo «{cfg['image_model']}». Revisa el modelo de imágenes en Ajustes. Detalle: {str(e)[:300]}"
+                raise HTTPException(status_code=503, detail=detail)
+            if images:
+                break
+            logger.warning(f"Imagen: {cfg['image_model']} no devolvió imagen (intento {attempt + 1})")
         if not images:
-            raise HTTPException(status_code=502, detail="El modelo no devolvió ninguna imagen. Reformula el prompt.")
+            raise HTTPException(status_code=503, detail="El modelo no devolvió ninguna imagen. Describe con más detalle lo que quieres ver e inténtalo otra vez.")
         img = images[0]
         ext = ".png" if "png" in (img.get("mime_type") or "image/png") else ".jpg"
         stored_name = f"{uuid.uuid4().hex}{ext}"

@@ -102,6 +102,7 @@ SETTINGS_DEFAULTS = {
     "ai_model": "gemini-4-neon",
     "memory_model": "gemini-3.1-flash-lite",
     "audit_model": "gemini-4-carbon",
+    "image_model": "gemini-3.1-flash-image-preview",
     "price_small": 1100.0,
     "price_medium": 2100.0,
     "contact_email": "contacto@onbuysolutions.com",

@@ -102,7 +102,7 @@ class LlmChat:
         return self
 
     def with_params(self, **kwargs):
-        self.vertex = kwargs
+        self.vertex.update(kwargs)
         return self
 
     def with_tools(self, tools):
@@ -179,8 +179,9 @@ class LlmChat:
             location = self.vertex.get("vertex_location") or "us-central1"
             if not project:
                 raise RuntimeError("vertex_project vacio")
+            host = "aiplatform.googleapis.com" if location == "global" else f"{location}-aiplatform.googleapis.com"
             url = (
-                f"https://{location}-aiplatform.googleapis.com/v1/projects/{project}"
+                f"https://{host}/v1/projects/{project}"
                 f"/locations/{location}/publishers/google/models/{self.model}:{method}"
             )
             return url, {"Authorization": f"Bearer {token}"}, None
@@ -214,7 +215,7 @@ class LlmChat:
                 texts.append(p["text"])
             inline = p.get("inlineData") or p.get("inline_data")
             if inline and inline.get("data"):
-                images.append(inline["data"])
+                images.append({"mime_type": inline.get("mimeType") or inline.get("mime_type") or "image/png", "data": inline["data"]})
         meta = data.get("usageMetadata") or {}
         grounding = candidates[0].get("groundingMetadata") or {}
         usage = Usage(
@@ -243,6 +244,10 @@ class LlmChat:
         parts = self._parts_from_message(message)
         url, headers, params = self._headers_and_url("generateContent")
         body = self._body(parts)
+        # los modelos de imagen no siempre aceptan systemInstruction: va dentro del mensaje
+        system = body.pop("systemInstruction", None)
+        if system:
+            body["contents"][-1]["parts"].insert(0, {"text": system["parts"][0]["text"]})
         body["generationConfig"] = {"responseModalities": ["TEXT", "IMAGE"]}
         async with httpx.AsyncClient(timeout=180) as client:
             r = await client.post(url, params=params, headers=headers, json=body)
