@@ -8,7 +8,7 @@ export const BlogCard = ({ post, dark = false }) => {
     <Link
       to={`/blog/${post.slug}`}
       data-testid={`blog-card-${post.slug}`}
-      className={`group flex flex-col border transition-colors ${
+      className={`group flex flex-col rounded-2xl overflow-hidden border transition-colors ${
         dark ? "border-slate-800 bg-slate-900/40 hover:border-[#0EA5E9]" : "border-slate-200 bg-white hover:border-[#0284C7]"
       }`}
     >

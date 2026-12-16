@@ -15,6 +15,7 @@ import {
   Video,
 } from "lucide-react";
 import { FaqSection } from "@/components/FaqSection";
+import { OtherServicesMenu } from "@/components/OtherServices";
 import { SiteFooter } from "@/components/SiteFooter";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { ContactSection } from "@/components/ContactSection";
@@ -89,25 +90,29 @@ export default function Landing() {
     <div className="bg-[#020617] text-slate-100 min-h-screen">
       {/* NAV */}
       <nav className="glass-nav fixed top-0 inset-x-0 z-50" data-testid="landing-nav">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10 h-16 flex items-center justify-between">
-          <Link to="/" onClick={() => window.scrollTo(0, 0)} className="font-heading font-black text-xl tracking-tight" data-testid="nav-logo">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-2">
+          <Link to="/" onClick={() => window.scrollTo(0, 0)} className="font-heading font-black text-base sm:text-xl tracking-tight" data-testid="nav-logo">
             OnBuy<span className="text-[#0EA5E9]">Solutions</span>
           </Link>
-          <div className="hidden md:flex items-center gap-8 text-sm text-slate-300">
-            <Link to="/" className="hover:text-white transition-colors" data-testid="nav-link-inicio">Todos los servicios</Link>
+          <div className="hidden lg:flex items-center gap-5 xl:gap-7 text-sm text-slate-300">
+            <Link to="/" className="hover:text-white transition-colors" data-testid="nav-link-inicio">Inicio</Link>
             <a href="#como-funciona" className="hover:text-white transition-colors" data-testid="nav-link-como-funciona">Cómo funciona</a>
             <a href="#servicios" className="hover:text-white transition-colors" data-testid="nav-link-servicios">Servicios</a>
             <a href="#precios" className="hover:text-white transition-colors" data-testid="nav-link-precios">Cotización</a>
             <a href="#faq" className="hover:text-white transition-colors" data-testid="nav-link-faq">FAQ</a>
             <a href="#contacto" className="hover:text-white transition-colors" data-testid="nav-link-contacto">Contacto</a>
           </div>
-          <a
-            href="#contacto"
-            data-testid="nav-quote-btn"
-            className="bg-[#0284C7] hover:bg-[#0EA5E9] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition-colors"
-          >
-            Solicitar cotización
-          </a>
+          <div className="flex items-center gap-2">
+            <OtherServicesMenu exclude="auditorias" compact />
+            <a
+              href="#contacto"
+              data-testid="nav-quote-btn"
+              className="bg-[#0284C7] hover:bg-[#0EA5E9] text-white text-sm font-semibold px-4 sm:px-5 py-2.5 rounded-full transition-colors whitespace-nowrap"
+            >
+              <span className="sm:hidden">Cotizar</span>
+              <span className="hidden sm:inline">Solicitar cotización</span>
+            </a>
+          </div>
         </div>
       </nav>
 

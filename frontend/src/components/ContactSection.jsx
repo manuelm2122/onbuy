@@ -4,7 +4,7 @@ import { api, formatApiErrorDetail } from "@/lib/api";
 import { SERVICES } from "@/constants/services";
 
 const field =
-  "w-full bg-slate-900 border border-slate-700 focus:border-[#0EA5E9] outline-none text-white px-5 py-4 text-sm transition-colors";
+  "w-full bg-slate-900 border border-slate-700 focus:border-[#0EA5E9] outline-none rounded-xl text-white px-5 py-4 text-sm transition-colors";
 
 export const ContactSection = ({ defaultService = "", heading = "Hablemos de tu proyecto" }) => {
   const empty = { name: "", email: "", phone: "", message: "", service: defaultService };

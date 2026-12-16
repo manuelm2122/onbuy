@@ -1,7 +1,7 @@
 import "@/App.css";
 import "@/dark-theme.css";
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
@@ -10,7 +10,6 @@ import { ChatWidget } from "@/components/ChatWidget";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 const Landing = lazy(() => import("@/pages/Landing"));
-const LegalService = lazy(() => import("@/pages/LegalService"));
 const Blog = lazy(() => import("@/pages/Blog"));
 const BlogPost = lazy(() => import("@/pages/BlogPost"));
 const AuthPage = lazy(() => import("@/pages/AuthPage"));
@@ -39,6 +38,11 @@ const Protected = ({ children }) => {
   return children;
 };
 
+const LegalRedirect = () => {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: "/", search, hash }} replace />;
+};
+
 const ThemedToaster = () => {
   const { theme } = useTheme();
   return <Toaster position="top-right" richColors theme={theme} />;
@@ -54,7 +58,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/auditorias-condominios" element={<Landing />} />
-          <Route path="/asesoria-legal" element={<LegalService />} />
+          <Route path="/asesoria-legal" element={<LegalRedirect />} />
           <Route path="/blog" element={<Blog />} />
           <Route path="/blog/:slug" element={<BlogPost />} />
           <Route path="/acceso" element={<AuthPage />} />

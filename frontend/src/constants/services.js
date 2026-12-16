@@ -2,12 +2,13 @@ import { Building2, Scale, UtensilsCrossed, BedDouble, Store } from "lucide-reac
 
 const IMG = "https://static.prod-images.emergentagent.com/jobs/ce98ddb4-55cd-4f9c-a6a9-cb2cc7509471/images";
 
-export const HOME_HERO_IMG = `${IMG}/02331550e24d597916726cf079d3bda49d1b0262a92629f9b098e91507ac2415.jpeg`;
 export const LEGAL_HERO_IMG = `${IMG}/d65472c77fb5f72d5d7c6e7146310eea4dc6be0a8812c5fec0695c4e8ca37a92.jpeg`;
 
 export const SERVICES = [
   {
     key: "auditorias",
+    name: "Auditorías con IA para condominios",
+    blurb: "Informe profesional de las cuentas de tu edificio",
     icon: Building2,
     tag: "Inteligencia artificial",
     title: "Auditorías con IA para condominios",
@@ -19,16 +20,20 @@ export const SERVICES = [
   },
   {
     key: "legal",
+    name: "Asesoría legal y contable con IA",
+    blurb: "Tu caso ordenado, con escritos y cálculos exactos",
     icon: Scale,
     tag: "Legal y contable",
     title: "Asesoría legal y contable especializada",
     desc: "Los modelos de IA más avanzados del mercado en un expediente digital que guarda y cruza tus archivos, hace seguimiento a tu caso y redacta tus documentos: desalojos, denuncias, pensión de alimentos y más.",
-    href: "/asesoria-legal",
+    href: "/",
     cta: "Ver el servicio",
     image: LEGAL_HERO_IMG,
   },
   {
     key: "restaurantes",
+    name: "Gusto Peruano",
+    blurb: "Menús QR y webs para restaurantes",
     icon: UtensilsCrossed,
     tag: "Gusto Peruano",
     title: "Menús digitales y páginas premium para restaurantes",
@@ -40,6 +45,8 @@ export const SERVICES = [
   },
   {
     key: "hoteles",
+    name: "Hoteles QR",
+    blurb: "Menús QR, Modo Tienda y webs para hoteles",
     icon: BedDouble,
     tag: "Hoteles QR",
     title: "Menús digitales y páginas premium para hoteles",
@@ -51,6 +58,8 @@ export const SERVICES = [
   },
   {
     key: "tiendas",
+    name: "Tienda Fácil QR",
+    blurb: "Catálogos digitales QR para tiendas",
     icon: Store,
     tag: "Tienda Fácil QR",
     title: "Catálogos digitales QR para tiendas pequeñas",
