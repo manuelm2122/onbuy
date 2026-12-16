@@ -139,7 +139,7 @@ export const FaqSection = () => {
           peruana vigente.
         </p>
 
-        <div className="mt-12 divide-y divide-slate-800 border-y border-slate-800">
+        <div className="mt-12 divide-y divide-white/10 rounded-2xl border border-white/10 bg-white/[0.03] px-5 sm:px-7">
           {FAQS.map((item, i) => (
             <div key={i} data-testid={`faq-item-${i}`}>
               <button

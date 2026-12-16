@@ -455,3 +455,11 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 ## 2026-12-16 — Título de pestaña por página
 - App.js: componente PageTitle (tabla TITLES por prefijo de ruta) fija document.title en cada navegación; BlogPost.jsx pone el título del artículo. Probado con navegador en 10 rutas públicas (sin agente de pruebas). /panel = «Mi panel | OnBuySolutions» (no comprobado con sesión).
 - Sigue pendiente: descripción/og por página (el HTML inicial es el mismo para todas), og:image, CTA fijo en móvil, páginas por tipo de caso, modernizar auditorías.
+
+## 2026-12-16 — Landing de auditorías modernizada (/auditorias-condominios)
+- `pages/Landing.jsx` (360 → 27 líneas) + `components/audit/`: AuditNav (ahora con menú hamburguesa en móvil: nav-menu-btn, nav-mobile-menu), AuditHero, AuditShowcase (mockup en React con pestañas Hallazgos / Conciliación / Informe PDF, datos ficticios del "Condominio Los Álamos" de los archivos de ejemplo), AuditSections (AuditSteps, AuditFeatures en bento, AuditLegal, AuditQuote + banner CTA).
+- Mismo estilo del inicio (Glow, tarjetas redondeadas, transición oscura→clara). Textos comerciales sin cambios; se quitó la foto de fondo del hero y las 3 cifras (100% / 8 / 24/7), reemplazadas por una barra de confianza.
+- FaqSection: acordeón dentro de tarjeta redondeada.
+- Verificado solo con capturas propias (1920 y 390 px, sin desborde horizontal); sin testing agent.
+- DESCARTADO por el usuario: páginas por tipo de caso (se solapan con el blog).
+- Pendiente: og:image y Open Graph por ruta, botón fijo "Probar gratis" en celular, plazos a .ics, directorio de partes, imagen IA en documentos.
