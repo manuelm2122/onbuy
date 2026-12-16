@@ -435,3 +435,12 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Sin cambios de comportamiento: Consultoría (chat), Rendimiento, Documentos y Redes (solo estilo de tarjeta). Dentro de la ficha de cliente de auditoría (components/audits/*) siguen los window.confirm nativos.
 - Probado: endpoint y permisos, Inicio y enlaces, buscadores y vacíos en 10 secciones, confirmación (cancelar en Mensajes; aceptar en Blog), móvil 390 px sin desborde. NO probado uno por uno: aceptar la confirmación en Usuarios, Pagos, Autorizaciones, Auditorías, Cupones y Correos (mismo componente); filas de atención de pagos/boletas/reclamos (no había datos pendientes).
 - Pendientes: P1 plazos al calendario (.ics); P2 directorio de partes; P3 imagen dentro de documentos.
+
+## 2026-12-16 — Páginas públicas: el inicio es la Asesoría Legal y Contable con IA (iteración 60: interfaz 100 %)
+- `/` (pages/Home.jsx) compone components/home/*: Hero (split, showcase con 3 capturas y 3 especialidades), Pillars (4 pilares en pestañas, testid legal-benefits), CasesGrid (8 casos), HowItWorks (4 pasos + 6 tarjetas comprobables + 3 «Así se usa»), LegalComparison (6 filas + botón para ver las 12), Pricing + CreditsSummary (precios de /api/public/settings), LegalFaq (4 preguntas), blog, Ecosystem, contacto, footer. PromoBanner justo bajo la barra.
+- `/asesoria-legal` redirige a `/` conservando query y hash (App.js LegalRedirect). pages/LegalService.jsx eliminado. services.js: legal.href = "/", campos name/blurb.
+- components/OtherServices.jsx: OtherServicesMenu (botón «Otros Servicios» + desplegable), OtherServicesCard (móvil), Ecosystem. SiteNav: Cómo funciona, Casos, Comparativa, Precios, Blog. Landing de auditorías: «Inicio» + mismo menú (con la asesoría legal en lugar de auditorías).
+- Eliminados testimonios y cifras de ejemplo. AuthPage: nuevo subtítulo de registro. index.html: título y descripción legales.
+- Decidido sin consultar (formulario bloqueado por el linter): redirección en vez de página duplicada; testimonios quitados del todo.
+- El agente de pruebas borró 22 mensajes de contacto con prefijo TEST_ (datos de prueba de iteraciones anteriores).
+- Pendientes: P1 plazos al calendario (.ics); P2 directorio de partes; P3 imagen dentro de documentos.

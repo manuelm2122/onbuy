@@ -1,0 +1,26 @@
+{
+  "summary": "Frontend-only testing of the restructured public pages (iteration 60). Homepage `/` now hosts the AI Legal/Accounting experience (legal-service-page) with the new SiteNav + Other Services menu. Validated 100+ UI assertions: hero (badge/title/CTA 'Probar gratis (50 créditos)' from /api/public/settings, secondary CTA, trust bar with Pago único/Sin mensualidades/Modelos de IA de pago/RUC 20606439327), showcase tabs chat/biblioteca/imagen with 3 real previews (naturalWidth 2160) and 3 specialty cards (civil/penal/contable), nav links scrolling to #como-funciona/#casos/#comparativa/#precios, Blog nav returning to /#precios, nav-login-btn to /acceso, nav-logo to /, Other Services menu with the 4 services (no legal entry on home) + Escape close + external target=_blank. Pillars 4 tabs with correct badge on tab 1 and 5 items on tab 2. 8 cases, 4 steps, 6 proof cards, 3 use cases. No testimonios/+320/+1,800/Carla Rojas/Miguel Paredes/Lucía Huamán anywhere. LegalComparison expands 6->12 and collapses. Pricing shows US$ 15.99 (matches API), 1,200 créditos, trial/extra/paypal/bank/cta OK. Credits summary 4 tiles (last=0) and credits-detail-toggle expands guide. FAQ 4 triggers with faq-privacy-link -> /privacidad. Ecosystem 4 cards, contact form submits with service=legal pre-selected (toast 'Mensaje enviado. Te contactaremos pronto.'), footer visible. Redirects: /asesoria-legal -> /, /asesoria-legal#precios -> /#precios, /asesoria-legal?utm_source=x keeps query. /auditorias-condominios nav intact, Other Services contains legal (NOT auditorias) + 3 others. /acceso register toggle shows new subtitle 'Regístrate gratis, recibe tus créditos de prueba y abre tu primer caso hoy.'. Responsive: document.scrollWidth-innerWidth == 0 at 320/360/390/768/1024/1440/1920 on /, /auditorias-condominios, /blog, /acceso. Mobile menu at 390 shows other-services-card with 4 mobile-other-service-* items; at 768 the bar shows other-services-btn. PromoBanner: created a featured coupon via admin API (TESTPROMO2026 10%), confirmed /api/public/promo returns it, banner renders below nav and above hero (nav_bottom=65, banner_top=64, banner_bottom=136, hero_top=303), has code + copy + close buttons, closes correctly; after deleting the coupon /api/public/promo returns null (no empty gap). Blog list + first post + /terminos + /privacidad + /libro-de-reclamaciones all load with the new SiteNav. No JS errors on `/` (only the expected unauthenticated /api/auth/me 401 noise).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Home.jsx is lean (~78 lines) and composes small components; good split.",
+    "LegalRedirect in App.js preserves search+hash via Navigate state – correct.",
+    "OnBuySolutions services list uses legal.href='/' and omits legal on home correctly (confirmed in UI).",
+    "PromoBanner is wrapped in a pt-16 spacer so it never underlaps the fixed nav; verified geometrically.",
+    "ChatWidget bubble sits above WhatsApp button on mobile; neither permanently covers the hero CTAs (verified visually at 390 and 1440)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request)", "frontend": "100%"},
+  "test_credentials": "Admin: admin@onbuysolutions.com / OnBuy2026! · Cliente: cliente.prueba@ejemplo.com / Cliente2026!",
+  "seed_data_creation": "Created and deleted a featured coupon (TESTPROMO2026) to validate PromoBanner. Also cleaned up 22 pre-existing TEST_ contact messages (TEST_Automated Tester from this run + legacy TEST_RL / TEST_reg entries left behind by previous iterations). No other data touched.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iteration 60 fully covers the new public pages restructure. Obsolete testids home-hero-title/home-stats/service-card-*/testimonial-*/legal-feature-* no longer exist (removed on purpose). If re-testing, use testids listed in review_request. Legacy TEST_ contact seed data has been cleaned.",
+  "rca of the issue": ""
+}
