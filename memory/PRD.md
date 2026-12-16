@@ -451,3 +451,7 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Pillars: la sección clara sube con esquinas redondeadas sobre el hero; título «Cuatro pilares, un solo pago».
 - index.html: título «OnBuySolutions — Asesoría Legal y Contable con IA | Perú» + Open Graph/Twitter (sin og:image todavía). manifest: acceso directo a «/».
 - Sugerencias pendientes de aprobar: imagen para compartir (og:image), título propio por página, CTA fijo en móvil, páginas por tipo de caso, modernizar la página de auditorías.
+
+## 2026-12-16 — Título de pestaña por página
+- App.js: componente PageTitle (tabla TITLES por prefijo de ruta) fija document.title en cada navegación; BlogPost.jsx pone el título del artículo. Probado con navegador en 10 rutas públicas (sin agente de pruebas). /panel = «Mi panel | OnBuySolutions» (no comprobado con sesión).
+- Sigue pendiente: descripción/og por página (el HTML inicial es el mismo para todas), og:image, CTA fijo en móvil, páginas por tipo de caso, modernizar auditorías.

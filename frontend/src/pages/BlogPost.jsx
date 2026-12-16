@@ -39,6 +39,10 @@ export default function BlogPost() {
     api.get(`/blog/${slug}`).then(({ data }) => setPost(data)).catch(() => setMissing(true));
   }, [slug]);
 
+  useEffect(() => {
+    if (post?.title) document.title = `${post.title} | OnBuySolutions`;
+  }, [post]);
+
   const svc = serviceByKey(post?.service);
 
   return (

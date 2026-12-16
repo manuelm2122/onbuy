@@ -1,6 +1,6 @@
 import "@/App.css";
 import "@/dark-theme.css";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
@@ -48,11 +48,35 @@ const ThemedToaster = () => {
   return <Toaster position="top-right" richColors theme={theme} />;
 };
 
+const SITE = "OnBuySolutions";
+const TITLES = [
+  ["/auditorias-condominios", "Auditorías con IA para condominios"],
+  ["/blog", "Blog legal y contable"],
+  ["/acceso", "Acceso a tu cuenta"],
+  ["/terminos", "Términos y condiciones"],
+  ["/privacidad", "Política de privacidad"],
+  ["/uso-ia", "Uso de inteligencia artificial"],
+  ["/libro-de-reclamaciones", "Libro de reclamaciones"],
+  ["/auditoria/datos", "Datos para tu auditoría"],
+  ["/caso/compartido", "Caso compartido"],
+  ["/panel", "Mi panel"],
+];
+
+const PageTitle = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const match = TITLES.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+    document.title = match ? `${match[1]} | ${SITE}` : `${SITE} — Asesoría Legal y Contable con IA | Perú`;
+  }, [pathname]);
+  return null;
+};
+
 function App() {
   return (
     <ThemeProvider>
     <AuthProvider>
       <BrowserRouter>
+        <PageTitle />
         <ErrorBoundary>
         <Suspense fallback={<PageLoader />}>
         <Routes>
