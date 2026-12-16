@@ -444,3 +444,10 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Decidido sin consultar (formulario bloqueado por el linter): redirección en vez de página duplicada; testimonios quitados del todo.
 - El agente de pruebas borró 22 mensajes de contacto con prefijo TEST_ (datos de prueba de iteraciones anteriores).
 - Pendientes: P1 plazos al calendario (.ics); P2 directorio de partes; P3 imagen dentro de documentos.
+
+## 2026-12-16 — Correcciones del inicio (iteración 61: interfaz 100 %)
+- Hero: components/home/HeroShowcase.jsx sustituye las capturas antiguas por un mockup en React (caso laboral ilustrativo, 3 pestañas). Las imágenes /previews/*.jpg ya no se usan en el inicio.
+- ChatWidget: el aviso «¿Tienes alguna duda?» va a la izquierda del botón del chat (ya no tapa WhatsApp).
+- Pillars: la sección clara sube con esquinas redondeadas sobre el hero; título «Cuatro pilares, un solo pago».
+- index.html: título «OnBuySolutions — Asesoría Legal y Contable con IA | Perú» + Open Graph/Twitter (sin og:image todavía). manifest: acceso directo a «/».
+- Sugerencias pendientes de aprobar: imagen para compartir (og:image), título propio por página, CTA fijo en móvil, páginas por tipo de caso, modernizar la página de auditorías.

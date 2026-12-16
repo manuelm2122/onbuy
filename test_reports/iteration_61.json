@@ -1,0 +1,22 @@
+{
+  "summary": "Frontend-only verification of 4 bug fixes on OnBuySolutions home (/). BUG1 (hero mockup rebuilt in React) PASS: hero-showcase has 0 <img>, no 'Panel de auditorías' / 'condominios' text, all three tabs (chat/biblioteca/imagen) render exact expected content — mock-case-route, mock-client-message (boletas-de-pago.pdf), mock-agent-message with 'Agente legal · Perú' + green badge 'Cita verificada · Art. 30 D.S. 003-97-TR', mock-chat-actions chips Descargar PDF/Word editable/Verificar citas, mock-library-list with 3 docs and correct extensions, mock-facts with WhatsApp + Audio 01:24 (0 créditos), mock-calculator with CTS/Vac/Grat trunca + Total S/ 2,583.33. hero-shot-caption updates per tab. hero-area-civil/penal/contable visible. Responsive check at 320/360/390/768/1024/1440/1920 px: documentElement.scrollWidth - innerWidth == 0 and no monitored element overflows; all 3 tabs clickable at 320px. BUG2 (teaser position) PASS: chat-teaser appears after a few seconds, does NOT intersect whatsapp-widget nor chat-launcher-btn at 320/390/768/1440 px, left >= 0 at all widths, chat-teaser-open/close work; verified on /, /auditorias-condominios and /blog. BUG3 (hero → benefits transition) PASS: legal-benefits has border-top-left/right-radius 48px and marginTop -40px overlapping the hero, heading is 'Cuatro pilares, un solo pago', subtitle mentions US$ 15.99, 4 pillar-tab-0..3 present, 0 legal-benefit-group-* and 0 legal-feature-* (no duplicate lists), home-ecosystem and legal-faq (4 preguntas) still present, clicking legal-hero-secondary navigates to /#beneficios and heading stays visible (top=152, not covered by fixed nav). BUG4 (meta tags) PASS after frontend restart: title / og:title / twitter:title = 'OnBuySolutions — Asesoría Legal y Contable con IA | Perú', og:type=website, og:site_name=OnBuySolutions, og:locale=es_PE, og:description present, 'Auditorías de Condominios con IA' absent from HTML. Same title on /, /blog, /auditorias-condominios. Regression: legal-hero-cta href=/acceso, nav 'Otros Servicios' dropdown opens, /asesoria-legal redirects to /, no console/page errors on /.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Dev-server caching: CRA webpack-dev-server was serving a stale /public/index.html (old title 'con IA en Perú' and no og/twitter meta). After `supervisorctl restart frontend` the correct HTML (title '| Perú' + full OG/Twitter set) is served. If the main agent edits public/index.html, a frontend restart is required — index.html changes are NOT picked up by HMR. Consider documenting this or triggering an auto-restart on public/ edits."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "100%"},
+  "test_credentials": "not used (frontend-only visual/DOM checks on public home)",
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "All 4 fixes from iteration_61 verified. If meta tag / <title> issues reappear during testing, first run `sudo supervisorctl restart frontend` and recheck curl of /, since CRA doesn't hot-reload public/index.html. Chat teaser appears only after a few seconds and is gated by storage key 'obs-assistant-teaser-seen' — clear localStorage AND sessionStorage, reload, then wait ~5-10s. Teaser/WhatsApp/launcher geometry checked with getBoundingClientRect at 320/390/768/1440.",
+  "rca of the issue": "User-visible mismatch of document.title ('con IA en Perú' instead of '| Perú') and missing OG/Twitter meta was a CRA dev-server stale-cache of public/index.html. Source file was already correct. Resolution: `sudo supervisorctl restart frontend`. Code changes in HeroShowcase.jsx, Hero.jsx, Pillars.jsx and ChatWidget.jsx all behave per spec."
+}

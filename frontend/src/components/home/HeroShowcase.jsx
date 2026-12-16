@@ -15,15 +15,15 @@ const ChatMock = () => (
   <div className="space-y-3">
     <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3" data-testid="mock-case-route">
       <p className="text-[10px] tracking-[0.18em] uppercase font-semibold text-slate-500">Ruta del caso · Conflicto laboral</p>
-      <ol className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold">
+      <ol className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
         {ROUTE.map(([name, state], i) => (
-          <li key={name} className="flex items-center gap-1.5 min-w-0">
-            {i > 0 && <span className="w-3 sm:w-6 h-px bg-white/15 shrink-0" />}
-            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 truncate ${
+          <li key={name} className="flex items-center gap-1.5">
+            {i > 0 && <span className="hidden sm:block w-5 h-px bg-white/15 shrink-0" />}
+            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 whitespace-nowrap ${
               state === "here" ? "bg-[#0284C7] text-white" : state === "done" ? "bg-[#10B981]/15 text-emerald-300" : "bg-white/5 text-slate-500"}`}>
               {state === "done" && <CheckCircle2 size={11} />}
               {state === "here" && <MapPin size={11} />}
-              <span className="truncate">{state === "here" ? `${name} · estás aquí` : name}</span>
+              {state === "here" ? `${name} · estás aquí` : name}
             </span>
           </li>
         ))}
@@ -142,7 +142,7 @@ export const HeroShowcase = () => {
     <div className="relative" data-testid="hero-showcase">
       <Glow className="-inset-10 sm:-inset-16" />
       <div className="relative rounded-2xl border border-white/10 bg-[#0B1220] shadow-2xl shadow-black/50 overflow-hidden">
-        <div className="flex items-center gap-3 px-3 sm:px-4 py-2.5 border-b border-white/10">
+        <div className="flex items-center gap-3 px-2 sm:px-4 py-2.5 border-b border-white/10">
           <div className="hidden sm:flex items-center gap-1.5 shrink-0">
             <span className="w-2.5 h-2.5 rounded-full bg-slate-600" />
             <span className="w-2.5 h-2.5 rounded-full bg-slate-600" />
@@ -151,7 +151,7 @@ export const HeroShowcase = () => {
           <div role="tablist" aria-label="Vistas del sistema" className="flex gap-1 overflow-x-auto min-w-0">
             {SHOTS.map((s, i) => (
               <button key={s.key} role="tab" aria-selected={i === active} onClick={() => setActive(i)} data-testid={`hero-shot-tab-${s.key}`}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${i === active ? "bg-[#0284C7] text-white" : "text-slate-400 hover:text-white hover:bg-white/5"}`}>
+                className={`px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${i === active ? "bg-[#0284C7] text-white" : "text-slate-400 hover:text-white hover:bg-white/5"}`}>
                 {s.label}
               </button>
             ))}
