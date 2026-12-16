@@ -41,7 +41,7 @@ export const ChatWidget = () => {
     <>
       <AnimatePresence>{open && <ChatPanel chat={chat} onClose={() => setOpen(false)} />}</AnimatePresence>
       {!open && (
-        <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3" data-testid="chat-widget">
+        <div className="fixed bottom-6 right-6 z-50" data-testid="chat-widget">
           <AnimatePresence>
             {teaser && (
               <motion.div
@@ -50,7 +50,7 @@ export const ChatWidget = () => {
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
                 transition={{ duration: 0.25 }}
                 data-testid="chat-teaser"
-                className="relative max-w-[240px] bg-white text-[#0F172A] rounded-2xl rounded-br-md shadow-xl shadow-black/30 border border-slate-200 pl-4 pr-9 py-3"
+                className="absolute bottom-0 right-full mr-3 w-[min(240px,calc(100vw-7.5rem))] bg-white text-[#0F172A] rounded-2xl rounded-br-md shadow-xl shadow-black/30 border border-slate-200 pl-4 pr-9 py-3"
               >
                 <button onClick={openChat} className="text-left text-sm leading-snug" data-testid="chat-teaser-open">
                   <b className="font-heading">¿Tienes alguna duda?</b>

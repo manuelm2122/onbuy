@@ -16,6 +16,6 @@
   ],
   "shortcuts": [
     { "name": "Mis casos", "url": "/panel", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Asesoría legal", "url": "/asesoria-legal", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Asesoría legal", "url": "/", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ]
 }
