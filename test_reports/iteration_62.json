@@ -1,0 +1,30 @@
+{
+  "summary": "Iteration 62 — créditos globales por usuario (users.credits_total/used/paid), ajuste manual admin, cupones, aviso de saldo bajo y OG image. Backend: 26/26 PASS en /app/backend/tests/test_iteration62_global_credits.py. Cubierto: dos casos nuevos muestran credits_left=50 y 'prueba' compartidos; oferta inicial plan='chat' 1200; POST /api/payments/manual + admin approve suma 1200 al saldo (todos los casos a autorizada y credits_left=1250); caso nuevo nace autorizado; oferta posterior plan='extra' 600; segunda solicitud manual pendiente → 400. Admin: GET /api/admin/users incluye credits_left y paid (admin credits_left=null); POST /api/admin/users/{id}/credits suma (+100→1350), resta excesiva→400, delta=0→400, reason<3→422, admin target→400, inexistente→404, no admin→403; GET credits devuelve adjustments[] con delta/reason/balance_after/admin_email/created_at más reciente primero; añadir créditos NO pone paid=True. Cupones: 20% rebaja; cupón inválido→400; first_purchase_only con applies_to='chat' rechazado tras compra; applies_to='extra' rechazado en primera compra; cupón 100% + bonus_credits vía POST /api/payments/free activa y suma créditos al saldo global (>=1250 con chat+bonus), max_uses_per_user=1 bloquea el segundo canje, redemptions y uses incrementan correctamente. PayPal: GET /api/payments/config responde 503 controlado (preview sin credenciales); POST /api/payments/create-order responde 503 controlado. notify_low_balance (unit con monkeypatch): no envía si paid=False o saldo>=150; con paid=True y <150 envía una vez, marca low_balance_notified=True y NO reenvía; si send_email devuelve 'skipped' la marca queda False y reintenta; add_credits resetea la marca a False. OG: index.html servido por el preview incluye og:image=https://www.onbuysolutions.com/og-image.jpg, og:image:width=1200, og:image:height=630, twitter:card=summary_large_image; GET /og-image.jpg devuelve 200 image/jpeg con dimensiones 1200x630 reales. Frontend admin (desktop 1920 + móvil 390): AdminUsers tabla incluye columna 'Saldo'; user-credits-btn con user-credits-{id}; admin row muestra '—'; abrir credit-adjust-dialog, sumar 100 con motivo cierra el diálogo con toast y actualiza fila (590→690); historial muestra ajustes; restar más del saldo mantiene abierto el diálogo y no cambia el saldo (toast error 400); restauré el saldo original (590) del cliente.prueba. Mobile 390: diálogo cabe (w=347.7, margen 21.15 a cada lado, scrollW=0). Frontend cliente: /panel → Consultoría muestra credits-balance-value=590 y quota bar; dado que el cliente tiene >150 créditos y paid=True el botón de recarga/pago NO se muestra (comportamiento intencional de CaseCreditsBar: sólo aparece si !paid || low). El diálogo de pago/cupón se validó indirectamente mediante backend.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration62_global_credits.py",
+    "/app/test_reports/pytest/iter62.xml"
+  ],
+  "action_items": [
+    "El preview sigue mostrando entradas 'leftover' de pruebas anteriores en admin (TEST Wallet User, Cliente Test, uno con payload que parece XSS 'b>x</b><a href=http://evil>click</a>') — no son de esta iteración pero conviene limpiarlos y confirmar sanitización de nombre al mostrar en AdminUsers.jsx."
+  ],
+  "critical_code_review_comments": [
+    "AdminUsers.jsx: renderiza u.name directamente — revisar que React escapa HTML (lo hace por defecto), pero si algún día se usa dangerouslySetInnerHTML con ese campo habría XSS. Entradas de prueba antiguas sugieren historial de tests con nombres con HTML.",
+    "credits.notify_low_balance: si send_email lanza excepción (no 'sent' ni 'skipped' ni 'failed') la marca low_balance_notified quedaría True. Aceptable porque send_email captura todo y devuelve 'failed', pero vale la pena un try/except explícito en notify_low_balance.",
+    "payments.resolve_manual_payment: usa db.payments.find_one_and_update sin filtrar previamente por ObjectId válido — el try/except Exception alrededor devuelve 404 genérico, correcto.",
+    "AdminUsers.jsx columna 'Saldo' muestra 0 para clientes sin créditos pero el chip 'Sin compra' deja claro el estado; OK.",
+    "CRA dev-server NO hace hot-reload de public/index.html: cada vez que se modifique og tags etc., hay que `supervisorctl restart frontend`. Sugerir doc o script."
+  ],
+  "updated_files": ["/app/backend/tests/test_iteration62_global_credits.py"],
+  "success_rate": {"backend": "100% (26/26)", "frontend": "100% admin flow; cliente parcial (botón de recarga no aplica a cliente.prueba por tener >150 créditos — comportamiento esperado)"},
+  "test_credentials": "Admin admin@onbuysolutions.com / OnBuy2026!, Cliente cliente.prueba@ejemplo.com / Cliente2026! (saldo restaurado a 590 al finalizar)",
+  "seed_data_creation": "Usuarios TEST creados y eliminados vía fixture (pymongo sync). El fixture limpió coupon_redemptions, payments, credit_adjustments y users de los test users. Cupones creados eliminados vía DELETE /api/admin/coupons/{id}.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Pytest usa pymongo síncrono (MongoClient) para preparar/limpiar DB y asyncio.set_event_loop(_motor_loop) + run_async() sólo para invocar credits.notify_low_balance (que usa motor). Para forzar login tras un insert en DB directo: email DEBE ir en minúsculas (routes/auth.login hace lower()). Para probar el PaymentDialog del cliente desde el navegador se necesita un user con paid=True y credits_left<=150 (crear uno, ajustar vía /api/admin/users/{id}/credits + flag paid). CRA no recarga public/index.html — si tocas og tags, `sudo supervisorctl restart frontend`."
+}
