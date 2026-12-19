@@ -8,7 +8,7 @@ from bson import ObjectId
 from core import db, logger, UPLOAD_DIR, get_app_settings
 from ai_engine import build_chat
 from gemini_chat import UserMessage, FileContentWithMimeType
-from credits import credits_left
+from credits import credits_left, with_wallet, charge_wallet
 import case_memory
 
 MARK_RE = re.compile(r"<<<IMAGEN_(PEDIDA|SUGERIDA):\s*(.*?)>>>", re.DOTALL)
@@ -93,6 +93,7 @@ async def generate(case_doc: dict, user: dict, prompt: str, title: str = "", req
         {"_id": case_doc["_id"]},
         {"$inc": {"spent_usd": round(credits * float(cfg["credit_usd"]), 6), "credits_used": 0 if is_admin else credits}, "$set": {"updated_at": _now()}},
     )
+    await charge_wallet(case_doc, 0 if is_admin else credits)
     safe = re.sub(r'[\\/:*?"<>|\r\n\t]+', " ", title).strip()[:80]
     content = f"**{title}**\n\n{'Imagen corregida según tu pedido.' if base else 'Imagen generada con los datos de tu caso.'}" if title else ((text or "").strip() or "Imagen generada según lo solicitado.")
     message = {
@@ -118,7 +119,7 @@ def clean(raw: dict):
 
 async def _auto(case_id: str, proposal_id, user: dict):
     try:
-        case_doc = await db.cases.find_one({"_id": ObjectId(case_id)})
+        case_doc = await with_wallet(await db.cases.find_one({"_id": ObjectId(case_id)}))
         p = await db.case_proposals.find_one({"_id": proposal_id})
         msg = await generate(case_doc, user, p["data"]["prompt"], p["data"]["title"])
         await db.case_proposals.update_one({"_id": proposal_id}, {"$set": {"status": "aplicada", "undo": {"id": str(msg["_id"])}}})
@@ -136,7 +137,7 @@ async def from_chat(case_id: str, message_id: str, mode: str, body: str, user: d
     asked = mode == "PEDIDA"
     if not asked and await db.case_proposals.find_one({"case_id": case_id, "kind": "imagen", "status": "pendiente"}):
         return
-    case_doc = await db.cases.find_one({"_id": ObjectId(case_id)})
+    case_doc = await with_wallet(await db.cases.find_one({"_id": ObjectId(case_id)}))
     if asked and user.get("role") != "admin" and credits_left(case_doc) <= 0:
         asked = False
     res = await db.case_proposals.insert_one({

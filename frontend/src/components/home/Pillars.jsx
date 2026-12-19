@@ -57,7 +57,7 @@ export const Pillars = ({ priceLabel }) => {
     <section id="beneficios" className="relative -mt-10 rounded-t-[2rem] sm:rounded-t-[3rem] bg-[#F8FAFC] text-[#0F172A] pt-16 pb-20 lg:pt-20 lg:pb-28 scroll-mt-10 shadow-[0_-24px_60px_-20px_rgba(14,165,233,0.25)]" data-testid="legal-benefits">
       <div className={WRAP}>
         <SectionHead eyebrow="Qué incluye" title="Cuatro pilares, un solo pago">
-          {`Todo esto recibes al habilitar tu chat por ${priceLabel}. Elige un pilar para ver el detalle.`}
+          {`Todo esto recibes con tu compra de créditos por ${priceLabel}. Elige un pilar para ver el detalle.`}
         </SectionHead>
         <div role="tablist" aria-label="Pilares del servicio" className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
           {PILLARS.map((x, i) => (

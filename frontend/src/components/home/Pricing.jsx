@@ -3,13 +3,13 @@ import { ArrowRight, Banknote, CheckCircle2, ChevronDown, CreditCard, Gift, Plus
 import { CreditsGuide } from "@/components/CreditsGuide";
 import { BTN_MAIN, CARD_DARK, CARD_LIGHT, Glow, SectionHead, WRAP, nf } from "@/components/home/ui";
 
-const INCLUDED = ["Los 4 pilares completos", "Herramientas del expediente a 0 créditos", "Documentos en PDF y Word", "Sigues en el mismo caso al recargar"];
+const INCLUDED = ["Los 4 pilares completos", "Herramientas del expediente a 0 créditos", "Documentos en PDF y Word", "Un solo saldo para todos tus casos"];
 
 export const Pricing = ({ cfg, priceLabel }) => {
   const extraPrice = `US$ ${Number(cfg.price_extra_usd).toFixed(2)}`;
   const side = [
     cfg.trial_credits > 0 && [Gift, "Prueba gratis", `${cfg.trial_credits} créditos al crear tu cuenta, sin tarjeta.`, "pricing-trial"],
-    [PlusCircle, "¿Necesitas más?", `${nf(cfg.extra_credits)} créditos adicionales por ${extraPrice}, en el mismo caso.`, "pricing-extra"],
+    [PlusCircle, "¿Necesitas más?", `${nf(cfg.extra_credits)} créditos adicionales por ${extraPrice}, que se suman a tu saldo.`, "pricing-extra"],
     [CreditCard, "PayPal", "Activación inmediata.", "pricing-paypal"],
     [Banknote, "Depósito o transferencia", "En soles o dólares, con CCI desde cualquier banco o billetera. Se activa al confirmar tu abono.", "pricing-bank"],
   ].filter(Boolean);
@@ -17,10 +17,10 @@ export const Pricing = ({ cfg, priceLabel }) => {
     <section id="precios" className="relative overflow-hidden bg-[#020617] py-20 lg:py-28 scroll-mt-16" data-testid="legal-pricing">
       <Glow className="w-[680px] h-[680px] -top-60 left-1/4 opacity-60" />
       <div className={`${WRAP} relative`}>
-        <SectionHead dark eyebrow="Precios" title="Un pago único por caso. Sin mensualidades." />
+        <SectionHead dark eyebrow="Precios" title="Un pago único, para todos tus casos. Sin mensualidades." />
         <div className="mt-12 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-4">
           <div className="rounded-2xl border border-[#0EA5E9]/40 bg-gradient-to-b from-[#0EA5E9]/10 to-transparent p-6 sm:p-8 flex flex-col">
-            <p className="text-xs tracking-[0.2em] uppercase font-semibold text-sky-300">Chat habilitado</p>
+            <p className="text-xs tracking-[0.2em] uppercase font-semibold text-sky-300">Créditos para tus casos</p>
             <p className="mt-4 font-heading font-black text-5xl sm:text-6xl text-white" data-testid="legal-price">{priceLabel}</p>
             <p className="mt-2 text-sm text-slate-300" data-testid="legal-price-credits">Pago único · {nf(cfg.chat_credits)} créditos de uso del agente</p>
             <ul className="mt-6 space-y-2.5 flex-1">

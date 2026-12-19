@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from core import db, get_app_settings, logger
+from credits import with_wallet
 from security import get_current_user, rate_limit
 from ai_engine import build_chat
 from gemini_chat import UserMessage, TextDelta, StreamDone
@@ -52,12 +53,12 @@ async def _get_case(case_id: str, user: dict) -> dict:
     case_doc = await db.cases.find_one({"_id": ObjectId(case_id)}) if ObjectId.is_valid(case_id) else None
     if not case_doc or (user.get("role") != "admin" and case_doc.get("user_id") != user["_id"]):
         raise HTTPException(status_code=404, detail="Caso no encontrado")
-    return case_doc
+    return await with_wallet(case_doc)
 
 
 def _require_enabled(case_doc: dict, user: dict):
     if user.get("role") != "admin" and case_doc.get("payment_status") not in ("autorizada", "prueba"):
-        raise HTTPException(status_code=402, detail="Habilita este chat para usar las herramientas del expediente.")
+        raise HTTPException(status_code=402, detail="Habilita tu cuenta para usar las herramientas del expediente.")
 
 
 def _valid_date(value: str) -> str:
@@ -125,7 +126,7 @@ async def run_calculation(case_id: str, data: CalculationInput, user: dict = Dep
 
 def _require_paid(case_doc: dict, user: dict):
     if user.get("role") != "admin" and case_doc.get("payment_status") != "autorizada":
-        raise HTTPException(status_code=402, detail="Los plazos con recordatorio por correo están disponibles al habilitar el chat de este caso.")
+        raise HTTPException(status_code=402, detail="Los plazos con recordatorio por correo están disponibles desde tu primera compra de créditos.")
 
 
 # ---------- LÍNEA DE TIEMPO ----------

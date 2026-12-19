@@ -9,6 +9,7 @@ from fastapi import FastAPI, APIRouter
 from fastapi.responses import JSONResponse
 from starlette.middleware.cors import CORSMiddleware
 
+from credits import migrate_wallets
 from security import hash_password, verify_password, get_current_user
 from consulting import create_consulting_router
 from routes.auth import router as auth_router
@@ -121,6 +122,7 @@ async def startup():
         {"$set": {"models_v2": True, "ai_model": "gemini-4-neon", "ai_price_in_usd": 3.0, "ai_price_out_usd": 15.0}},
     )
     await migrate_to_credits(await get_app_settings())
+    await migrate_wallets()
 
 
 async def migrate_to_credits(cfg: dict):

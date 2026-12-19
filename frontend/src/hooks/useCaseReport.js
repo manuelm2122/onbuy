@@ -28,7 +28,7 @@ export const useCaseReport = ({ selected, setSelected, isAdmin, openCase, loadCa
 
   const confirmReport = () =>
     isAdmin ||
-    window.confirm("Generar el informe final consume créditos de este chat (más que un mensaje normal, según el tamaño del expediente), porque la IA relee el caso. ¿Generarlo ahora?");
+    window.confirm("Generar el informe final consume créditos de tu saldo (más que un mensaje normal, según el tamaño del expediente), porque la IA relee el caso. ¿Generarlo ahora?");
 
   const onReportClick = async () => {
     if (generating) return;

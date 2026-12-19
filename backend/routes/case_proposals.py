@@ -68,7 +68,7 @@ async def _apply(case_doc: dict, user: dict, p: dict):
     if p["kind"] == "plazo":
         _require_paid(case_doc, user)
     if p["kind"] == "imagen" and user.get("role") != "admin" and credits_left(case_doc) <= 0:
-        raise HTTPException(status_code=402, detail="No te quedan créditos en este chat. Agrega un paquete adicional para generar la imagen.")
+        raise HTTPException(status_code=402, detail="No te quedan créditos. Agrega un paquete adicional para generar la imagen.")
     claimed = await db.case_proposals.update_one({"_id": p["_id"], "status": "pendiente"}, {"$set": {"status": "aplicando"}})
     if not claimed.modified_count:
         return

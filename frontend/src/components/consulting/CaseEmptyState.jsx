@@ -12,7 +12,7 @@ export const CaseEmptyState = ({ isAdmin }) => (
     </p>
     {!isAdmin && (
       <ul className="mt-6 text-left space-y-2 max-w-md" data-testid="panel-benefits">
-        <li className="text-[11px] tracking-[0.15em] uppercase text-[#0284C7] font-semibold">Incluido al habilitar tu chat</li>
+        <li className="text-[11px] tracking-[0.15em] uppercase text-[#0284C7] font-semibold">Incluido con tu compra de créditos</li>
         {LEGAL_BENEFITS_SHORT.map((b) => (
           <li key={b} className="flex items-start gap-2 text-xs text-slate-600 leading-relaxed">
             <CheckCircle2 size={13} className="text-[#0284C7] shrink-0 mt-0.5" /> {b}

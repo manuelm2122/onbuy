@@ -278,10 +278,6 @@ def reread_tokens(case_id: str, files: List[dict]) -> int:
 async def purge_case(case_id: str) -> int:
     for collection in (db.case_events, db.case_ledger, db.case_facts, db.case_files, db.case_proposals, db.case_shares):
         await collection.delete_many({"case_id": case_id})
-    await db.payments.update_many(
-        {"item_id": case_id, "status": "pending_manual"},
-        {"$set": {"status": "rejected", "resolved_by": "caso eliminado", "captured_at": datetime.now(timezone.utc).isoformat()}},
-    )
     shutil.rmtree(CASES_DIR / case_id, ignore_errors=True)
     deleted = await db.case_messages.delete_many({"case_id": case_id})
     await db.cases.delete_one({"_id": ObjectId(case_id)})

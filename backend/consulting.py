@@ -19,7 +19,7 @@ from ai_engine import build_chat
 import case_memory
 import case_agent
 import case_routes
-from credits import usage_cost, credits_for, credits_left, check_upload_cap
+from credits import usage_cost, credits_for, credits_left, check_upload_cap, with_wallet, with_wallets, charge_wallet
 import case_images
 
 from gemini_chat import UserMessage, FileContentWithMimeType, TextDelta, StreamDone
@@ -349,7 +349,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             raise HTTPException(status_code=404, detail="Caso no encontrado")
         if not _is_admin(user) and case_doc.get("user_id") != user["_id"]:
             raise HTTPException(status_code=404, detail="Caso no encontrado")
-        return case_doc
+        return await with_wallet(case_doc)
 
     def _require_usable(case_doc: dict, user: dict, need_paid: bool = False):
         if _is_admin(user):
@@ -358,12 +358,12 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         paid = case_doc.get("payment_status") == "autorizada"
         if not paid and (need_paid or left <= 0):
             raise HTTPException(status_code=402, detail={
-                "msg": "Este chat aún no está habilitado. Actívalo para seguir consultando con el agente.",
+                "msg": "Tu cuenta aún no tiene créditos habilitados. Actívalos para seguir consultando con el agente.",
                 "error_code": "CASE_NOT_PAID",
             })
         if left <= 0:
             raise HTTPException(status_code=402, detail={
-                "msg": "Usaste todos los créditos de este chat. Agrega un paquete adicional para continuar en el mismo caso.",
+                "msg": "Usaste todos tus créditos. Agrega un paquete adicional para continuar con tus casos.",
                 "error_code": "QUOTA_EXHAUSTED",
             })
 
@@ -372,10 +372,12 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             return 0
         billable = cost_usd if billable_usd is None else min(billable_usd, cost_usd)
         credits = 0 if _is_admin(user) else credits_for(billable, await get_app_settings())
-        await db.cases.update_one(
+        case_doc = await db.cases.find_one_and_update(
             {"_id": ObjectId(case_id)},
             {"$inc": {"spent_usd": round(cost_usd, 6), "credits_used": credits, "reread_usd": round(cost_usd - billable, 6)}},
+            projection={"user_id": 1, "owner_role": 1},
         )
+        await charge_wallet(case_doc, credits)
         return credits
 
     def _usage(cfg: dict, usage) -> dict:
@@ -428,7 +430,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                 "files": {"$sum": {"$cond": [{"$gt": [{"$size": {"$ifNull": ["$attachments", []]}}, 0]}, 1, 0]}},
             }},
         ]).to_list(len(case_ids) or 1)
-        pending = await db.payments.distinct("item_id", {"item_id": {"$in": case_ids}, "status": "pending_manual"})
+        pending = await db.payments.distinct("user_id", {"status": "pending_manual"})
         return {"counts": {r["_id"]: r for r in rows}, "pending": set(pending)}
 
     async def _serialize_case(c: dict, stats: dict = None) -> dict:
@@ -456,7 +458,8 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             "credits_limit": None if is_admin_case else int(c.get("credits_limit", 0) or 0),
             "credits_used": None if is_admin_case else int(c.get("credits_used", 0) or 0),
             "credits_left": None if is_admin_case else credits_left(c),
-            "pending_manual": False if is_admin_case else cid in stats["pending"],
+            "case_credits_used": None if is_admin_case else int(c.get("case_credits_used", 0) or 0),
+            "pending_manual": False if is_admin_case else c.get("user_id") in stats["pending"],
             "case_type": c.get("case_type"),
             "route": case_routes.route_out(c),
         }
@@ -469,7 +472,8 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         if not admin:
             cfg = await get_app_settings()
             claimed = await db.users.find_one_and_update(
-                {"_id": ObjectId(user["_id"]), "trial_used": {"$ne": True}}, {"$set": {"trial_used": True}}
+                {"_id": ObjectId(user["_id"]), "trial_used": {"$ne": True}},
+                {"$set": {"trial_used": True}, "$inc": {"credits_total": int(cfg["trial_credits"])}},
             )
             trial = int(cfg["trial_credits"]) if claimed else 0
         doc = {
@@ -482,7 +486,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             "payment_status": "autorizada" if admin else ("prueba" if trial else "pendiente_pago"),
             "budget_usd": None if admin else 0.0,
             "spent_usd": 0.0,
-            "credits_limit": trial,
+            "credits_limit": 0,
             "credits_used": 0,
             "created_at": now,
             "updated_at": now,
@@ -501,7 +505,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                 "case_id": str(result.inserted_id), "role": "assistant", "content": case_routes.welcome(data.case_type),
                 "attachments": [], "kind": "welcome", "created_at": now,
             })
-        return await _serialize_case(doc)
+        return await _serialize_case(await with_wallet(doc))
 
     @router.get("/clients")
     async def search_clients(q: str = "", user: dict = Depends(get_current_user)):
@@ -539,7 +543,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             query = {"$or": [{"user_id": user["_id"]}, {"user_id": None}]}
         docs = await db.cases.find(query, {"ficha": 0, "memoria": 0, "checklist": 0}).sort("updated_at", -1).to_list(500)
         stats = await _case_stats([str(c["_id"]) for c in docs])
-        return [await _serialize_case(c, stats) for c in docs]
+        return [await _serialize_case(c, stats) for c in await with_wallets(docs)]
 
     @router.get("/{case_id}")
     async def get_case(case_id: str, before: Optional[str] = None, limit: int = PAGE_MESSAGES, user: dict = Depends(get_current_user)):
@@ -585,7 +589,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
     ):
         case_doc = await _get_case(case_id, user)
         if not _is_admin(user) and case_doc.get("payment_status") not in ("autorizada", "prueba"):
-            raise HTTPException(status_code=402, detail="Habilita este chat para subir archivos al expediente.")
+            raise HTTPException(status_code=402, detail="Habilita tu cuenta para subir archivos al expediente.")
         att = await _save_upload(case_doc, user, file)
         now = datetime.now(timezone.utc).isoformat()
         await db.case_messages.update_one(

@@ -463,3 +463,12 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Verificado solo con capturas propias (1920 y 390 px, sin desborde horizontal); sin testing agent.
 - DESCARTADO por el usuario: páginas por tipo de caso (se solapan con el blog).
 - Pendiente: og:image y Open Graph por ruta, botón fijo "Probar gratis" en celular, plazos a .ics, directorio de partes, imagen IA en documentos.
+
+## 2026-12-19 — Créditos globales por cliente (saldo único para todos sus casos)
+- Decisiones del usuario: los créditos ya asignados a casos se suman al saldo global; primera compra = paquete completo (price_chat_usd / chat_credits), después solo recargas (price_extra_usd / extra_credits); las funciones de "caso pagado" (informe final, plazos con alertas, tope de archivos pagado) se desbloquean en todos los casos tras la primera compra; la prueba gratis también es global.
+- Saldo en `users`: `credits_total` (otorgados), `credits_used`, `paid` (compró al menos una vez). `cases.credits_used` queda como consumo de ese caso (se expone como `case_credits_used`); `cases.credits_limit` y `cases.payment_status` ya no se usan para clientes.
+- `credits.py`: `with_wallet` / `with_wallets` superponen el saldo del dueño sobre el caso al leerlo (credits_limit, credits_used, payment_status = autorizada | prueba | pendiente_pago), así el resto del código no cambió; `charge_wallet` descuenta del dueño; `migrate_wallets` (arranque y tras restaurar backup; solo usuarios sin `credits_total`) suma lo que quedaba en cada caso.
+- Aplicado en: consulting._get_case/_charge/listado/create_case (la prueba se suma al saldo), case_tools._get_case (lo usan records, extras, templates, proposals), case_images, payments (oferta según `user.paid`, compra acredita al usuario, un solo pago manual pendiente por cliente), case_memory.purge_case (borrar un caso ya no rechaza el pago manual pendiente ni quita saldo).
+- Frontend: saldo en la cabecera de la lista de casos (`credits-balance`), textos de CaseCreditsBar, PaymentDialog, Pricing, LegalFaq, Pillars, configuración y cupones; prompt del asistente web.
+- Probado con backend/tests/manual_wallet.py (20/20, incluye un chat real y la migración) y una captura del panel del cliente. NO probado: PayPal real, diálogo de pago en la UI tras el cambio, cupones con el saldo global. Los tests antiguos que esperan créditos por caso están obsoletos.
+- Nota: el tope de archivos sigue siendo por caso; los pagos siguen guardando el caso desde el que se compró (`item_id`) solo como referencia.

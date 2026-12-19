@@ -1,7 +1,7 @@
-import { Scale, Plus, Trash2, Loader2, FolderOpen, Lock } from "lucide-react";
+import { Scale, Plus, Trash2, Loader2, FolderOpen, Lock, Coins } from "lucide-react";
 import { STATUS_META, fmtDate } from "@/components/consulting/caseMeta";
 
-const unpaidLabel = (c) => (c.pending_manual ? "Pago en verificación" : c.credits_left > 0 ? "Prueba gratis" : "Por habilitar");
+const unpaidLabel = (c) => (c.pending_manual ? "Pago en verificación" : c.credits_left > 0 ? "Prueba gratis" : "Sin créditos");
 
 const CaseItem = ({ c, active, isAdmin, onOpen, onDelete }) => (
   <div
@@ -45,6 +45,17 @@ const CaseItem = ({ c, active, isAdmin, onOpen, onDelete }) => (
   </div>
 );
 
+const Balance = ({ cases }) => {
+  const own = cases?.find((c) => !c.is_admin_case);
+  if (!own) return null;
+  return (
+    <p className="px-4 py-2.5 border-b border-slate-100 bg-sky-50 text-xs text-slate-700 flex items-center gap-2" data-testid="credits-balance">
+      <Coins size={14} className="text-[#0284C7] shrink-0" />
+      <span><b className="text-[#0F172A]" data-testid="credits-balance-value">{own.credits_left}</b> créditos disponibles · sirven para todos los casos</span>
+    </p>
+  );
+};
+
 export const CaseList = ({ cases, selectedId, isAdmin, onOpen, onDelete, onNew, client }) => (
   <div className="bg-white border border-slate-200 flex flex-col lg:max-h-none lg:h-[calc(100dvh-3rem)] lg:min-h-[600px]">
     <div className="p-4 border-b border-slate-100 flex items-center justify-between">
@@ -59,6 +70,7 @@ export const CaseList = ({ cases, selectedId, isAdmin, onOpen, onDelete, onNew, 
         <Plus size={14} /> Nuevo caso
       </button>}
     </div>
+    {(!isAdmin || client) && <Balance cases={cases} />}
     <div className="flex-1 overflow-y-auto" data-testid="cases-list">
       {!cases ? (
         <div className="p-8 flex justify-center">

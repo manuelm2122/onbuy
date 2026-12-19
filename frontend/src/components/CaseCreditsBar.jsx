@@ -15,16 +15,16 @@ export const CaseCreditsBar = ({ selected, onPay }) => {
         ? "bg-amber-50 border-amber-100 text-amber-800"
         : "bg-white border-slate-200 text-slate-600";
   const text = selected.pending_manual
-    ? `Pago en verificación: habilitaremos tu chat al confirmar el abono.${left > 0 ? ` Te quedan ${left} créditos.` : ""}`
+    ? `Pago en verificación: sumaremos los créditos a tu saldo al confirmar el abono.${left > 0 ? ` Te quedan ${left} créditos.` : ""}`
     : !paid && left > 0
-      ? `Prueba gratis: te quedan ${left} créditos. Habilita el chat para continuar tu caso.`
+      ? `Prueba gratis: te quedan ${left} créditos para todos tus casos. Compra créditos para continuar sin límites.`
       : !paid
-        ? "Tu prueba gratis terminó. Habilita este chat para seguir consultando con el agente."
+        ? "Tu prueba gratis terminó. Compra créditos para seguir consultando con el agente en todos tus casos."
         : left <= 0
-          ? "Usaste todos los créditos de este chat. Agrega un paquete adicional para continuar en el mismo caso."
+          ? "Usaste todos tus créditos. Agrega un paquete adicional para continuar con tus casos."
           : low
-            ? `Te quedan ${left} créditos. Agrega un paquete adicional para no interrumpir tu caso.`
-            : `Te quedan ${left} de ${limit} créditos.`;
+            ? `Te quedan ${left} créditos en tu saldo. Agrega un paquete adicional para no interrumpir tus casos.`
+            : `Saldo: ${left} créditos, para todos tus casos. Este caso ha usado ${selected.case_credits_used ?? 0}.`;
   const pct = limit > 0 ? Math.min(100, Math.round((left / limit) * 100)) : 0;
 
   return (
@@ -44,7 +44,7 @@ export const CaseCreditsBar = ({ selected, onPay }) => {
           data-testid={paid ? "case-recharge-btn" : "case-pay-btn"}
           className="shrink-0 inline-flex items-center gap-1.5 bg-[#0284C7] hover:bg-[#0EA5E9] text-white font-semibold px-4 py-2 rounded-full text-xs transition-colors"
         >
-          <CreditCard size={13} /> {selected.pending_manual ? "Ver estado del pago" : paid ? "Agregar créditos" : "Habilitar chat"}
+          <CreditCard size={13} /> {selected.pending_manual ? "Ver estado del pago" : paid ? "Agregar créditos" : "Comprar créditos"}
         </button>
       )}
     </div>

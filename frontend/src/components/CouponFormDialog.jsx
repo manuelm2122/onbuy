@@ -106,7 +106,7 @@ export const CouponFormDialog = ({ open, onOpenChange, coupon, onSaved }) => {
           <Field label="Válido para">
             <select value={f.applies_to} onChange={(e) => set("applies_to", e.target.value)} data-testid="coupon-form-applies" className={fieldCls}>
               <option value="all">Cualquier compra</option>
-              <option value="chat">Solo habilitar un chat</option>
+              <option value="chat">Solo la primera compra</option>
               <option value="extra">Solo créditos adicionales</option>
             </select>
           </Field>

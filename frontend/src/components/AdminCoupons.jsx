@@ -15,7 +15,7 @@ const STATUS = {
   vencido: { label: "Vencido", cls: "bg-red-50 text-red-700 border-red-200" },
   agotado: { label: "Agotado", cls: "bg-orange-50 text-orange-700 border-orange-200" },
 };
-const APPLIES = { all: "Cualquier compra", chat: "Habilitar chat", extra: "Créditos adicionales" };
+const APPLIES = { all: "Cualquier compra", chat: "Primera compra", extra: "Créditos adicionales" };
 const usd = (v) => `US$ ${Number(v || 0).toFixed(2)}`;
 const fmtDay = (iso) => (iso ? iso.split("-").reverse().join("/") : null);
 const iconBtn = ICON_BTN;

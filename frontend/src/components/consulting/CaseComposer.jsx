@@ -135,7 +135,7 @@ export const CaseComposer = ({ chat, locked, caseId, onChanged }) => {
               sendMessage();
             }
           }}
-          placeholder={locked ? "Habilita el chat o agrega créditos para continuar…" : small ? "Escribe tu consulta…" : "Consulta al abogado civil, penal y contador… (Enter para enviar)"}
+          placeholder={locked ? "Agrega créditos a tu saldo para continuar…" : small ? "Escribe tu consulta…" : "Consulta al abogado civil, penal y contador… (Enter para enviar)"}
           data-testid="case-chat-input"
           className="order-first sm:order-none basis-full sm:basis-0 flex-1 min-w-0 border border-slate-300 focus:border-[#0284C7] outline-none px-3 py-2.5 sm:px-4 sm:py-3 text-base sm:text-sm transition-colors resize-none rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
         />

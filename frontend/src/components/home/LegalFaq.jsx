@@ -8,7 +8,7 @@ const faqs = (cfg) => [
   ["¿En qué supera a ChatGPT gratis?",
     "Usa modelos de IA de pago con más capacidad de razonamiento, guarda tus archivos por caso y los cruza entre sí, calcula por fórmula en lugar de «a ojo», verifica las citas legales en su fuente y te entrega un expediente ordenado. Una IA gratuita responde dudas sueltas y olvida tu caso."],
   ["¿Cómo funcionan los créditos?",
-    `Pagas por el trabajo de la IA, no por mensaje. Tu chat incluye ${nf(cfg.chat_credits)} créditos; una pregunta corta gasta pocos y un documento largo gasta más. Las herramientas del expediente (calculadoras, plazos, verificación de citas, foliado) no gastan créditos, y debajo de cada respuesta ves cuánto se usó.`],
+    `Pagas por el trabajo de la IA, no por mensaje. Tu compra incluye ${nf(cfg.chat_credits)} créditos que quedan en tu saldo y sirven para todos tus casos; una pregunta corta gasta pocos y un documento largo gasta más. Las herramientas del expediente (calculadoras, plazos, verificación de citas, foliado) no gastan créditos, y debajo de cada respuesta ves cuánto se usó.`],
   ["¿Mis archivos son privados?",
     <>No son públicos, no se comparten con terceros ajenos al servicio y no se usan para entrenar modelos de IA públicos. Para darte una respuesta, su contenido se procesa con nuestros proveedores de IA. Tratamos tus datos conforme a la Ley N° 29733; el detalle está en la <Link to="/privacidad" className="text-[#0284C7] underline underline-offset-2" data-testid="faq-privacy-link">Política de Privacidad</Link>.</>],
 ];

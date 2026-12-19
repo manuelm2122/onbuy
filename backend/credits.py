@@ -1,8 +1,9 @@
 import math
 
+from bson import ObjectId
 from fastapi import HTTPException
 
-from core import UPLOAD_DIR, get_app_settings
+from core import db, UPLOAD_DIR, get_app_settings
 
 LONG_PROMPT_TOKENS = 200_000
 PDF_PAGE_TOKENS = 560
@@ -27,6 +28,49 @@ def credits_for(cost_usd: float, cfg: dict) -> int:
 
 def credits_left(case_doc: dict) -> int:
     return max(0, int(case_doc.get("credits_limit", 0) or 0) - int(case_doc.get("credits_used", 0) or 0))
+
+
+WALLET_FIELDS = {"credits_total": 1, "credits_used": 1, "paid": 1}
+
+
+def is_client_case(case_doc: dict) -> bool:
+    return ObjectId.is_valid(case_doc.get("user_id") or "") and case_doc.get("owner_role") != "admin"
+
+
+def apply_wallet(case_doc: dict, owner: dict) -> dict:
+    owner = owner or {}
+    total = int(owner.get("credits_total", 0) or 0)
+    case_doc["case_credits_used"] = int(case_doc.get("credits_used", 0) or 0)
+    case_doc["credits_limit"] = total
+    case_doc["credits_used"] = int(owner.get("credits_used", 0) or 0)
+    case_doc["payment_status"] = "autorizada" if owner.get("paid") else ("prueba" if total > 0 else "pendiente_pago")
+    return case_doc
+
+
+async def with_wallet(case_doc: dict) -> dict:
+    if case_doc and is_client_case(case_doc):
+        apply_wallet(case_doc, await db.users.find_one({"_id": ObjectId(case_doc["user_id"])}, WALLET_FIELDS))
+    return case_doc
+
+
+async def with_wallets(docs: list) -> list:
+    ids = {c["user_id"] for c in docs if is_client_case(c)}
+    owners = {str(u["_id"]): u async for u in db.users.find({"_id": {"$in": [ObjectId(i) for i in ids]}}, WALLET_FIELDS)} if ids else {}
+    return [apply_wallet(c, owners.get(c["user_id"])) if is_client_case(c) else c for c in docs]
+
+
+async def charge_wallet(case_doc: dict, credits: int):
+    if credits > 0 and case_doc and is_client_case(case_doc):
+        await db.users.update_one({"_id": ObjectId(case_doc["user_id"])}, {"$inc": {"credits_used": credits}})
+
+
+async def migrate_wallets():
+    async for u in db.users.find({"role": {"$ne": "admin"}, "credits_total": {"$exists": False}}):
+        uid = str(u["_id"])
+        cases = await db.cases.find({"user_id": uid}, {"credits_limit": 1, "credits_used": 1, "payment_status": 1}).to_list(None)
+        total = sum(int(c.get("credits_limit", 0) or 0) for c in cases)
+        paid = any(c.get("payment_status") == "autorizada" for c in cases) or bool(await db.payments.find_one({"user_id": uid, "status": "completed"}))
+        await db.users.update_one({"_id": u["_id"]}, {"$set": {"credits_total": total, "credits_used": total - sum(credits_left(c) for c in cases), "paid": paid}})
 
 
 def credit_guide(cfg: dict) -> dict:

@@ -105,8 +105,8 @@ async def _own_case(case_id: str, user: dict) -> dict:
     return case
 
 
-async def case_offer(cfg: dict, case: dict) -> dict:
-    extra = case.get("payment_status") == "autorizada"
+async def case_offer(cfg: dict, user: dict) -> dict:
+    extra = bool(user.get("paid"))
     amount_usd = round(float(cfg["price_extra_usd" if extra else "price_chat_usd"]), 2)
     rate = await get_pen_usd_rate()
     return {
@@ -119,18 +119,14 @@ async def case_offer(cfg: dict, case: dict) -> dict:
 
 
 async def priced_offer(cfg: dict, case: dict, user: dict, coupon: Optional[str]) -> dict:
-    offer = await case_offer(cfg, case)
+    offer = await case_offer(cfg, user)
     return await apply_coupon(coupon, user, offer) if coupon and coupon.strip() else offer
 
 
 async def grant_case_purchase(pay: dict, cfg: dict):
     await record_redemption(pay)
     credits = int(pay.get("credits") or cfg["extra_credits" if pay.get("plan") == "extra" else "chat_credits"])
-    await db.cases.update_one(
-        {"_id": ObjectId(pay["item_id"])},
-        {"$set": {"payment_status": "autorizada", "updated_at": datetime.now(timezone.utc).isoformat()},
-         "$inc": {"credits_limit": credits, "budget_usd": round(credits * float(cfg["credit_usd"]), 4)}},
-    )
+    await db.users.update_one({"_id": ObjectId(pay["user_id"])}, {"$set": {"paid": True}, "$inc": {"credits_total": credits}})
     return credits
 
 
@@ -139,7 +135,7 @@ async def get_case_offer(case_id: str, coupon: Optional[str] = None, user: dict 
     cfg = await get_app_settings()
     case = await _own_case(case_id, user)
     offer = await priced_offer(cfg, case, user, coupon)
-    pending = await db.payments.find_one({"item_id": case_id, "status": "pending_manual"})
+    pending = await db.payments.find_one({"user_id": user["_id"], "status": "pending_manual"})
     return {
         **offer,
         "credit_guide": credit_guide(cfg),
@@ -159,8 +155,8 @@ async def request_manual_payment(data: ManualPaymentInput, background_tasks: Bac
         raise HTTPException(status_code=400, detail="Moneda inválida")
     cfg = await get_app_settings()
     case = await _own_case(data.item_id, user)
-    if await db.payments.find_one({"item_id": data.item_id, "status": "pending_manual"}):
-        raise HTTPException(status_code=400, detail="Ya tienes una solicitud de pago pendiente de aprobación para este chat")
+    if await db.payments.find_one({"user_id": user["_id"], "status": "pending_manual"}):
+        raise HTTPException(status_code=400, detail="Ya tienes una solicitud de pago pendiente de aprobación")
     offer = await priced_offer(cfg, case, user, data.coupon)
     if offer["amount_usd"] <= 0:
         raise HTTPException(status_code=400, detail="Tu cupón cubre el total: usa el botón de activación gratuita.")
@@ -198,7 +194,7 @@ async def request_manual_payment(data: ManualPaymentInput, background_tasks: Bac
         f"{billing_html(billing)}"
         "<p>Cuando verifiques el abono, apruébalo en el panel → Pagos.</p>",
     )
-    return {"reference": reference, "currency": data.currency, "amount": amount, "message": "Solicitud registrada. Habilitaremos tu chat cuando confirmemos el abono."}
+    return {"reference": reference, "currency": data.currency, "amount": amount, "message": "Solicitud registrada. Sumaremos los créditos a tu saldo cuando confirmemos el abono."}
 
 
 @router.post("/manual/{payment_id}/{action}")
@@ -224,11 +220,11 @@ async def resolve_manual_payment(payment_id: str, action: str, background_tasks:
     background_tasks.add_task(
         send_email,
         pay["user_email"],
-        "Pago confirmado — tu chat fue habilitado",
-        f"<p>Confirmamos tu pago (referencia {pay['order_id']}). Se agregaron <b>{credits} créditos</b> a tu chat "
-        f"«{html.escape(pay.get('concept', ''))}». Ya puedes continuar desde tu panel.</p>",
+        "Pago confirmado — créditos agregados a tu saldo",
+        f"<p>Confirmamos tu pago (referencia {pay['order_id']}). Se agregaron <b>{credits} créditos</b> a tu saldo. "
+        "Puedes usarlos en cualquiera de tus casos desde tu panel.</p>",
     )
-    return {"message": f"Pago aprobado: se agregaron {credits} créditos al chat"}
+    return {"message": f"Pago aprobado: se agregaron {credits} créditos al saldo del cliente"}
 
 
 @router.post("/create-order")
@@ -323,7 +319,7 @@ async def free_activation(data: FreeActivationInput, user: dict = Depends(get_cu
     }
     await db.payments.insert_one(pay)
     credits = await grant_case_purchase(pay, cfg)
-    return {"message": f"¡Cupón canjeado! Se agregaron {credits} créditos a tu chat sin costo."}
+    return {"message": f"¡Cupón canjeado! Se agregaron {credits} créditos a tu saldo sin costo."}
 
 
 def _payment_email_html(name: str, concept_rows: str, pay: dict, capture_id: str, intro: str) -> str:
@@ -403,18 +399,18 @@ async def capture_order(order_id: str, background_tasks: BackgroundTasks, user: 
             )
         if case:
             intro = (
-                "recibimos tu pago vía PayPal y tu consulta fue <b>recargada</b>: ya puedes seguir trabajando en el mismo caso."
+                "recibimos tu pago vía PayPal y los créditos se <b>sumaron a tu saldo</b>: puedes usarlos en cualquiera de tus casos."
                 if pay.get("is_recharge")
-                else "recibimos tu pago vía PayPal y tu consulta legal-contable quedó <b>activada automáticamente</b>. Ya puedes chatear con el consultor IA desde tu panel."
+                else "recibimos tu pago vía PayPal y tu cuenta quedó <b>activada automáticamente</b>. Tus créditos sirven para todos tus casos: ya puedes chatear con el consultor IA desde tu panel."
             )
             rows = f'<tr style="background:#F8FAFC;"><td><b>Consulta</b></td><td>{html.escape(case["title"])}</td></tr>'
             background_tasks.add_task(
                 send_email,
                 user["email"],
-                f"Pago confirmado — Consulta '{case['title']}' {'recargada' if pay.get('is_recharge') else 'activada'}",
+                "Pago confirmado — créditos agregados a tu saldo",
                 _payment_email_html(user.get("name", ""), rows, pay, capture_id, intro),
             )
-        msg = "¡Pago exitoso! Tu consulta fue recargada." if pay.get("is_recharge") else "¡Pago exitoso! Tu consulta fue activada automáticamente."
+        msg = "¡Pago exitoso! Los créditos se sumaron a tu saldo y sirven para todos tus casos."
         return {"message": msg, "capture_id": capture_id}
 
     return {"message": "Pago registrado.", "capture_id": capture_id}

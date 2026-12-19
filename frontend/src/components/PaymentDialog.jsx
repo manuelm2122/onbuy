@@ -127,8 +127,8 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
   const waBilling = pending ? pending.billing : billingOk ? cleanBilling(billing) : null;
   const waText = [
     pending
-      ? `Hola, realicé el pago de ${money(pending.currency, pending.amount)} para mi chat de asesoría «${item.title}». Referencia: ${pending.reference}.\nAdjunto la constancia de pago y solicito la activación de mi pedido.`
-      : "Hola, quiero pagar mi chat de asesoría legal y contable por depósito o transferencia.",
+      ? `Hola, realicé el pago de ${money(pending.currency, pending.amount)} por créditos de asesoría legal y contable. Referencia: ${pending.reference}.\nAdjunto la constancia de pago y solicito la activación de mi pedido.`
+      : "Hola, quiero comprar créditos de asesoría legal y contable por depósito o transferencia.",
     waBilling && `Datos para el comprobante:\n${billingLines(waBilling).map(([k, v]) => `• ${k}: ${v}`).join("\n")}`,
   ].filter(Boolean).join("\n\n");
   const methodBtn = (key, Icon, text) => (
@@ -146,9 +146,9 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto" data-testid="payment-dialog">
         <DialogHeader>
-          <DialogTitle className="font-heading">{extra ? "Agrega más créditos" : "Habilita tu chat"}</DialogTitle>
+          <DialogTitle className="font-heading">{extra ? "Agrega más créditos" : "Compra tus créditos"}</DialogTitle>
           <DialogDescription>
-            {extra ? `Continúa en el mismo caso "${item.title}" con todo tu historial.` : `Activa el chat "${item.title}" con el agente legal y contable.`}
+            {extra ? "Se suman a tu saldo y sirven para todos tus casos." : "Los créditos quedan en tu saldo y los usas en todos tus casos, hasta agotarlos."}
           </DialogDescription>
         </DialogHeader>
 
@@ -162,7 +162,7 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
               <Scale size={18} className="text-[#0284C7] shrink-0 mt-0.5" strokeWidth={1.5} />
               <div className="flex-1">
                 <p className="text-sm font-semibold text-[#0F172A]" data-testid="payment-credits">
-                  {extra ? `${offer.credits} créditos adicionales` : `Chat con ${offer.credits} créditos`}
+                  {extra ? `${offer.credits} créditos adicionales` : `${offer.credits} créditos para todos tus casos`}
                 </p>
                 <p className="text-xs text-slate-600 mt-1">Trabajas con los modelos de IA más avanzados del mercado, siempre actualizados. Incluye almacenamiento y cruce de tus archivos, seguimiento del caso, instrucciones paso a paso, redacción de escritos guardados en tu biblioteca e informe final en PDF, más las herramientas del expediente sin gastar créditos: calculadoras, plazos con recordatorios, verificación de citas, checklist, cuaderno de hechos, pagos y deudas, expediente foliado y descarga en ZIP.</p>
                 {offer.coupon?.discount_usd > 0 && (
@@ -212,7 +212,7 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
                 <p className="flex items-center gap-2 text-sm font-semibold text-amber-800"><Clock size={15} /> Pago en verificación</p>
                 <p className="text-xs text-amber-800 mt-2 leading-relaxed">
                   Registramos tu solicitud por {money(pending.currency, pending.amount)} (referencia <b>{pending.reference}</b>).
-                  Tu chat se habilitará cuando confirmemos el abono. Envíanos el comprobante por WhatsApp para agilizarlo.
+                  Los créditos se sumarán a tu saldo cuando confirmemos el abono. Envíanos el comprobante por WhatsApp para agilizarlo.
                 </p>
               </div>
             ) : free ? null : (
@@ -244,7 +244,7 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
                   />
                 </PayPalScriptProvider>
                 <p className="text-[11px] text-slate-400 mt-2">
-                  Se cobra en dólares y tu chat se habilita al instante.{" "}
+                  Se cobra en dólares y los créditos se suman a tu saldo al instante.{" "}
                   {offer.paypal_mode === "sandbox" && <b className="text-amber-600">Modo de prueba (sandbox) activo.</b>}
                 </p>
               </div>
@@ -279,7 +279,7 @@ const CasePaymentDialog = ({ item, open, onOpenChange, onPaid }) => {
                 >
                   {requesting ? "Registrando…" : "Ya hice el pago — solicitar habilitación"}
                 </button>
-                <p className="text-[11px] text-slate-400">El equipo verifica el abono y habilita tu chat manualmente.</p>
+                <p className="text-[11px] text-slate-400">El equipo verifica el abono y suma los créditos a tu saldo manualmente.</p>
               </div>
             )}
 
