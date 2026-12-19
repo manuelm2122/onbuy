@@ -7,7 +7,7 @@ import requests
 from pymongo import MongoClient
 from bson import ObjectId
 
-BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://consultoria-ia-1--1ii042bk.preview.emergentagent.com").rstrip("/")
+BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://onbuy-auditorias--2oah154u.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
 
 ADMIN_EMAIL = "admin@onbuysolutions.com"

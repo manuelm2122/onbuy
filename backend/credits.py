@@ -1,10 +1,14 @@
+import html
 import math
 
 from bson import ObjectId
 from fastapi import HTTPException
+from pymongo import ReturnDocument
 
 from core import db, UPLOAD_DIR, get_app_settings
+from email_service import send_email
 
+LOW_BALANCE_CREDITS = 150
 LONG_PROMPT_TOKENS = 200_000
 PDF_PAGE_TOKENS = 560
 IMAGE_TOKENS = 1120
@@ -59,9 +63,53 @@ async def with_wallets(docs: list) -> list:
     return [apply_wallet(c, owners.get(c["user_id"])) if is_client_case(c) else c for c in docs]
 
 
+def wallet_left(owner: dict) -> int:
+    return max(0, int(owner.get("credits_total", 0) or 0) - int(owner.get("credits_used", 0) or 0))
+
+
+async def add_credits(user_id: str, credits: int, extra_set: dict = None):
+    return await db.users.find_one_and_update(
+        {"_id": ObjectId(user_id)},
+        {"$inc": {"credits_total": credits}, "$set": {"low_balance_notified": False, **(extra_set or {})}},
+        return_document=ReturnDocument.AFTER,
+    )
+
+
+async def notify_low_balance(owner: dict):
+    left = wallet_left(owner)
+    if not owner.get("paid") or left >= LOW_BALANCE_CREDITS:
+        return
+    claimed = await db.users.update_one({"_id": owner["_id"], "low_balance_notified": {"$ne": True}}, {"$set": {"low_balance_notified": True}})
+    if not claimed.modified_count:
+        return
+    from routes.auth import _email_shell
+    body = _email_shell(f"""
+        <h2 style="color:#0F172A; font-size:17px; margin:0 0 12px;">Te quedan pocos créditos</h2>
+        <p style="color:#334155; font-size:13px; line-height:1.6; margin:0 0 16px;">
+          Hola <b>{html.escape(owner.get("name") or "")}</b>: el saldo de tu asesoría legal y contable bajó de {LOW_BALANCE_CREDITS} créditos.
+        </p>
+        <div style="background:#FFFBEB; border:1px solid #FDE68A; padding:16px; text-align:center; margin:0 0 20px;">
+          <span style="color:#92400E; font-size:12px;">Saldo disponible</span><br>
+          <span style="color:#0F172A; font-size:28px; font-weight:bold;">{left} créditos</span>
+        </div>
+        <p style="color:#334155; font-size:13px; line-height:1.6; margin:0 0 20px;">
+          El saldo sirve para todos tus casos. Puedes agregar créditos desde tu panel cuando quieras, para que tu asesoría no se detenga a mitad de un escrito.
+        </p>
+        <p style="text-align:center; margin:0;">
+          <a href="https://www.onbuysolutions.com/panel" style="background:#0284C7; color:#ffffff; text-decoration:none; padding:12px 28px; border-radius:999px; font-size:13px; font-weight:bold;">Agregar créditos</a>
+        </p>""")
+    result = await send_email(owner["email"], f"Te quedan {left} créditos en OnBuySolutions", body)
+    if result.get("status") != "sent":
+        await db.users.update_one({"_id": owner["_id"]}, {"$set": {"low_balance_notified": False}})
+
+
 async def charge_wallet(case_doc: dict, credits: int):
     if credits > 0 and case_doc and is_client_case(case_doc):
-        await db.users.update_one({"_id": ObjectId(case_doc["user_id"])}, {"$inc": {"credits_used": credits}})
+        owner = await db.users.find_one_and_update(
+            {"_id": ObjectId(case_doc["user_id"])}, {"$inc": {"credits_used": credits}}, return_document=ReturnDocument.AFTER,
+        )
+        if owner:
+            await notify_low_balance(owner)
 
 
 async def migrate_wallets():

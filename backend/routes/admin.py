@@ -9,7 +9,11 @@ from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
+from pydantic import BaseModel, Field
+from pymongo import ReturnDocument
+
 from core import db, get_app_settings, count_by, UPLOAD_DIR
+from credits import wallet_left, add_credits
 from case_memory import purge_case
 from models import SettingsInput, AdminDocInput, ContactReadInput
 from security import get_current_user, require_admin
@@ -106,8 +110,57 @@ async def admin_list_users(user: dict = Depends(get_current_user)):
             "case_count": case_counts.get(uid, 0),
             "billing": d.get("billing"),
             "pending_invoices": pending.get(uid, []),
+            "credits_left": None if d.get("role") == "admin" else wallet_left(d),
+            "paid": bool(d.get("paid")),
         })
     return out
+
+
+class CreditAdjustInput(BaseModel):
+    delta: int = Field(ge=-100000, le=100000)
+    reason: str = Field(min_length=3, max_length=300)
+
+
+def _check_wallet_user(target: dict):
+    if not target:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    if target.get("role") == "admin":
+        raise HTTPException(status_code=400, detail="Las cuentas de administrador no usan créditos")
+
+
+@router.get("/users/{user_id}/credits")
+async def admin_credit_history(user_id: str, user: dict = Depends(get_current_user)):
+    require_admin(user)
+    target = await db.users.find_one({"_id": ObjectId(user_id)})
+    _check_wallet_user(target)
+    rows = await db.credit_adjustments.find({"user_id": user_id}, {"_id": 0}).sort("created_at", -1).to_list(50)
+    return {"credits_left": wallet_left(target), "adjustments": rows}
+
+
+@router.post("/users/{user_id}/credits")
+async def admin_adjust_credits(user_id: str, data: CreditAdjustInput, user: dict = Depends(get_current_user)):
+    require_admin(user)
+    reason = data.reason.strip()
+    if data.delta == 0 or len(reason) < 3:
+        raise HTTPException(status_code=400, detail="Indica una cantidad distinta de cero y el motivo del ajuste")
+    target = await db.users.find_one({"_id": ObjectId(user_id)})
+    _check_wallet_user(target)
+    if data.delta > 0:
+        after = await add_credits(user_id, data.delta)
+    else:
+        after = await db.users.find_one_and_update(
+            {"_id": target["_id"], "$expr": {"$gte": [{"$subtract": [{"$ifNull": ["$credits_total", 0]}, {"$ifNull": ["$credits_used", 0]}]}, -data.delta]}},
+            {"$inc": {"credits_total": data.delta}},
+            return_document=ReturnDocument.AFTER,
+        )
+        if not after:
+            raise HTTPException(status_code=400, detail=f"El cliente solo tiene {wallet_left(target)} créditos; no se puede restar {-data.delta}")
+    balance = wallet_left(after)
+    await db.credit_adjustments.insert_one({
+        "user_id": user_id, "delta": data.delta, "reason": reason, "balance_after": balance,
+        "admin_email": user["email"], "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+    return {"message": f"Saldo actualizado: {balance} créditos", "credits_left": balance}
 
 
 @router.get("/invoices/pending-count")

@@ -14,7 +14,7 @@ from models import CreateOrderInput, ManualPaymentInput, FreeActivationInput
 from routes.coupons import apply_coupon, coupon_fields, record_redemption
 from security import get_current_user, require_admin
 from email_service import send_email
-from credits import credit_guide
+from credits import credit_guide, add_credits
 
 router = APIRouter(prefix="/payments")
 
@@ -126,7 +126,7 @@ async def priced_offer(cfg: dict, case: dict, user: dict, coupon: Optional[str])
 async def grant_case_purchase(pay: dict, cfg: dict):
     await record_redemption(pay)
     credits = int(pay.get("credits") or cfg["extra_credits" if pay.get("plan") == "extra" else "chat_credits"])
-    await db.users.update_one({"_id": ObjectId(pay["user_id"])}, {"$set": {"paid": True}, "$inc": {"credits_total": credits}})
+    await add_credits(pay["user_id"], credits, {"paid": True})
     return credits
 
 

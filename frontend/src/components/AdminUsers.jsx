@@ -1,8 +1,9 @@
 import { useEffect, useState, useCallback } from "react";
-import { Users, Trash2, ShieldCheck, ReceiptText, Check } from "lucide-react";
+import { Users, Trash2, ShieldCheck, ReceiptText, Check, Coins } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiErrorDetail } from "@/lib/api";
 import { BillingSummary } from "@/components/BillingForm";
+import { CreditAdjustDialog } from "@/components/CreditAdjustDialog";
 import { confirmDialog } from "@/components/panel/confirm";
 import { EmptyState, FilterChips, InfoNote, LoadingState, Pill, ResultCount, SearchInput, Section, TD, TH, THEAD, TR, Toolbar, ToolbarRow, matches, useParamFilter } from "@/components/panel/kit";
 
@@ -25,7 +26,14 @@ const PendingInvoice = ({ inv, onIssued }) => (
   </div>
 );
 
-const UserRow = ({ u, acting, onRemove, onIssued }) => (
+const Balance = ({ u, onAdjust }) => (u.credits_left === null ? <span className="text-slate-400">—</span> : (
+  <button onClick={() => onAdjust(u)} data-testid={`user-credits-btn-${u.id}`} title="Ajustar saldo"
+    className="inline-flex items-center gap-1.5 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] text-slate-700 font-semibold px-2.5 py-1.5 rounded-full text-xs transition-colors">
+    <Coins size={13} className="shrink-0" /> <span data-testid={`user-credits-${u.id}`}>{u.credits_left}</span>
+  </button>
+));
+
+const UserRow = ({ u, acting, onRemove, onIssued, onAdjust }) => (
   <tr className={TR} data-testid={`user-row-${u.id}`}>
     <td className={TD}>
       <p className="font-semibold text-[#0F172A]">{u.name}</p>
@@ -43,6 +51,10 @@ const UserRow = ({ u, acting, onRemove, onIssued }) => (
         ? <Pill className="bg-[#0F172A] text-white border-[#0F172A]"><ShieldCheck size={11} /> Admin</Pill>
         : <Pill className="bg-slate-100 text-slate-600 border-slate-200">Cliente</Pill>}
     </td>
+    <td className={TD}>
+      <Balance u={u} onAdjust={onAdjust} />
+      {u.role !== "admin" && <p className="text-[10px] text-slate-400 mt-1">{u.paid ? "Con compra" : "Sin compra"}</p>}
+    </td>
     <td className={`${TD} text-slate-600 hidden md:table-cell`}>{fmtDate(u.created_at)}</td>
     <td className={`${TD} text-slate-600 hidden sm:table-cell`} data-testid={`user-case-count-${u.id}`}>{u.case_count}</td>
     <td className={`${TD} text-slate-600 hidden sm:table-cell`}>{u.audit_count}</td>
@@ -59,6 +71,7 @@ const UserRow = ({ u, acting, onRemove, onIssued }) => (
 export const AdminUsers = () => {
   const [users, setUsers] = useState(null);
   const [acting, setActing] = useState(null);
+  const [adjusting, setAdjusting] = useState(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useParamFilter("");
 
@@ -131,6 +144,7 @@ export const AdminUsers = () => {
                 <tr>
                   <th className={TH}>Usuario</th>
                   <th className={TH}>Rol</th>
+                  <th className={TH}>Saldo</th>
                   <th className={`${TH} hidden md:table-cell`}>Registro</th>
                   <th className={`${TH} hidden sm:table-cell`}>Casos</th>
                   <th className={`${TH} hidden sm:table-cell`}>Auditorías</th>
@@ -139,12 +153,13 @@ export const AdminUsers = () => {
                 </tr>
               </thead>
               <tbody>
-                {shown.map((u) => <UserRow key={u.id} u={u} acting={acting} onRemove={removeUser} onIssued={markIssued} />)}
+                {shown.map((u) => <UserRow key={u.id} u={u} acting={acting} onRemove={removeUser} onIssued={markIssued} onAdjust={setAdjusting} />)}
               </tbody>
             </table>
           </div>
         )}
       </Section>
+      <CreditAdjustDialog target={adjusting} onClose={() => setAdjusting(null)} onSaved={load} />
     </div>
   );
 };
