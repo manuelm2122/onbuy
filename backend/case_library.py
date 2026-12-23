@@ -168,7 +168,7 @@ async def purge_expired() -> int:
 
 
 def _doc_title(name: str) -> Optional[str]:
-    title = re.sub(r"\s+", " ", re.sub(r"[<>\r\n\t]+", " ", str(name or ""))).strip(" .")[:150]
+    title = re.sub(r"\s+", " ", re.sub(r'[<>\\/:*?"|\r\n\t]+', " ", str(name or ""))).strip(" .")[:150]
     return title if len(title) >= 4 else None
 
 
