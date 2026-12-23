@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { useCaseLibrary } from "@/hooks/useCaseLibrary";
 import { LibraryToolbar } from "@/components/library/LibraryToolbar";
 import { LibraryRow } from "@/components/library/LibraryRow";
+import { LibraryPreview } from "@/components/library/LibraryPreview";
 import { RenameProposals } from "@/components/library/RenameProposals";
 
 const Empty = ({ lib }) => {
@@ -49,6 +50,7 @@ export const CaseLibraryDialog = ({ open, onOpenChange, caseId, onUpload, onChan
             </div>
           </>
         )}
+        <LibraryPreview lib={lib} />
       </DialogContent>
     </Dialog>
   );

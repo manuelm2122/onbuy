@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertCircle, Download, FileText, FileUp, Loader2, Paperclip } from "lucide-react";
+import { AlertCircle, Download, FolderArchive, FileText, FileUp, Loader2, Paperclip } from "lucide-react";
 import { toast } from "sonner";
 import { downloadFromApi } from "@/lib/download";
 
@@ -24,11 +24,31 @@ export const AnnexList = ({ annexes, caseId, messageId }) => {
     }
   };
 
+  const keys = annexes.filter((a) => a.type !== "missing").map((a) => (a.type === "file" ? `f:${a.stored_name}` : `d:${a.message_id}:${a.doc_index}`));
+  const downloadAll = async () => {
+    setBusy("all");
+    try {
+      await downloadFromApi(`/cases/${caseId}/library/zip`, { method: "POST", body: { keys }, fallback: "Adjuntos.zip" });
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <div className="mt-3 border border-slate-200 rounded-lg bg-slate-50 p-3" data-testid={`annex-list-${messageId}`}>
-      <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
-        <Paperclip size={12} className="text-[#0284C7]" /> Adjuntos para este trámite
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
+          <Paperclip size={12} className="text-[#0284C7]" /> Adjuntos para este trámite
+        </p>
+        {keys.length > 1 && (
+          <button onClick={downloadAll} disabled={busy !== null} data-testid={`annex-download-all-${messageId}`}
+            className="inline-flex items-center gap-1.5 bg-[#0284C7] hover:bg-[#0EA5E9] disabled:opacity-50 text-white font-semibold px-3 py-1.5 rounded-full text-[11px] transition-colors">
+            {busy === "all" ? <Loader2 size={11} className="animate-spin" /> : <FolderArchive size={11} />} Descargar todos (ZIP)
+          </button>
+        )}
+      </div>
       <ul className="mt-2 space-y-2">
         {annexes.map((a, i) => {
           const Icon = a.type === "missing" ? AlertCircle : a.type === "doc" ? FileText : FileUp;

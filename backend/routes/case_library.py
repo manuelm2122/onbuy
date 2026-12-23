@@ -1,6 +1,16 @@
+import re
+import asyncio
+import zipfile
+import tempfile
+from pathlib import Path
 from typing import List
 
+from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
+
+from core import db
 from pydantic import BaseModel, Field
 
 from core import logger
@@ -9,6 +19,7 @@ from routes.case_tools import _get_case, _require_enabled
 import case_library
 
 router = APIRouter(prefix="/cases")
+case_memory_dir = case_library.case_memory.CASES_DIR
 
 
 class KeysInput(BaseModel):
@@ -95,3 +106,56 @@ async def apply_names(case_id: str, data: NamesInput, user: dict = Depends(get_c
     for item in data.items:
         n += bool(await case_library.rename(case_id, item.key, item.name))
     return {"count": n, "message": f"{_plural(n, 'nombre actualizado', 'nombres actualizados')}"}
+
+
+@router.get("/{case_id}/library/doc/{message_id}/{doc_index}")
+async def get_document_text(case_id: str, message_id: str, doc_index: int, user: dict = Depends(get_current_user)):
+    await _get_case(case_id, user)
+    msg = await db.case_messages.find_one({"_id": ObjectId(message_id), "case_id": case_id}) if ObjectId.is_valid(message_id) else None
+    blocks = case_library.DOC_RE.findall((msg or {}).get("content", ""))
+    if not 0 <= doc_index < len(blocks):
+        raise HTTPException(status_code=404, detail="Documento no encontrado")
+    return {"title": blocks[doc_index][0].strip() or "Documento sin título", "content": blocks[doc_index][1].strip()}
+
+
+def _zip_name(name: str, used: set) -> str:
+    base = re.sub(r'[\\/:*?"<>|\r\n\t]+', " ", name).strip(" .")[:150] or "documento"
+    stem, ext = (base[: base.rfind(".")], base[base.rfind("."):]) if "." in base[1:] else (base, "")
+    candidate, n = base, 2
+    while candidate.lower() in used:
+        candidate, n = f"{stem} ({n}){ext}", n + 1
+    used.add(candidate.lower())
+    return candidate
+
+
+def _build_zip(target: str, entries: list):
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, source in entries:
+            if isinstance(source, Path):
+                z.write(source, name, compress_type=zipfile.ZIP_STORED)
+            else:
+                z.writestr(name, source)
+
+
+@router.post("/{case_id}/library/zip")
+async def download_selection(case_id: str, data: KeysInput, user: dict = Depends(get_current_user)):
+    from consulting import _consulting_pdf
+    case_doc = await _get_case(case_id, user)
+    wanted, used, entries = set(data.keys), set(), []
+    for d in await case_library.docs(case_id):
+        if d["key"] in wanted:
+            msg = await db.case_messages.find_one({"_id": ObjectId(d["message_id"])})
+            body = case_library.DOC_RE.findall(msg["content"])[d["doc_index"]][1].strip()
+            pdf = await asyncio.to_thread(_consulting_pdf, d["name"], body, case_id)
+            entries.append((_zip_name(f"{d['name']}.pdf", used), pdf))
+    for f in await case_library.files(case_id):
+        path = case_memory_dir / case_id / f["stored_name"]
+        if f["key"] in wanted and path.is_file():
+            entries.append((_zip_name(f["name"], used), path))
+    if not entries:
+        raise HTTPException(status_code=404, detail="Esos documentos ya no están en la biblioteca")
+    tmp = tempfile.NamedTemporaryFile(suffix=".zip", delete=False)
+    tmp.close()
+    await asyncio.to_thread(_build_zip, tmp.name, entries)
+    label = re.sub(r"[^\w\-]+", "_", case_doc["title"].encode("ascii", "ignore").decode())[:40] or "caso"
+    return FileResponse(tmp.name, media_type="application/zip", filename=f"Documentos_{label}.zip", background=BackgroundTask(Path(tmp.name).unlink, missing_ok=True))

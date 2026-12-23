@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Check, Download, FileText, FileUp, Loader2, Pencil, RotateCcw, Trash2, X } from "lucide-react";
+import { Check, Download, Eye, FileText, FileUp, Loader2, Pencil, RotateCcw, Trash2, X } from "lucide-react";
 import { fmtDate } from "@/components/consulting/caseMeta";
 
 const ghost = "inline-flex items-center gap-1.5 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] disabled:opacity-50 text-slate-600 font-semibold px-3 py-2 rounded-full text-[11px] transition-colors";
 const iconBtn = "p-2 text-slate-400 hover:text-[#0284C7] disabled:opacity-40 transition-colors";
 const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+export const canPreview = (item) => item.type === "doc" || item.mime_type === "application/pdf" || (item.mime_type || "").startsWith("image/");
 const splitExt = (item) => {
   const dot = item.type === "file" ? item.name.lastIndexOf(".") : -1;
   return dot > 0 ? [item.name.slice(0, dot), item.name.slice(dot)] : [item.name, ""];
@@ -60,6 +61,7 @@ const Actions = ({ item, lib, onEdit }) => {
           {loading ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />} Descargar
         </button>
       )}
+      {canPreview(item) && <button onClick={() => lib.setPreview(item)} title="Vista previa" aria-label="Vista previa" data-testid={`library-preview-${item.key}`} className={iconBtn}><Eye size={15} /></button>}
       <button onClick={onEdit} title="Cambiar nombre" aria-label="Cambiar nombre" data-testid={`library-rename-${item.key}`} className={iconBtn}><Pencil size={14} /></button>
       <button onClick={() => lib.remove([item.key])} title="Enviar a la papelera" aria-label="Enviar a la papelera" data-testid={`library-delete-${item.key}`} className={`${iconBtn} hover:text-red-600`}><Trash2 size={14} /></button>
     </>
@@ -79,7 +81,9 @@ export const LibraryRow = ({ item, lib }) => {
         {editing ? <NameEditor item={item} onSave={lib.rename} onCancel={() => setEditing(false)} /> : (
           <p className="flex items-start gap-2 text-sm font-semibold text-[#0F172A] leading-snug break-words" data-testid={`library-name-${item.key}`}>
             <Icon size={16} strokeWidth={1.6} className={`shrink-0 mt-0.5 ${item.type === "doc" ? "text-[#0284C7]" : "text-emerald-600"}`} />
-            <span className="min-w-0">{item.name}</span>
+            {canPreview(item) && !lib.trash
+              ? <button type="button" onClick={() => lib.setPreview(item)} data-testid={`library-open-${item.key}`} className="min-w-0 text-left hover:text-[#0284C7] transition-colors">{item.name}</button>
+              : <span className="min-w-0">{item.name}</span>}
           </p>
         )}
         <p className="mt-1 text-[11px] text-slate-400">

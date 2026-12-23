@@ -1,6 +1,6 @@
 import { BACKEND_URL, formatApiErrorDetail } from "@/lib/api";
 
-export async function downloadFromApi(path, { method = "GET", body, fallback = "descarga" } = {}) {
+export async function fetchApiBlob(path, { method = "GET", body } = {}) {
   const res = await fetch(`${BACKEND_URL}/api${path}`, {
     method,
     credentials: "include",
@@ -12,10 +12,15 @@ export async function downloadFromApi(path, { method = "GET", body, fallback = "
     throw new Error(err.detail ? formatApiErrorDetail(err.detail) : "No se pudo generar la descarga");
   }
   const match = (res.headers.get("Content-Disposition") || "").match(/filename="(.+?)"/);
-  const url = URL.createObjectURL(await res.blob());
+  return { blob: await res.blob(), filename: match ? match[1] : null };
+}
+
+export async function downloadFromApi(path, { method = "GET", body, fallback = "descarga" } = {}) {
+  const { blob, filename } = await fetchApiBlob(path, { method, body });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = match ? match[1] : fallback;
+  a.download = filename || fallback;
   document.body.appendChild(a);
   a.click();
   a.remove();

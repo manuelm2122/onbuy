@@ -14,6 +14,7 @@ export const useCaseLibrary = (caseId, open, onChanged) => {
   const [proposals, setProposals] = useState(null);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState("all");
+  const [preview, setPreview] = useState(null);
 
   const load = useCallback(async (inTrash) => {
     try {
@@ -117,6 +118,18 @@ export const useCaseLibrary = (caseId, open, onChanged) => {
     }
   };
 
+  const zip = async (keys) => {
+    setBusy("zip");
+    try {
+      await downloadFromApi(`/cases/${caseId}/library/zip`, { method: "POST", body: { keys }, fallback: "Documentos.zip" });
+      toast.success(`${keys.length} documento${keys.length === 1 ? "" : "s"} en un solo ZIP`);
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const download = async (item, format = "pdf") => {
     setBusy(`dl-${item.key}`);
     try {
@@ -135,6 +148,6 @@ export const useCaseLibrary = (caseId, open, onChanged) => {
 
   return {
     trash, setTrash, data, items, visible, chosen, selected, toggle, toggleAll, busy, query, setQuery, kind, setKind,
-    remove, restore, purge, rename, suggest, proposals, setProposals, applyNames, download,
+    remove, restore, purge, rename, suggest, proposals, setProposals, applyNames, download, zip, preview, setPreview, caseId,
   };
 };

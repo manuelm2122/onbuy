@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, Loader2, RotateCcw, Search, Sparkles, Trash2, UploadCloud, X } from "lucide-react";
+import { ArrowLeft, FolderArchive, Loader2, RotateCcw, Search, Sparkles, Trash2, UploadCloud, X } from "lucide-react";
 
 const btn = "inline-flex items-center justify-center gap-1.5 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] disabled:opacity-50 text-slate-600 font-semibold px-3 py-2 rounded-full text-xs transition-colors";
 const KINDS = [["all", "Todos"], ["doc", "Redactados"], ["file", "Subidos"]];
@@ -69,7 +69,12 @@ export const LibraryToolbar = ({ lib, onUpload }) => {
               <button onClick={() => lib.purge(keys)} disabled={!!lib.busy} data-testid="library-purge-selected" className={`${btn} border-red-300 text-red-600 hover:border-red-500 hover:text-red-700`}><Trash2 size={13} /> Borrar definitivamente</button>
             </>
           ) : (
+            <>
+              <button onClick={() => lib.zip(keys)} disabled={!!lib.busy} data-testid="library-zip-selected" className={btn}>
+                {lib.busy === "zip" ? <Loader2 size={13} className="animate-spin" /> : <FolderArchive size={13} />} Descargar ZIP
+              </button>
             <button onClick={() => lib.remove(keys)} disabled={!!lib.busy} data-testid="library-delete-selected" className={`${btn} border-red-300 text-red-600 hover:border-red-500 hover:text-red-700`}><Trash2 size={13} /> Eliminar</button>
+            </>
           ))}
         </div>
       )}
