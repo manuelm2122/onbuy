@@ -83,7 +83,7 @@ class LlmChat:
                 role = "model"
             if role not in ("user", "model"):
                 role = "user"
-            self.history.append({"role": role, "parts": [{"text": content[:12000]}]})
+            self.history.append({"role": role, "parts": [{"text": content}]})
         if extra_system:
             self.system_message = (self.system_message + "\n\n" + "\n\n".join(extra_system)).strip()
         # Gemini exige que contents empiece en user y alterne

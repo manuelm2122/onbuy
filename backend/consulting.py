@@ -65,6 +65,17 @@ def _ai_failure(error: Exception, is_admin: bool) -> str:
     return f"\n\n[ERROR] {AI_ERROR}"
 HISTORY_MESSAGES = 24
 HISTORY_CHARS = 12000
+HISTORY_FULL_MESSAGES = 12
+HISTORY_FULL_CHARS = 80000
+HISTORY_CUT_NOTE = "\n[...texto restante de este mensaje omitido del historial por longitud; el mensaje original SÍ se entregó y se mostró completo al usuario. No lo trates como una respuesta cortada...]"
+
+
+def _fit_history(content: str, limit: int) -> str:
+    if len(content) <= limit:
+        return content
+    cut = content[:limit]
+    space = cut.rfind(" ")
+    return (cut[:space] if space > limit - 200 else cut) + HISTORY_CUT_NOTE
 MAX_REREAD_FILES = 5
 MAX_CHAT_FILES = 10
 PAGE_MESSAGES = 40
@@ -391,13 +402,15 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
 
     def _history(msgs: List[dict]) -> List[dict]:
         history = []
-        for m in msgs[-HISTORY_MESSAGES:]:
+        msgs = msgs[-HISTORY_MESSAGES:]
+        for i, m in enumerate(msgs):
+            limit = HISTORY_FULL_CHARS if i >= len(msgs) - HISTORY_FULL_MESSAGES else HISTORY_CHARS
             content = m.get("content", "")
             if m.get("attachments"):
                 names = ", ".join(a["filename"] for a in m["attachments"])
                 content = f"{content}\n[Archivos adjuntados en este mensaje: {names}]".strip()
             if content:
-                history.append({"role": m["role"], "content": content[:HISTORY_CHARS]})
+                history.append({"role": m["role"], "content": _fit_history(content, limit)})
         return history
 
     def _is_named(text: str, filename: str) -> bool:
