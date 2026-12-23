@@ -48,7 +48,8 @@ class TextDelta:
 
 
 class StreamDone:
-    def __init__(self, usage=None, text=""):
+    def __init__(self, usage=None, text="", finish_reason=None):
+        self.finish_reason = finish_reason
         self.usage = usage or Usage()
         self.content = text
         self.text = text
@@ -270,6 +271,7 @@ class LlmChat:
         acc = []
         usage = Usage()
         searches = 0
+        finish = None
         async with httpx.AsyncClient(timeout=300) as client:
             async with client.stream("POST", url, params=params, headers=headers, json=self._body(parts)) as r:
                 await self._raise_for_status(r)
@@ -280,6 +282,9 @@ class LlmChat:
                     if not payload or payload == "[DONE]":
                         continue
                     data = json.loads(payload)
+                    if not data.get("candidates") and data.get("usageMetadata") and not data.get("error"):
+                        data["candidates"] = [{}]
+                    finish = data["candidates"][0].get("finishReason") if data.get("candidates") else finish
                     text, _, chunk_usage = self._extract(data)
                     searches = max(searches, chunk_usage.searches)
                     if chunk_usage.input_tokens or chunk_usage.output_tokens:
@@ -294,7 +299,7 @@ class LlmChat:
         ]})
         self.history.append({"role": "model", "parts": [{"text": full}]})
         usage.searches = searches
-        yield StreamDone(usage, full)
+        yield StreamDone(usage, full, finish or "sin_cierre")
 
     def send_message_stream(self, *args, **kwargs):
         raise RuntimeError("Usa stream_message (async)")

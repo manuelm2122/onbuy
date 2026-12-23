@@ -22,6 +22,7 @@ import case_routes
 from credits import usage_cost, credits_for, credits_left, check_upload_cap, with_wallet, with_wallets, charge_wallet
 import case_images
 import case_library
+import case_reply
 
 from gemini_chat import UserMessage, FileContentWithMimeType, TextDelta, StreamDone
 
@@ -112,7 +113,7 @@ Dentro de los marcadores escribe SOLO el texto final del documento, sin comentar
 - Responde en Markdown (títulos ##, listas, tablas, negritas).
 - Escribe para una persona sin formación legal: frases cortas, explica cada término jurídico la primera vez que lo uses y termina indicando el siguiente paso concreto.
 - Al final de CADA respuesta, en una línea propia, propone de 2 a 3 mensajes breves (máximo 60 caracteres cada uno) que el cliente podría enviarte a continuación, redactados en primera persona como si los escribiera el cliente, exactamente así: <<<SUGERENCIAS: mensaje 1 | mensaje 2 | mensaje 3>>>
-- En temas de alto riesgo legal, recuerda que tu consultoría no reemplaza el patrocinio de un abogado colegiado ni la firma de un contador público, e indícalo brevemente cuando corresponda.""" + case_library.PROMPT_RULE
+- En temas de alto riesgo legal, recuerda que tu consultoría no reemplaza el patrocinio de un abogado colegiado ni la firma de un contador público, e indícalo brevemente cuando corresponda.""" + case_library.PROMPT_RULE + case_reply.PROMPT_RULE
 
 
 class CaseCreate(BaseModel):
@@ -723,14 +724,19 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             reply_id = None
             failure = f"\n\n[ERROR] {AI_ERROR}"
             try:
+                def on_text(piece):
+                    chunks.append(piece)
+                    queue.put_nowait(piece)
+
+                def add_usage(u):
+                    nonlocal used
+                    step = _usage(cfg, u)
+                    used = {k: used[k] + step[k] for k in step} if used else step
+
                 msg = UserMessage(text=prompt_text, file_contents=file_contents or None)
-                async for ev in chat.stream_message(msg):
-                    if isinstance(ev, TextDelta):
-                        chunks.append(ev.content)
-                        queue.put_nowait(ev.content)
-                    elif isinstance(ev, StreamDone):
-                        used = _usage(cfg, ev.usage)
-                        break
+                outcome = await case_reply.stream_complete(chat, msg, on_text, add_usage)
+                if outcome["continued"]:
+                    logger.warning(f"Respuesta cortada en el caso {case_id}: se continuó {outcome['continued']} vez/veces (incompleta al final: {outcome['cut']})")
             except Exception as e:
                 logger.error(f"Error en chat de consultoría: {e}")
                 failed = True

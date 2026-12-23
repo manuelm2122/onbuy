@@ -50,7 +50,7 @@ class EmergentChat:
                     yield TextDelta(ev.content)
             elif isinstance(ev, EStreamDone):
                 u = ev.usage
-                yield StreamDone(Usage(getattr(u, "input_tokens", 0) or 0, getattr(u, "output_tokens", 0) or 0), ev.content or "")
+                yield StreamDone(Usage(getattr(u, "input_tokens", 0) or 0, getattr(u, "output_tokens", 0) or 0), ev.content or "", getattr(ev, "finish_reason", None))
 
     async def send_message_multimodal_response(self, message):
         return await self.inner.send_message_multimodal_response(self._convert(message))
