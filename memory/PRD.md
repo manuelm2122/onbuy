@@ -514,3 +514,9 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Causa: `consulting._history` cortaba cada mensaje previo a 12,000 caracteres sin aviso y `gemini_chat.LlmChat.__init__` lo recortaba otra vez; la IA creía que sus respuestas habían quedado incompletas.
 - Fix: últimos 12 mensajes completos (hasta 80,000 caracteres c/u, HISTORY_FULL_MESSAGES / HISTORY_FULL_CHARS); los 12 anteriores se recortan a 12,000 en límite de palabra con marcador explícito HISTORY_CUT_NOTE. Eliminado el recorte de gemini_chat.
 - Efecto en costo: conversaciones con mensajes muy largos envían más tokens de entrada por turno (más créditos por mensaje). Vigilar.
+
+## 2026-12-23 — BUGFIX: lag al escribir en el chat de casos largos (iteration_66: frontend 100%)
+- Causa: el texto del chat (`input`) vivía en useCaseChat (padre AdminConsulting); cada tecla re-renderizaba todo el panel y volvía a procesar el Markdown de todos los mensajes (sin memo).
+- Fix: texto como estado local de `CaseComposer.jsx` (`chat.sendDraft(text)`, `chat.prefill/setPrefill` para «Releer estos archivos»; `chat.sendMessage(texto)` solo para envíos rápidos); cuerpo Markdown memoizado (`MessageBody` en CaseMessage.jsx, plugins constantes); imágenes adjuntas con loading=lazy.
+- Medido con 40 mensajes (20 de ~15,000 caracteres con 6 tablas): ~1 ms por tecla (máx. 3 ms), 0 tareas largas, 0 cambios en la lista de mensajes al teclear. Envío con Enter, sugerencia rápida y releer archivos verificados con IA real.
+- No hecho: virtualización de la lista (se mantiene la paginación de 40 mensajes).

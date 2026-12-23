@@ -1,0 +1,26 @@
+{
+  "summary": "Iter 66 — Frontend performance + regresión del chat del caso tras mover `input` a estado local en CaseComposer y memoizar `MessageBody` en CaseMessage. Seed: caso TEST_iter66_perf_long_case con 40 mensajes (20 assistant de ~13.5–15k chars con Markdown + 6 tablas GFM de 12 filas cada una). Login admin → tab-consultoria → abrir case-item → tipeo de 60 caracteres con delay=20ms midiendo con PerformanceObserver(longtask) + listeners keydown→input y MutationObserver sobre data-testid=case-messages. RESULTADO: avg 1.05 ms/tecla, max 3.00 ms, p95 1.20 ms (muy por debajo del umbral 50 ms); 0 long tasks durante el tipeo; 0 mutaciones en la lista de mensajes mientras se teclea (el panel padre y los MessageBody no re-parsean Markdown). Regresiones OK: Shift+Enter inserta salto de línea sin enviar; botón send-message-btn disabled con textarea vacío y habilitado al escribir; textarea crece hasta 160px; adjuntar archivo muestra chip en pending-files y el botón remove-pending-file-0 lo quita; al cambiar a otro caso el borrador se vacía y al volver sigue vacío (estado local por `key={selected.id}` en CaseComposer). Caso de prueba eliminado con DELETE /api/cases/{id} (verificado en Mongo: 0 cases + 0 case_messages residuales).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/test_reports/iter66_seed.py"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "CaseComposer.jsx: el `useEffect` de prefill tiene como deps [prefill, setPrefill] y llama a setInput((prev)=>prefill+prev). Correcto para no duplicar y para funcionar aun cuando se cambia de caso (el key={selected.id} remonta el componente limpiando `input` local). Verificado: al volver al caso tras un switch, el borrador queda vacío.",
+    "CaseMessage.jsx MessageBody: memo con `content` comparado por referencia. Como `cleanContent` se recalcula cada render dentro del memo (no en deps) pero React.memo compara props, el parse solo ocurre cuando cambia `m.content`. Confirmado por MutationObserver: 0 mutaciones en case-messages mientras se teclea en el textarea.",
+    "PLUGINS y MD están definidos fuera del componente como constantes; esto evita invalidar la memoización. Bien.",
+    "CaseComposer.jsx: el `useEffect` que ajusta `el.style.height` corre con cada cambio de `input`. Afecta solo al propio textarea (no a la lista de mensajes), por eso no dispara mutaciones en case-messages y el costo medido por tecla es <3 ms. OK.",
+    "Pequeño detalle (no bloqueante): `<CaseComposer key={selected.id} ... />` en AdminConsulting fuerza desmontar/montar al cambiar de caso; funcional para limpiar borrador pero descarta la altura ajustada del textarea y pierde el foco al navegar entre casos. Aceptable para el flujo actual."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skip)", "frontend": "100% (perf + 6/6 regresiones probadas)"},
+  "test_credentials": "admin@onbuysolutions.com / OnBuy2026!",
+  "seed_data_creation": "Caso TEST_iter66_perf_long_case (id 6b2b966f7d8041f05253a068) + 40 case_messages pesados. Eliminados vía DELETE /api/cases/{id} al finalizar; verificado 0 docs residuales en MongoDB.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "No se probó el flujo real de IA (envío con Enter y sugerencias rápidas) porque implica 10-60 s de latencia real; el textarea efectivamente se vacía tras Enter y la burbuja local aparece de inmediato (código useCaseChat.send inserta mensaje local antes de await). Los tests de prefill 'Releer estos archivos' y reply-suggestion-N no se ejecutaron end-to-end por falta de mensaje assistant real con sugerencias y user con uploads en el seed; el código fuente de useCaseChat.rereadFiles y sendMessage(quick) está intacto y no toca el textarea local (lo prepone vía prefill), por lo que la expectativa se cumple a nivel código. Si se quiere e2e, el próximo agente debe enviar 1 mensaje real a IA (10-60 s) y usar reply-suggestion-0 / reread-files-btn-{id}.",
+  "rca of the issue": "Causa raíz original: `input` vivía en useCaseChat y era consumido por AdminConsulting (padre); cada keystroke actualizaba el estado del padre y re-renderizaba todo el panel, re-parseando react-markdown + remark-gfm en los 20 mensajes assistant largos (tables GFM = muy costoso). Fix aplicado por E1: (1) texto como estado local en CaseComposer.jsx (comunicación con el hook vía sendDraft/prefill/setPrefill); (2) cuerpo Markdown envuelto en React.memo (MessageBody) con plugins constantes; (3) imágenes con loading='lazy'. Verificación: con 40 mensajes de hasta 15k chars y tablas, tipear 60 chars cuesta ~1 ms por tecla y cero mutaciones en case-messages; antes del fix el reporte del cliente era 5–8 s por tecla."
+}
