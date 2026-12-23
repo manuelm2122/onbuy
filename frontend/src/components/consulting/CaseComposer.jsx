@@ -11,7 +11,15 @@ const iconBtn = "shrink-0 text-slate-400 hover:text-[#0284C7] disabled:opacity-4
 const MIC_TITLE = { idle: "Dictar por voz", listening: "Detener dictado", recording: "Detener y convertir a texto", processing: "Convirtiendo tu voz en texto…" };
 
 export const CaseComposer = ({ chat, locked, caseId, onChanged }) => {
-  const { input, setInput, pendingFiles, setPendingFiles, sending, sendMessage } = chat;
+  const { prefill, setPrefill, pendingFiles, setPendingFiles, sending, sendDraft } = chat;
+  const [input, setInput] = useState("");
+  const submit = () => sendDraft(input) && setInput("");
+  useEffect(() => {
+    if (!prefill) return;
+    setInput((prev) => prefill + prev);
+    setPrefill(null);
+    textRef.current?.focus();
+  }, [prefill, setPrefill]);
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
   const baseRef = useRef("");
@@ -132,7 +140,7 @@ export const CaseComposer = ({ chat, locked, caseId, onChanged }) => {
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
-              sendMessage();
+              submit();
             }
           }}
           placeholder={locked ? "Agrega créditos a tu saldo para continuar…" : small ? "Escribe tu consulta…" : "Consulta al abogado civil, penal y contador… (Enter para enviar)"}
@@ -140,7 +148,7 @@ export const CaseComposer = ({ chat, locked, caseId, onChanged }) => {
           className="order-first sm:order-none basis-full sm:basis-0 flex-1 min-w-0 border border-slate-300 focus:border-[#0284C7] outline-none px-3 py-2.5 sm:px-4 sm:py-3 text-base sm:text-sm transition-colors resize-none rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
         />
         <button
-          onClick={sendMessage}
+          onClick={submit}
           disabled={sending || locked || (!input.trim() && pendingFiles.length === 0)}
           data-testid="send-message-btn"
           aria-label="Enviar mensaje"

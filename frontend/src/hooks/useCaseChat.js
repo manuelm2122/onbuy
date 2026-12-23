@@ -4,7 +4,7 @@ import { api, formatApiErrorDetail } from "@/lib/api";
 import { postCaseChat, newClientMsgId, sleep } from "@/lib/caseChat";
 
 export const useCaseChat = ({ selected, setSelected, setMessages, openCase, loadCases }) => {
-  const [input, setInput] = useState("");
+  const [prefill, setPrefill] = useState(null);
   const [pendingFiles, setPendingFiles] = useState([]);
   const [sending, setSending] = useState(false);
   const [writing, setWriting] = useState(false);
@@ -60,18 +60,23 @@ export const useCaseChat = ({ selected, setSelected, setMessages, openCase, load
     setSending(false);
   };
 
-  const sendMessage = async (quick) => {
-    const direct = typeof quick === "string" ? quick : null;
-    if ((!direct && !input.trim() && pendingFiles.length === 0) || sending) return;
-    const text = direct || input.trim();
+  const send = (text, files) => {
     const id = `local-${Date.now()}`;
-    outboxRef.current[id] = { caseId: selected.id, text, files: direct ? [] : pendingFiles, clientMsgId: newClientMsgId(), manualTried: false };
-    if (!direct) {
-      setInput("");
-      setPendingFiles([]);
-    }
+    outboxRef.current[id] = { caseId: selected.id, text, files, clientMsgId: newClientMsgId(), manualTried: false };
     setMessages((prev) => [...prev, { id, role: "user", content: text || "(archivos adjuntos)", attachments: [] }]);
-    await deliver(id, 4);
+    deliver(id, 4);
+  };
+
+  const sendMessage = (quick) => {
+    if (typeof quick === "string" && quick && !sending) send(quick, []);
+  };
+
+  const sendDraft = (draft) => {
+    const text = draft.trim();
+    if ((!text && pendingFiles.length === 0) || sending) return false;
+    setPendingFiles([]);
+    send(text, pendingFiles);
+    return true;
   };
 
   const retryMessage = (m) => {
@@ -81,7 +86,7 @@ export const useCaseChat = ({ selected, setSelected, setMessages, openCase, load
   };
 
   const rereadFiles = (files) =>
-    setInput((prev) => `Vuelve a leer: ${files.map((f) => f.filename).join(", ")}. ${prev}`);
+    setPrefill(`Vuelve a leer: ${files.map((f) => f.filename).join(", ")}. `);
 
   const reportFailure = async (m) => {
     const job = outboxRef.current[m.id];
@@ -94,5 +99,5 @@ export const useCaseChat = ({ selected, setSelected, setMessages, openCase, load
     }
   };
 
-  return { input, setInput, pendingFiles, setPendingFiles, sending, writing, sendMessage, retryMessage, rereadFiles, reportFailure };
+  return { prefill, setPrefill, sendDraft, pendingFiles, setPendingFiles, sending, writing, sendMessage, retryMessage, rereadFiles, reportFailure };
 };

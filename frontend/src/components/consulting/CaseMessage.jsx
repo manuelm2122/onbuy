@@ -1,3 +1,4 @@
+import { memo } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { FileText, Download, Lightbulb, RotateCcw } from "lucide-react";
@@ -12,7 +13,7 @@ const AttachmentChip = ({ att, caseId }) => {
   if (att.mime_type?.startsWith("image/")) {
     return (
       <a href={url} target="_blank" rel="noreferrer" data-testid={`attachment-image-${att.stored_name}`}>
-        <img src={url} alt={att.filename} className="max-h-64 max-w-full rounded border border-slate-200 mt-2" />
+        <img src={url} alt={att.filename} loading="lazy" decoding="async" className="max-h-64 max-w-full rounded border border-slate-200 mt-2" />
       </a>
     );
   }
@@ -30,6 +31,7 @@ const AttachmentChip = ({ att, caseId }) => {
   );
 };
 
+const PLUGINS = [remarkGfm];
 const MD = { table: ({ node, ...props }) => <div className="case-md-table"><table {...props} /></div> };
 
 const cleanContent = (text) =>
@@ -39,6 +41,13 @@ const cleanContent = (text) =>
     .replace(/<<<IMAGEN_(PEDIDA|SUGERIDA):[\s\S]*?(>>>|$)/g, "")
     .replace(/<<<ADJUNTOS:[\s\S]*?(>>>|$)/g, "")
     .replace(/<<<SUGERENCIAS:[\s\S]*?(>>>|$)/g, "");
+
+const MessageBody = memo(({ content }) => (
+  <div className="markdown-report case-md text-sm overflow-x-auto">
+    <ReactMarkdown remarkPlugins={PLUGINS} components={MD}>{cleanContent(content)}</ReactMarkdown>
+  </div>
+));
+MessageBody.displayName = "MessageBody";
 
 const SIMPLE = "Explícame tu última respuesta en palabras simples, sin términos legales, y dime en 3 pasos qué debo hacer ahora.";
 const ghost = "inline-flex items-center gap-1.5 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] disabled:opacity-50 text-slate-500 font-semibold px-3 py-1.5 rounded-full text-[11px] transition-colors";
@@ -118,9 +127,7 @@ export const CaseMessage = ({ m, caseId, onExport, exporting, onRetry, onReport,
         {isUser ? (
           <p className="whitespace-pre-wrap">{m.content}</p>
         ) : (
-          <div className="markdown-report case-md text-sm overflow-x-auto">
-            <ReactMarkdown remarkPlugins={[remarkGfm]} components={MD}>{cleanContent(m.content)}</ReactMarkdown>
-          </div>
+          <MessageBody content={m.content} />
         )}
         {(m.attachments || []).map((a) => (
           <AttachmentChip key={a.stored_name} att={a} caseId={caseId} />
