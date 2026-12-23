@@ -21,6 +21,7 @@ import case_agent
 import case_routes
 from credits import usage_cost, credits_for, credits_left, check_upload_cap, with_wallet, with_wallets, charge_wallet
 import case_images
+import case_library
 
 from gemini_chat import UserMessage, FileContentWithMimeType, TextDelta, StreamDone
 
@@ -111,7 +112,7 @@ Dentro de los marcadores escribe SOLO el texto final del documento, sin comentar
 - Responde en Markdown (títulos ##, listas, tablas, negritas).
 - Escribe para una persona sin formación legal: frases cortas, explica cada término jurídico la primera vez que lo uses y termina indicando el siguiente paso concreto.
 - Al final de CADA respuesta, en una línea propia, propone de 2 a 3 mensajes breves (máximo 60 caracteres cada uno) que el cliente podría enviarte a continuación, redactados en primera persona como si los escribiera el cliente, exactamente así: <<<SUGERENCIAS: mensaje 1 | mensaje 2 | mensaje 3>>>
-- En temas de alto riesgo legal, recuerda que tu consultoría no reemplaza el patrocinio de un abogado colegiado ni la firma de un contador público, e indícalo brevemente cuando corresponda."""
+- En temas de alto riesgo legal, recuerda que tu consultoría no reemplaza el patrocinio de un abogado colegiado ni la firma de un contador público, e indícalo brevemente cuando corresponda.""" + case_library.PROMPT_RULE
 
 
 class CaseCreate(BaseModel):
@@ -419,6 +420,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             "citations": m.get("citations"),
             "kind": m.get("kind"),
             "suggestions": m.get("suggestions") or [],
+            "annexes": m.get("annexes") or [],
         }
 
     async def _case_stats(case_ids: List[str]) -> dict:
@@ -709,7 +711,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
         chat = build_chat(
             cfg,
             session_id=f"case-{case_id}",
-            system_message=CONSULTING_SYSTEM_PROMPT + case_images.prompt_rules(cfg) + "\n\n" + expediente + case_routes.context(case_doc),
+            system_message=CONSULTING_SYSTEM_PROMPT + case_images.prompt_rules(cfg) + "\n\n" + expediente + await case_library.context(case_id) + case_routes.context(case_doc),
             initial_messages=history,
         ).with_tools([{"googleSearch": {}}])
         queue = asyncio.Queue()
@@ -737,6 +739,8 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             found = SUGGEST_RE.search(answer)
             suggestions = [t.strip()[:90] for t in found.group(1).split("|") if t.strip()][:3] if found else []
             answer = SUGGEST_RE.sub("", answer).strip()
+            listed = case_library.ATTACH_RE.search(answer)
+            answer = case_library.ATTACH_RE.sub("", answer).strip()
             image = case_images.MARK_RE.search(answer)
             answer = case_images.MARK_RE.sub("", answer).strip()
             try:
@@ -756,6 +760,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
                         "partial": failed,
                         "usage": used,
                         "suggestions": [] if failed else suggestions,
+                        "annexes": await case_library.resolve_annexes(case_id, listed.group(1), index, answer) if listed and not failed else [],
                         "created_at": datetime.now(timezone.utc).isoformat(),
                     })).inserted_id
                     nombres = ", ".join(a["filename"] for a in attachments) or "ninguno"
@@ -928,18 +933,10 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
     @router.get("/{case_id}/documents")
     async def list_case_documents(case_id: str, user: dict = Depends(get_current_user)):
         await _get_case(case_id, user)
-        msgs = await db.case_messages.find({"case_id": case_id, "role": "assistant"}).sort("created_at", 1).to_list(1000)
-        docs = []
-        for m in msgs:
-            for idx, (title, body) in enumerate(DOC_BLOCK_RE.findall(m.get("content", ""))):
-                docs.append({
-                    "message_id": str(m["_id"]),
-                    "doc_index": idx,
-                    "title": title.strip() or "Documento sin título",
-                    "preview": re.sub(r"[#*|>`\-]", "", body.strip())[:160],
-                    "created_at": m["created_at"],
-                })
-        return docs
+        return [
+            {"message_id": d["message_id"], "doc_index": d["doc_index"], "title": d["name"], "preview": d["detail"][:160], "created_at": d["created_at"]}
+            for d in await case_library.docs(case_id)
+        ]
 
     @router.post("/{case_id}/export-pdf")
     async def export_case_pdf(case_id: str, data: ExportPdfInput, user: dict = Depends(get_current_user)):

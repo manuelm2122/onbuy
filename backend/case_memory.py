@@ -224,7 +224,7 @@ async def backfill(case_id: str):
 
 
 async def files_index(case_id: str) -> List[dict]:
-    return await db.case_files.find({"case_id": case_id}).sort("created_at", 1).to_list(2000)
+    return await db.case_files.find({"case_id": case_id, "deleted_at": {"$exists": False}}).sort("created_at", 1).to_list(2000)
 
 
 async def pick_files(case_id: str, question: str, index: List[dict], exclude: set) -> List[dict]:
@@ -276,7 +276,7 @@ def reread_tokens(case_id: str, files: List[dict]) -> int:
 
 
 async def purge_case(case_id: str) -> int:
-    for collection in (db.case_events, db.case_ledger, db.case_facts, db.case_files, db.case_proposals, db.case_shares):
+    for collection in (db.case_events, db.case_ledger, db.case_facts, db.case_files, db.case_proposals, db.case_shares, db.case_doc_trash):
         await collection.delete_many({"case_id": case_id})
     shutil.rmtree(CASES_DIR / case_id, ignore_errors=True)
     deleted = await db.case_messages.delete_many({"case_id": case_id})

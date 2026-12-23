@@ -121,7 +121,7 @@ export const AdminConsulting = ({ openCaseId }) => {
       {selected && (
         <>
           <CaseFormDialog open={dialog === "edit"} onOpenChange={close} editing={selected} onSubmit={store.updateCase} />
-          <CaseLibraryDialog open={dialog === "library"} onOpenChange={close} caseId={selected.id} />
+          <CaseLibraryDialog open={dialog === "library"} onOpenChange={close} caseId={selected.id} onChanged={store.refresh} onUpload={() => { setDialog(null); setTool("uploads"); }} />
           <CaseImageDialog open={dialog === "image"} onOpenChange={close} caseId={selected.id} isAdmin={isAdmin} credits={proposals.image_credits} onDone={store.refresh} />
         </>
       )}

@@ -4,6 +4,7 @@ import { FileText, Download, Lightbulb, RotateCcw } from "lucide-react";
 import { BACKEND_URL } from "@/lib/api";
 import { DeliveryStatus, CitationCheck } from "@/components/CaseMessageExtras";
 import { ProposalCards } from "@/components/consulting/ProposalCards";
+import { AnnexList } from "@/components/consulting/AnnexList";
 import { ImageFix } from "@/components/consulting/ImageFix";
 
 const AttachmentChip = ({ att, caseId }) => {
@@ -36,6 +37,7 @@ const cleanContent = (text) =>
     .replace(/<<<DOCUMENTO:\s*(.*?)>>>/g, "\n---\n### $1\n")
     .replace(/<<<FIN_DOCUMENTO>>>/g, "\n---\n")
     .replace(/<<<IMAGEN_(PEDIDA|SUGERIDA):[\s\S]*?(>>>|$)/g, "")
+    .replace(/<<<ADJUNTOS:[\s\S]*?(>>>|$)/g, "")
     .replace(/<<<SUGERENCIAS:[\s\S]*?(>>>|$)/g, "");
 
 const SIMPLE = "Explícame tu última respuesta en palabras simples, sin términos legales, y dime en 3 pasos qué debo hacer ahora.";
@@ -123,6 +125,7 @@ export const CaseMessage = ({ m, caseId, onExport, exporting, onRetry, onReport,
         {(m.attachments || []).map((a) => (
           <AttachmentChip key={a.stored_name} att={a} caseId={caseId} />
         ))}
+        {!isUser && saved && m.annexes?.length > 0 && <AnnexList annexes={m.annexes} caseId={caseId} messageId={m.id} />}
         {picture && saved && <div><ImageFix caseId={caseId} messageId={m.id} storedName={picture.stored_name} credits={proposals.image_credits} isAdmin={isAdmin} onDone={onRefresh} /></div>}
         {!isUser && saved && m.content && m.kind !== "welcome" && !picture && <ExportButtons m={m} caseId={caseId} onExport={onExport} exporting={exporting} onQuick={onQuick} />}
       </div>

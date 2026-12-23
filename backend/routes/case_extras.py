@@ -440,7 +440,7 @@ async def shared_case(token: str):
 async def shared_file(token: str, stored_name: str):
     case_doc = await _shared_case(token)
     case_id = str(case_doc["_id"])
-    f = await db.case_files.find_one({"case_id": case_id, "stored_name": stored_name})
+    f = await db.case_files.find_one({"case_id": case_id, "stored_name": stored_name, "deleted_at": {"$exists": False}})
     path = cases_dir / case_id / stored_name
     if not f or "/" in stored_name or ".." in stored_name or not path.is_file():
         raise HTTPException(status_code=404, detail="Archivo no encontrado")

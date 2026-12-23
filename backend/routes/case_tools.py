@@ -339,4 +339,9 @@ async def reminder_loop():
             await send_due_reminders()
         except Exception as e:
             logger.error(f"Error en recordatorios de plazos: {e}")
+        try:
+            import case_library
+            await case_library.purge_expired()
+        except Exception as e:
+            logger.error(f"Error vaciando la papelera de casos: {e}")
         await asyncio.sleep(3600)

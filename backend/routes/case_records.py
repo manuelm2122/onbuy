@@ -132,7 +132,8 @@ def _symbol(case_doc: dict) -> str:
 
 
 async def _evidence(case_id: str) -> list:
-    out, seen = [], set()
+    out = []
+    seen = set(await db.case_files.distinct("stored_name", {"case_id": case_id, "deleted_at": {"$exists": True}}))
 
     def add(f, origin):
         if f and f["stored_name"] not in seen and (cases_dir / case_id / f["stored_name"]).is_file():
