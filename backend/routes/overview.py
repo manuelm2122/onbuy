@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 
 from core import db
 from security import get_current_user, require_admin
+import case_reply
 
 router = APIRouter(prefix="/admin")
 
@@ -108,5 +109,6 @@ async def admin_overview(user: dict = Depends(get_current_user)):
             "complaints_overdue": overdue,
             "complaints_due_soon": soon,
         },
+        "reply_cuts": await case_reply.stats(month_start),
         "activity": await _activity(),
     }

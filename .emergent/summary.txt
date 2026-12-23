@@ -1,16 +1,21 @@
-<analysis>**original_problem_statement**: The user requested to modernize the audits landing page () to match the new homepage design (Bento grid, modern effects). After this, the user requested to change the billing model so that credits are global per user rather than assigned per specific case, migrating existing case credits to a unified global user balance. PRODUCT REQUIREMENTS: Modernize audit landing, make credits global, unlock paid features globally upon first purchase, keep trial credits global, and ignore the  linter warning as files must remain on the VPS.
+<analysis>**original_problem_statement**: The user requested to modernize the audits landing page, change the billing model to global credits per user, and unlock paid features globally upon first purchase. In this session, the user additionally requested: 
+1. A modern Document Library manager (mobile/PC friendly, full filenames, AI auto-rename, search, 30-day trash bin).
+2. AI to automatically detect and list required attachments in chat for easy download.
+3. Bulk ZIP download and Quick Preview (PDF/Images) for library documents.
+4. A mechanism to automatically prevent AI chat responses from cutting off mid-text.
+PRODUCT REQUIREMENTS: Keep the  linter warning ignored as files must remain on the local VPS disk.
 
 **User's preferred language**: Spanish (ES)
 **INSTRUCT NEXT AGENT**: You MUST respond in the user's preferred language (Spanish) ONLY. All thoughts, plans, and communications must be in Spanish.
 
 **what currently exists?** 
-A Full-Stack app (React + FastAPI + MongoDB) for legal/accounting consulting. It has a modern public homepage and audit landing page using a Bento Grid design. The credits/billing system has been successfully refactored to be global per user instead of per case. Admin panel has 4 completed phases. The  linter error is persistent but intentionally ignored per user request.
+A Full-Stack app (React + FastAPI + MongoDB) for legal/accounting consulting. It features a global user wallet, admin credit management, a modernized document library with a 30-day trash bin and AI rename capabilities, bulk ZIP downloads, and an auto-continuation mechanism for long AI responses to prevent text cut-offs.
 
 **Last working item**: 
-    - Last item agent was working: Changing the credits system from per-case to global-per-user, migrating existing balances, and updating the UI/backend endpoints to reflect the unified wallet.
-    - Status: USER VERIFICATION PENDING (Functionally completed, but the  command fails due to the intentional  linter block).
-    - Agent Testing Done: Y (Ran backend python test script  and took frontend screenshots).
-    - Which testing method agent to use? testing_agent (Strongly recommended to test the end-to-end PayPal and Coupons flow with the new global balance).
+    - Last item agent was working: Implementing an auto-continuation logic (, ) to handle AI text cut-offs. The system detects incomplete responses (via max tokens or unclosed document blocks) and automatically prompts the LLM to continue up to 3 times, concatenating the output seamlessly.
+    - Status: USER VERIFICATION PENDING
+    - Agent Testing Done: Y (Tested via backend python scripts to verify concatenation logic).
+    - Which testing method agent to use? NA (Already tested manually, but user should verify the chat experience).
     - User Testing Done: N
 
 **All Pending/In progress Issue list**: 
@@ -24,32 +29,32 @@ A Full-Stack app (React + FastAPI + MongoDB) for legal/accounting consulting. It
      - Blocked on other issue: Conflict between user requirement (local disk) and platform validations.
 
 **In progress Task List**: 
-  None. Both tasks picked up in this session were functionally finished but blocked by the linter during the  call.
+  None. All tasks picked up in this session were functionally finished but blocked by the linter during the  call.
 
 **Upcoming and Future Tasks**
-  Task 1: (P1) Imagen para compartir (Open Graph ): Add a custom featured image, title, and description when sharing links on WhatsApp, Facebook, or LinkedIn.
-  Task 2: (P1) Saldo en usuarios: Show the global credit balance of each client in the admin panel's user list.
-  Task 3: (P1) Ajuste de saldo manual: Allow admin to manually add or subtract credits from a user with a registered reason.
-  Task 4: (P2) Botón fijo en celular: Probar gratis sticky button on mobile always visible during scroll.
-  Task 5: (P2) Plazos al calendario del celular: Export legal deadlines to mobile calendar (.ics files) with a single tap.
-  Task 6: (P2) Directorio de partes y contactos: Manually save defendants, witnesses, courts, etc., to auto-insert into templates.
-  Task 7: (P2) Aviso de saldo bajo: Automatic email to client when balance drops below 150 credits.
-  Task 8: (P3) Informe de muestra: Allow visitors to download a sample PDF report before quoting an audit.
-  Task 9: (P3) Imagen en documentos: Insert AI-generated images directly into a letter/document before downloading as Word/PDF.
-
-*(Note: Páginas por tipo de caso was explicitly rejected by the user and removed from this list).*
+  Task 1: (P1) Botón Subir ahora: Add an Upload now button next to missing task attachments in the chat, without leaving the chat interface.
+  Task 2: (P1) Informe final completo: Apply the new auto-continue function to the final case report generation to prevent cut-offs there.
+  Task 3: (P1) Carpetas por trámite: Group documents into folders like Demanda, Pruebas, Pagos.
+  Task 4: (P1) Enviar por correo: Allow sending the drafted document and attachments from the app directly to an email or lawyer.
+  Task 5: (P2) Continuación sin costo: Adjust logic so the company absorbs the credit cost of auto-continuing cut-off responses instead of billing the user.
+  Task 6: (P2) Aviso de cortes: Show in the admin panel how many responses were cut off and auto-completed.
+  Task 7: (P2) Botón fijo en celular: Probar gratis sticky button on mobile always visible during scroll.
+  Task 8: (P2) Plazos al calendario del celular: Export legal deadlines to mobile calendar (.ics files).
+  Task 9: (P2) Directorio de partes y contactos: Manually save defendants, witnesses, courts, etc., to auto-insert into templates.
+  Task 10: (P3) Informe de muestra: Allow visitors to download a sample PDF report before quoting an audit.
+  Task 11: (P3) Imagen en documentos: Insert AI-generated images directly into a letter/document before downloading as Word/PDF.
 
 **Completed work in this session**
-- Modernized Audits Landing Page (): Added modern Bento grid design, dark-to-light transition, and mobile menu. (DONE)
-- Global Credits Migration: Migrated case-level credits to a global user wallet (). (DONE)
-- Pricing/Coupon text updates: Updated pricing, FAQs, and web assistant prompts to reflect global credits. (DONE)
+- Global payments full e2e testing & low balance email alert (DONE)
+- Admin user balances list & manual adjust with reason (DONE)
+- Open Graph tag & image injection for social sharing (DONE)
+- Modern Case Library manager (Search, 30-day Trash, AI rename) (DONE)
+- AI detecting required annexes and listing them for ZIP download in chat (DONE)
+- Library PDF/Doc Quick Preview & Bulk ZIP download (DONE)
+- Auto-continuation of cut-off AI chat responses (DONE)
 
 **Earlier issues found/mentioned but not fixed**
-   Issue 1: Open Graph tags fallback
-   - Debug checklist: Check injection of  and  per route.
-   - Why to solve this issue and what will be achieved with this?: Improves SEO and appearance when links are shared on social media.
-   - Should Test frontend/backend/both after fix: Frontend
-   - Is recurring issue? N
+  None.
 
 **Known issue recurrence from previous fork**
   - Issue recurrence in previous fork:  Linter warning.
@@ -57,50 +62,55 @@ A Full-Stack app (React + FastAPI + MongoDB) for legal/accounting consulting. It
   - Status: BLOCKED
 
 **Code Architecture**
-- : Contains the newly created modern UI components for the audit landing.
-- Backend User Wallet: , ,  now handle global user wallet logic, balance migration, and credit deductions.
+- Frontend Library:  contains the new Document Library components (, , , ).
+- Backend Library:  and  handle library CRUD, trash logic, and ZIP generation.
+- LLM Streaming:  and  handle the AI auto-continue loop for incomplete responses.
 
 **Key Technical Concepts**
-React, Tailwind CSS, Shadcn UI, FastAPI, MongoDB, Billing/Credits (Wallet logic), E-commerce.
+React, Tailwind CSS, Shadcn UI, FastAPI, MongoDB, RAG/LLM streaming (Gemini), ZIP generation in memory, Markdown rendering.
 
 **key DB schema**
-  - : Now contains  (int) and a global  (string).
-  - : Legacy  dependencies removed; logic now relies on the user's global balance.
+  - : Contains  (int).
+  - : Library documents are nested or linked, now featuring a  field for the 30-day trash bin logic.
 
 **changes in tech stack**
   - None
 
 **All files of reference** 
-  -  (Updated for audit landing)
+  -  (New - handles AI auto-continuation)
+  - ,  (New - Document library logic)
   - , , ,  (New)
-  - , ,  (Updated for global credits)
-  - ,  (Updated for global credits)
-  -  (Updated to reflect global credits)
+  - ,  (Updated)
+  - ,  (New/Updated for Admin manual credits)
+  - ,  (Updated for AI cutoff detection)
 
 **Areas that need refactoring**: 
-  - Open Graph tags dynamically injected by route (client-side React SPA makes this difficult without SSR or react-helmet).
+  - The auto-continue loop in the chat () relies on parsing LLM text bounds. Monitor it in case the LLM hallucinates finish reasons or gets stuck in a loop.
 
 **key api endpoints**
+  - 
   - 
 
 **Critical Info for New Agent** 
 - **COMMUNICATION:** YOU MUST COMMUNICATE WITH THE USER EXCLUSIVELY IN SPANISH.
 - **LINT WARNING:** CONTINUE IGNORING the  error. The user requires keeping files on their local VPS disk. Work normally knowing that  will fail because of this.
-- **TESTING PENDING:** The global credits implementation has not been fully verified using the  for real PayPal transactions and Coupons. You should offer the user to run the testing agent for these payment flows before picking a new task.
+- **AI CHAT LOGIC:** The app has a heavily tested streaming AI endpoint that now supports automatic continuation up to 3 times to prevent text cut-offs. Be careful if modifying  or streaming responses, as the frontend expects specific chunking formats.
 
 **documents and test reports created in this job** 
-  - No new markdown/json test reports generated. Testing was done via a backend test script ().
+  - 
+  - 
 
 **Last 10 User Messages and any pending HUMAN messages** 
- 1. User answered ask_human: Modernizar landing de auditorías, and rejected Páginas por tipo de caso.
- 2. Agent worked on Audits landing.
- 3. Agent attempted to finish, failed due to linter. Replied with summary.
- 4. User requested: Make credits global per user across all cases, instead of assigning them per case.
- 5. Agent asked ask_human for clarifications on global credits.
- 6. User replied: Sum existing credits to global, first purchase vs recharges stay same, paid features unlock after first purchase globally, free trial is global.
- 7. Agent worked on migrating credits logic and backend scripts.
- 8. Agent attempted to finish, failed due to linter. Replied with a summary of the global credits feature and asked what to do next.
- - **PENDING HUMAN MESSAGE**: None. Await the user's response to the latest agent message proposing next steps (Show balance in admin, manual adjustments, open graph, low balance alert, etc.).
+ 1. Agent asked ask_human for approval of plan.
+ 2. User confirmed: Test global payments, then implement Admin user balances, manual adjust, low balance alert, OG image.
+ 3. Agent executed tasks, tested, and reported completion.
+ 4. User requested: Modern Document library (mobile/PC, full names, AI rename, 30-day trash bin), and AI listing required attachments in chat.
+ 5. Agent executed tasks, ran testing_agent, and reported completion.
+ 6. User requested: Download all as ZIP and Quick PDF/Image Preview without downloading.
+ 7. Agent executed tasks, tested, and reported completion.
+ 8. User uploaded a screenshot showing AI chat cutting off mid-text and requested a reliable fix to prevent cut-offs.
+ 9. Agent implemented an auto-continue loop for incomplete AI responses and reported completion, proposing several next steps.
+ - **PENDING HUMAN MESSAGE**: None. Await the user's response to the latest agent message proposing next steps (e.g., apply auto-continue to final report, absorb credit cost, Upload now button).
 
 **Project Health Check:**
 - Frontend: Healthy
@@ -109,19 +119,19 @@ React, Tailwind CSS, Shadcn UI, FastAPI, MongoDB, Billing/Credits (Wallet logic)
 *(Finish command blocked temporarily by platform linter)*
 
 **3rd Party Integrations** 
- - OpenAI / Claude / Gemini via **Emergent LLM Key** (Multimodal/Images)
+ - OpenAI / Claude / Gemini via **Emergent LLM Key**
  - Resend (Emails) — Requires User API Key
  - PayPal (Payments) — Requires User API Key
 
 **Testing status**
-  - Testing agent used after significant changes: NO (Agent self-tested with backend script and frontend screenshots).
+  - Testing agent used after significant changes: YES (Iteration 62 and 63).
   - Troubleshoot agent used after agent stuck in loop: NO
-  - Test files created: None
-  - Known regressions: None identified, but PayPal real flow & Coupons with the global balance have NOT been fully verified by the testing agent yet.
+  - Test files created: , .
+  - Known regressions: None identified.
 
 **Credentials to test flow:**
   - Admin:  / 
   - Customer:  / 
 
 **What agent forgot to execute**
-The agent did not run the  on the global payments & coupons flow, though it was a major billing architecture change. The agent left a note asking the user if they want to run the testing agent or manually verify it themselves.</analysis>
+The agent successfully implemented all user requests in this session without missing any critical elements.</analysis>

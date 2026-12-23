@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { BookOpenCheck, Building2, CheckCircle2, ChevronRight, CreditCard, Mail, MessageSquare, ReceiptText, RefreshCw, Scale, TrendingDown, TrendingUp, UserPlus, Wallet } from "lucide-react";
+import { BookOpenCheck, Building2, CheckCircle2, ChevronRight, CreditCard, Mail, MessageSquare, ReceiptText, RefreshCw, Scale, Sparkles, TrendingDown, TrendingUp, UserPlus, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { CARD, EmptyState, LoadingState } from "@/components/panel/kit";
@@ -110,6 +110,29 @@ const ActivityList = ({ items, onGo }) => (
   </section>
 );
 
+const ReplyCuts = ({ cuts }) => (
+  <section className={`${CARD} p-5 sm:p-6 flex flex-wrap items-center gap-x-8 gap-y-4`} data-testid="overview-reply-cuts">
+    <div className="flex items-center gap-3 min-w-0 flex-1 basis-[260px]">
+      <span className="w-10 h-10 shrink-0 rounded-lg bg-sky-50 border border-sky-100 flex items-center justify-center"><Sparkles className="text-[#0284C7]" size={19} strokeWidth={1.75} /></span>
+      <div className="min-w-0">
+        <h2 className="font-heading font-bold text-base text-[#0F172A]">Respuestas de la IA que se cortaron</h2>
+        <p className="text-xs text-slate-500 mt-0.5">El sistema las continuó solo (chat e informe final). Cada continuación se cobra al cliente como parte de la respuesta.</p>
+      </div>
+    </div>
+    {[
+      ["month", "Este mes", cuts.month],
+      ["month-incomplete", "Quedaron incompletas este mes", cuts.month_incomplete],
+      ["total", "Histórico", cuts.total],
+      ["total-incomplete", "Incompletas (histórico)", cuts.total_incomplete],
+    ].map(([key, label, value]) => (
+      <div key={key}>
+        <p className={`font-heading font-black text-2xl ${key.endsWith("incomplete") && value > 0 ? "text-amber-600" : "text-[#0F172A]"}`} data-testid={`overview-reply-cuts-${key}`}>{value}</p>
+        <p className="text-[11px] text-slate-500">{label}</p>
+      </div>
+    ))}
+  </section>
+);
+
 export const AdminOverview = ({ onGo }) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -121,7 +144,7 @@ export const AdminOverview = ({ onGo }) => {
   useEffect(() => { load(); }, [load]);
 
   if (!data) return <div className={CARD}><LoadingState testId="overview-loading" text="Cargando resumen…" /></div>;
-  const { sales, cases, audits, attention, activity } = data;
+  const { sales, cases, audits, attention, activity, reply_cuts: cuts } = data;
 
   return (
     <div className="space-y-6" data-testid="admin-overview">
@@ -142,6 +165,7 @@ export const AdminOverview = ({ onGo }) => {
           <p className="text-xs text-slate-500 mt-1">de {plural(audits.total, "auditoría registrada", "auditorías registradas")}</p>
         </StatCard>
       </div>
+      {cuts && <ReplyCuts cuts={cuts} />}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
         <AttentionList items={ATTENTION(attention)} onGo={onGo} />
         <ActivityList items={activity} onGo={onGo} />

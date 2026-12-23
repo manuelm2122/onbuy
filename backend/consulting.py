@@ -735,8 +735,7 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
 
                 msg = UserMessage(text=prompt_text, file_contents=file_contents or None)
                 outcome = await case_reply.stream_complete(chat, msg, on_text, add_usage)
-                if outcome["continued"]:
-                    logger.warning(f"Respuesta cortada en el caso {case_id}: se continuó {outcome['continued']} vez/veces (incompleta al final: {outcome['cut']})")
+                await case_reply.record(case_id, "chat", outcome)
             except Exception as e:
                 logger.error(f"Error en chat de consultoría: {e}")
                 failed = True
@@ -863,17 +862,21 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
 
         chunks = []
         used = None
+        def add_usage(u):
+            nonlocal used
+            step = _usage(cfg, u)
+            used = {k: used[k] + step[k] for k in step} if used else step
+
         try:
-            async for ev in chat.stream_message(UserMessage(text=prompt)):
-                if isinstance(ev, TextDelta):
-                    chunks.append(ev.content)
-                elif isinstance(ev, StreamDone):
-                    used = _usage(cfg, ev.usage)
-                    break
+            outcome = await case_reply.stream_complete(
+                chat, UserMessage(text=prompt), chunks.append, add_usage,
+                prompt=case_reply.REPORT_CONTINUE, note=case_reply.REPORT_NOTE, needs=case_reply.REPORT_END,
+            )
+            await case_reply.record(case_id, "informe", outcome)
         except Exception as e:
             logger.error(f"Error generando informe final: {e}")
             raise HTTPException(status_code=502, detail="No se pudo generar el informe final. Inténtalo de nuevo en unos segundos.")
-        report_md = "".join(chunks).strip()
+        report_md = SUGGEST_RE.sub("", "".join(chunks)).strip()
         if not report_md:
             raise HTTPException(status_code=502, detail="No se pudo generar el informe final. Inténtalo de nuevo en unos segundos.")
         credits = await _charge(case_id, used["cost"], user) if used else 0
@@ -905,6 +908,8 @@ def create_consulting_router(db, get_current_user, get_app_settings, upload_dir:
             "filename": f"Informe_Final_{safe_title}.pdf",
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "credits": credits,
+            "continued": outcome["continued"],
+            "incomplete": outcome["cut"],
         }
         await db.cases.update_one(
             {"_id": ObjectId(case_id)},

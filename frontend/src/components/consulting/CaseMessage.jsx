@@ -125,7 +125,7 @@ export const CaseMessage = ({ m, caseId, onExport, exporting, onRetry, onReport,
         {(m.attachments || []).map((a) => (
           <AttachmentChip key={a.stored_name} att={a} caseId={caseId} />
         ))}
-        {!isUser && saved && m.annexes?.length > 0 && <AnnexList annexes={m.annexes} caseId={caseId} messageId={m.id} />}
+        {!isUser && saved && m.annexes?.length > 0 && <AnnexList annexes={m.annexes} caseId={caseId} messageId={m.id} onChanged={onRefresh} />}
         {picture && saved && <div><ImageFix caseId={caseId} messageId={m.id} storedName={picture.stored_name} credits={proposals.image_credits} isAdmin={isAdmin} onDone={onRefresh} /></div>}
         {!isUser && saved && m.content && m.kind !== "welcome" && !picture && <ExportButtons m={m} caseId={caseId} onExport={onExport} exporting={exporting} onQuick={onQuick} />}
       </div>

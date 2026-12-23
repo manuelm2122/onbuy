@@ -18,6 +18,7 @@ export const useCaseReport = ({ selected, setSelected, isAdmin, openCase, loadCa
       await openCase(caseData.id);
       loadCases();
       await download(caseData.id, data);
+      if (data.incomplete) toast.warning("El informe es muy extenso y quedó incompleto al final. Puedes volver a generarlo cambiando el estado del caso a Cerrado.");
       toast.success(data.credits ? `Informe final generado y descargado (usó ${data.credits} créditos)` : "Informe final generado y descargado");
     } catch (err) {
       toast.error(err.response ? formatApiErrorDetail(err.response.data?.detail) : err.message);

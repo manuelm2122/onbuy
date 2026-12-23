@@ -39,6 +39,10 @@ class NamesInput(BaseModel):
     items: List[NameInput] = Field(min_length=1, max_length=100)
 
 
+class AnnexFileInput(BaseModel):
+    stored_name: str = Field(min_length=5, max_length=80)
+
+
 def _plural(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
 
@@ -116,6 +120,19 @@ async def get_document_text(case_id: str, message_id: str, doc_index: int, user:
     if not 0 <= doc_index < len(blocks):
         raise HTTPException(status_code=404, detail="Documento no encontrado")
     return {"title": blocks[doc_index][0].strip() or "Documento sin título", "content": blocks[doc_index][1].strip()}
+
+
+@router.put("/{case_id}/messages/{message_id}/annexes/{index}")
+async def attach_annex(case_id: str, message_id: str, index: int, data: AnnexFileInput, user: dict = Depends(get_current_user)):
+    await _get_case(case_id, user)
+    msg = await db.case_messages.find_one({"_id": ObjectId(message_id), "case_id": case_id}) if ObjectId.is_valid(message_id) else None
+    annexes = (msg or {}).get("annexes") or []
+    f = await db.case_files.find_one({"case_id": case_id, "stored_name": data.stored_name})
+    if not f or not 0 <= index < len(annexes) or annexes[index]["type"] != "missing":
+        raise HTTPException(status_code=404, detail="Ese adjunto ya no está pendiente")
+    annex = {"type": "file", "name": f["filename"], "stored_name": f["stored_name"], "wanted": annexes[index]["name"]}
+    await db.case_messages.update_one({"_id": msg["_id"]}, {"$set": {f"annexes.{index}": annex}})
+    return annex
 
 
 def _zip_name(name: str, used: set) -> str:

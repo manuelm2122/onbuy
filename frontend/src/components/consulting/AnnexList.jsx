@@ -2,10 +2,11 @@ import { useState } from "react";
 import { AlertCircle, Download, FolderArchive, FileText, FileUp, Loader2, Paperclip } from "lucide-react";
 import { toast } from "sonner";
 import { downloadFromApi } from "@/lib/download";
+import { AnnexUpload } from "@/components/consulting/AnnexUpload";
 
 const dl = "shrink-0 inline-flex items-center gap-1.5 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] disabled:opacity-50 text-slate-600 font-semibold px-3 py-1.5 rounded-full text-[11px] transition-colors";
 
-export const AnnexList = ({ annexes, caseId, messageId }) => {
+export const AnnexList = ({ annexes, caseId, messageId, onChanged }) => {
   const [busy, setBusy] = useState(null);
 
   const download = async (a, i, format = "pdf") => {
@@ -58,9 +59,11 @@ export const AnnexList = ({ annexes, caseId, messageId }) => {
                 <Icon size={14} className={`shrink-0 mt-0.5 ${a.type === "missing" ? "text-amber-600" : "text-[#0284C7]"}`} />
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-[#0F172A] break-words">{a.name}</p>
-                  {a.type === "missing" && <p className="text-[11px] text-amber-700 mt-0.5" data-testid={`annex-missing-${messageId}-${i}`}>No está en tu biblioteca. Consíguelo y súbelo con «Documentos» → «Subir archivos».</p>}
+                  {a.type === "missing" && <p className="text-[11px] text-amber-700 mt-0.5" data-testid={`annex-missing-${messageId}-${i}`}>No está en tu biblioteca. Consíguelo y súbelo aquí mismo.</p>}
+                  {a.wanted && <p className="text-[11px] text-emerald-700 mt-0.5" data-testid={`annex-uploaded-${messageId}-${i}`}>Subido para: {a.wanted}</p>}
                 </div>
               </div>
+              {a.type === "missing" && <AnnexUpload caseId={caseId} messageId={messageId} index={i} onDone={onChanged} />}
               {a.type !== "missing" && (
                 <div className="flex gap-1.5">
                   <button onClick={() => download(a, i)} disabled={busy === i} data-testid={`annex-download-${messageId}-${i}`} className={dl}>
