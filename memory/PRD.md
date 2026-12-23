@@ -501,3 +501,11 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - `gemini_chat.StreamDone.finish_reason` (Google/Vertex: finishReason; "sin_cierre" si el flujo acaba sin él) y `EmergentChat` lo propaga.
 - Probado: 6 casos simulados (/tmp/reply_test.py) y un corte real forzado con el proveedor emergent (max_tokens 3000): la apelación salió completa, un solo documento, PRIMERO a CUARTO una vez cada uno. NO probado con la API de Google del VPS (sin clave en preview): la lectura de finishReason ahí está sin verificar en vivo. Informe final y otras llamadas de IA no usan todavía esta continuación.
 - No se implementó una segunda pasada de "revisión" con IA por cada respuesta (duplicaría costo y tiempo); la detección es por reglas.
+
+## 2026-12-23 — Subir ahora, informe final sin cortes y conteo de cortes (iteration_64: backend 4/4, frontend 100%)
+- «Subir ahora» en adjuntos faltantes del chat: `components/consulting/AnnexUpload.jsx` (sube con lib/caseUpload y luego PUT /api/cases/{id}/messages/{mid}/annexes/{index} {stored_name}); el anexo pasa de `missing` a `file` con `wanted` (nombre que pidió la IA). Endpoint en routes/case_library.py (condicional: solo si sigue `missing`).
+- Informe final: usa `case_reply.stream_complete` con REPORT_CONTINUE / REPORT_NOTE y `needs=REPORT_END` (exige la sección 8). Devuelve `continued` e `incomplete`; la UI avisa si quedó incompleto. Probado con IA real solo en un caso pequeño (sin corte real); la continuación se probó con un chat simulado.
+- Conteo de cortes: colección `reply_cuts` {case_id, kind chat|informe, rounds, cut, created_at}; `case_reply.record/stats`; GET /api/admin/overview → `reply_cuts`; tarjeta `overview-reply-cuts` en Admin → Resumen. Cuenta solo desde esta fecha (los cortes anteriores no se registraron).
+- Decisión del usuario: las continuaciones SE COBRAN al cliente (sin cambios en el cobro).
+- Sigue vigente: archivos en disco local del VPS por decisión del usuario (aviso `ephemeral-upload-storage` ignorado).
+- Backlog: carpetas por trámite (P1), enviar por correo (P1), botón fijo «Probar gratis» en móvil (P2), plazos a calendario .ics (P2), directorio de partes (P2), informe de muestra (P3), imagen en documentos (P3).

@@ -131,7 +131,9 @@ async def attach_annex(case_id: str, message_id: str, index: int, data: AnnexFil
     if not f or not 0 <= index < len(annexes) or annexes[index]["type"] != "missing":
         raise HTTPException(status_code=404, detail="Ese adjunto ya no está pendiente")
     annex = {"type": "file", "name": f["filename"], "stored_name": f["stored_name"], "wanted": annexes[index]["name"]}
-    await db.case_messages.update_one({"_id": msg["_id"]}, {"$set": {f"annexes.{index}": annex}})
+    done = await db.case_messages.update_one({"_id": msg["_id"], f"annexes.{index}.type": "missing"}, {"$set": {f"annexes.{index}": annex}})
+    if not done.modified_count:
+        raise HTTPException(status_code=404, detail="Ese adjunto ya no está pendiente")
     return annex
 
 
