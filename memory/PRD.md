@@ -509,3 +509,8 @@ Sistema de auditorías a condominios en Perú usando la IA de Google más avanza
 - Decisión del usuario: las continuaciones SE COBRAN al cliente (sin cambios en el cobro).
 - Sigue vigente: archivos en disco local del VPS por decisión del usuario (aviso `ephemeral-upload-storage` ignorado).
 - Backlog: carpetas por trámite (P1), enviar por correo (P1), botón fijo «Probar gratis» en móvil (P2), plazos a calendario .ics (P2), directorio de partes (P2), informe de muestra (P3), imagen en documentos (P3).
+
+## 2026-12-23 — BUGFIX: historial recortado en seco (iteration_65: backend 8/8, con IA real)
+- Causa: `consulting._history` cortaba cada mensaje previo a 12,000 caracteres sin aviso y `gemini_chat.LlmChat.__init__` lo recortaba otra vez; la IA creía que sus respuestas habían quedado incompletas.
+- Fix: últimos 12 mensajes completos (hasta 80,000 caracteres c/u, HISTORY_FULL_MESSAGES / HISTORY_FULL_CHARS); los 12 anteriores se recortan a 12,000 en límite de palabra con marcador explícito HISTORY_CUT_NOTE. Eliminado el recorte de gemini_chat.
+- Efecto en costo: conversaciones con mensajes muy largos envían más tokens de entrada por turno (más créditos por mensaje). Vigilar.
